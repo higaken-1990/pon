@@ -853,6 +853,8 @@ try{speechSynthesis.getVoices()}catch{}
 const wake=e=>{if(voice&&!document.hidden&&!e?.target?.closest?.('#snd'))ac?.resume()};
 document.addEventListener('touchend',wake,{passive:true});document.addEventListener('click',wake);
 new MutationObserver(fit).observe(document.querySelector('main'),{childList:true,subtree:true,characterData:true});const refit=()=>{zoom=9;fit()};addEventListener('resize',refit);document.fonts?.ready.then(refit);
+// 字の形は小分けに届く。遊んでいる途中で届くと大きさがずれるので、使う字を表紙の間に全部もらっておく
+const moji=[...new Set(document.body.textContent)].join('');for(const f of ['700 9px Zen Maru Gothic','900 9px Zen Maru Gothic','9px Yusei Magic'])document.fonts?.load(f,moji).catch(()=>{});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){ac?.suspend();hush()}else wake()});mute();
 // 始めにコースを選ぶ。このタッチで音も出せるようになる
 async function start(c){if(begun)return;begun=true;course=c;S=DB[c];KINDS=kinds(c);deck=[];lastKind=null;combo=plays=0;try{await Promise.race([ac?.resume(),wait(400)])}catch{}
