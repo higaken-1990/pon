@@ -2,6 +2,7 @@
  "name": "ポンのやらかし",
  "short_name": "ポンのやらかし",
  "lang": "ja",
+ "description": "まちがえる ポンに 算数を おしえる ゲーム",
  "start_url": "./index.html",
  "scope": "./",
  "display": "fullscreen",
