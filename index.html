@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>ポンのやらかし</title>
+<meta name="claude:search" content="小学3年生の筆算で遊ぶ試作。白いネコタコのポンが注文の数をまちがえて困っている。短い動画のように勝手に始まり、見ているだけでも進む。おかしい数字にタッチすると、直し方を教えられる。上にスワイプで次へ。5本で終わる。方眼紙の地に黒い縁取りのシールのような見た目で、紙吹雪とひとりごとがある。まちがいさがし、計算ゲーム。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffef9a"><link rel="manifest" href="app.webmanifest"><link rel="icon" href="icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Yusei+Magic&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#1f2328;--line:2.75px solid #1f2328;--grid:oklch(0.86 0.025 235/.4);--pink:#ffe4f0;--hot:#ff5c8a;--red:#e5484d;--pop:cubic-bezier(.3,1.5,.5,1)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;overscroll-behavior:none}
+body{margin:0;color:var(--ink);background:oklch(0.984 0.004 95) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/5mm 5mm;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);font:700 17px/1.5 'Zen Maru Gothic',"Hiragino Maru Gothic ProN",sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:4px solid #4cc3ff;outline-offset:2px}
+header{display:flex;align-items:center;gap:10px;padding:12px max(18px,calc(50vw - 500px));background:#ffef9a;border:var(--line);border-top:0;border-radius:0 0 22px 22px;box-shadow:0 4px 0 #f5d24a}
+h1{font-size:clamp(17px,4.9vw,24px);font-weight:900;margin:0;flex:1;line-height:1.25}
+#dots{display:flex;gap:4px}#dots i{width:15px;height:15px;border-radius:50%;background:#fff;border:2px solid var(--ink)}#dots i.on{background:var(--hot)}
+#snd{background:#fff;border:2px solid var(--ink);border-radius:99px;min-height:44px;padding:0 12px;font-size:14px}
+main{max-width:1000px;margin:auto;padding:14px 16px 20px;display:grid;gap:12px}
+#scene{display:grid;grid-template-columns:112px 1fr;gap:14px;align-items:center}
+.pon{background:none;padding:0;width:112px;height:126px;position:relative}
+.pon svg{display:block;width:100%;height:100%;overflow:visible}
+.pon::after{content:'';position:absolute;left:22%;right:22%;bottom:2px;height:8px;border-radius:50%;background:oklch(.45 .15 320/.18);z-index:-1}
+#say{background:#fff;border:var(--line);border-radius:22px;padding:11px 15px;position:relative;min-height:84px;display:grid;align-items:center;font-size:18px}
+#say::before,#say::after{content:'';position:absolute;left:-19px;top:50%;margin-top:-9px;border:9px solid transparent;border-right-color:var(--ink)}#say::after{left:-15px;border-right-color:#fff}
+#book{background:#fff;border:var(--line);border-radius:22px;box-shadow:0 5px 0 var(--ink);padding:12px 14px 16px}
+#story{margin:0 0 10px;font-size:16px}
+#calc{--c:clamp(48px,13.5vw,66px);width:max-content;margin:auto;display:grid;grid-template-columns:repeat(5,var(--c))}
+#calc>*{height:var(--c);display:grid;place-items:center;font:400 clamp(34px,9vw,46px)/1 'Yusei Magic','Zen Maru Gothic',sans-serif;position:relative;background:none;padding:0}
+#calc .ans{border-top:4px solid var(--ink)}
+#calc button.ans{background:var(--pink);border-radius:0 0 16px 16px;box-shadow:0 4px 0 #ff9cc7;margin-inline:3px}
+#calc button.ans:hover{background:#ffd0e3}#calc button.ans:active{transform:translateY(3px);box-shadow:0 1px 0 #ff9cc7}
+#calc small{position:absolute;top:1px;right:4px;font-size:17px;color:#0b78b8}
+#calc .bad::after{content:'';position:absolute;inset:3px;border:5px solid var(--red);border-radius:50%;animation:pop .3s var(--pop)}
+#calc .fix{color:var(--red)}
+#calc .new{animation:pop .3s var(--pop)}
+#ctl{display:grid;gap:12px;align-content:start}
+.big,.opt,.pad button{border:var(--line);box-shadow:0 5px 0 var(--ink);border-radius:20px;background:#fff}
+.big{background:#c9efff;font-size:20px;font-weight:900;min-height:62px;padding:8px 18px}
+.opt{min-height:56px;padding:10px 16px;text-align:left}
+.pad{display:grid;grid-template-columns:repeat(5,1fr);gap:10px 8px}
+.pad button{min-height:56px;font:400 30px 'Yusei Magic',sans-serif}
+.big:active,.opt:active,.pad button:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+.big:disabled{background:#eceae4;box-shadow:none;color:#5d6169;cursor:default}
+body:has(#walk) main{padding-bottom:120px}
+#skip{justify-self:center;background:none;min-height:48px;padding:8px 20px;color:#4a4f57;text-decoration:underline;text-underline-offset:5px}#skip[hidden]{display:none}
+@media(min-width:760px) and (orientation:landscape){#skip{grid-column:2}}
+.tip{margin:2px 0;text-align:center;font-weight:900}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:10}
+#rain{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:9}#rain svg{position:absolute;top:-90px;width:64px;animation:fall 1.7s ease-in forwards}
+.float,.stamp{position:fixed;z-index:12;pointer-events:none;left:50%;top:44%;transform:translate(-50%,-50%) rotate(-2deg);text-align:center;font-weight:900}
+.float{background:#fff;border:2px solid var(--ink);border-radius:99px;padding:3px 12px;font-size:15px;white-space:nowrap}
+.stamp{background:#ffd6e7;border:var(--line);border-radius:22px;box-shadow:0 5px 0 var(--ink);padding:12px 26px;white-space:nowrap}
+.stamp b{display:block;font-size:34px;line-height:1.2}.stamp.all{background:linear-gradient(135deg,#ff9cc7,#ffd84d 45%,#8be3b4 75%,#8bd6ff)}
+#walk{position:fixed;left:0;bottom:8px;z-index:8}#walk .pon{width:84px;height:94px}
+#walk span{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);background:#fff;border:2px solid var(--ink);border-radius:99px;padding:3px 11px;font-size:13.5px;white-space:nowrap;animation:pop .35s var(--pop)}
+/* ポンの動き */
+.pon svg *{transform-box:fill-box}.leg{transform-origin:50% 0}.box,.body{transform-origin:50% 100%}.pon svg{transform-origin:50% 90%}
+.eyes{transform-origin:50% 50%;animation:blink 4.2s infinite}
+.walk .leg{animation:stride .42s ease-in-out infinite alternate}.walk .leg:nth-child(even){animation-direction:alternate-reverse}.walk svg{animation:bob .42s ease-in-out infinite alternate}.walk .box{animation:jiggle .42s ease-in-out infinite alternate}
+.dance svg{animation:routine 2.4s cubic-bezier(.3,.7,.4,1) 2}.dance .leg{animation:flail .2s ease-in-out 24 alternate}.dance .leg:nth-child(odd){animation-delay:-.1s}.dance .box{animation:toss 2.4s ease-in-out 2}.dance .eyes{animation:happy 2.4s 2}
+.trip svg{transform-origin:70% 92%;animation:trip 2.2s cubic-bezier(.3,.7,.4,1) both}.trip .box{animation:flyoff 2.2s ease-in-out both}.trip .leg{animation:flail .12s ease-in-out 6 alternate}
+.think svg{transform:rotate(-5deg);transition:transform .3s}.think .eyes{animation:none;transform:scaleY(.55)}
+.shock svg{animation:shake .09s linear 6 alternate}.shock .eyes{animation:none;transform:scale(1.35)}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}96%{transform:scaleY(.12)}}
+@keyframes stride{from{transform:rotate(-16deg)}to{transform:rotate(16deg)}}@keyframes bob{to{transform:translateY(-3px)}}@keyframes jiggle{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
+@keyframes flail{from{transform:rotate(-28deg)}to{transform:rotate(28deg)}}@keyframes shake{from{transform:translateX(-4px)}to{transform:translateX(4px)}}
+@keyframes happy{0%,30%,70%,100%{transform:scaleY(1)}40%,60%{transform:scaleY(.25)}}
+@keyframes routine{0%{transform:none}8%{transform:scale(1.12,.84)}18%{transform:translateY(-26px) rotate(-8deg) scale(.92,1.1)}34%{transform:translateY(-30px) rotate(360deg)}42%{transform:rotate(360deg) scale(1.14,.84)}50%{transform:rotate(360deg)}58%{transform:translate(-8px,-6px) rotate(348deg)}66%{transform:translate(-8px,0) rotate(348deg) scale(1.06,.94)}74%{transform:translate(8px,-6px) rotate(372deg)}82%{transform:translate(8px,0) rotate(372deg) scale(1.06,.94)}100%{transform:rotate(360deg)}}
+@keyframes toss{0%,14%,52%,100%{transform:none}26%{transform:translateY(-22px) rotate(-200deg)}40%{transform:rotate(-360deg)}64%{transform:translateY(-10px) rotate(-340deg)}76%{transform:rotate(-360deg)}}
+@keyframes trip{0%{transform:none}10%{transform:translateX(4px) rotate(14deg)}22%{transform:translate(10px,4px) rotate(88deg) scale(1,.95)}30%,62%{transform:translate(10px,2px) rotate(83deg)}74%{transform:translate(4px,-10px) rotate(-12deg) scale(.95,1.06)}86%{transform:rotate(4deg) scale(1.06,.94)}100%{transform:none}}
+@keyframes flyoff{0%,12%{transform:none}32%{transform:translate(30px,-34px) rotate(160deg)}50%,64%{transform:translate(44px,-4px) rotate(270deg)}82%{transform:translate(0,-26px) rotate(360deg)}100%{transform:rotate(360deg)}}
+@keyframes fall{to{transform:translateY(calc(100vh + 120px)) rotate(300deg)}}
+@keyframes pop{from{scale:.3;opacity:0}}
+@media(min-width:760px) and (orientation:landscape){main{grid-template-columns:1fr 1.15fr;column-gap:28px;padding-top:30px;align-items:start}#scene{grid-template-columns:1fr;justify-items:center;grid-row:1/3;gap:22px}#scene .pon{width:230px;height:258px}#say{width:100%;font-size:20px}#say::before,#say::after{left:50%;top:-20px;margin:0 0 0 -9px;border-color:transparent;border-bottom-color:var(--ink)}#say::after{top:-16px;border-bottom-color:#fff}}
+/* タブレット: 腕の長さで見て、指で押せる大きさに */
+@media(min-width:560px) and (min-height:880px) and (orientation:portrait){main{zoom:1.25}}
+@media(min-width:760px) and (min-height:1100px) and (orientation:portrait){main{zoom:1.55}}
+@media(min-width:1180px) and (min-height:720px) and (orientation:landscape){main{zoom:1.25}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}#rain{display:none}}
+</style></head><body>
+<header><h1 id="head"></h1><div id="dots" role="img"></div><button id="snd" aria-pressed="true">おと あり</button></header>
+<main>
+<section id="scene"><button class="pon" id="pon" aria-label="ポンを つつく"></button><div id="say" aria-live="polite"></div></section>
+<section id="book"><p id="story"></p><div id="calc"></div></section>
+<section id="ctl"></section>
+<button id="skip" data-do="clip">つぎの やらかしへ ↑</button>
+</main>
+<div id="rain" aria-hidden="true"></div><canvas id="fx" aria-hidden="true"></canvas>
+<script>
+{
+/*LOGIC*/
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1)), dg=(n,i)=>Math.floor(n/10**i)%10, len=n=>String(n).length;
+// 筆算を右の位から1列ずつ。bug があると、小3で起きやすい型のまちがいをする
+function solve(op,a,b,bug){
+  const out=[]; let c=0;
+  if(op==='×'){
+    for(let i=0;i<len(a);i++){const p=dg(a,i)*b, t=p+(bug==='mul'?0:c), last=i===len(a)-1, in0=c; c=Math.floor(t/10);
+      const s=`${dg(a,i)}かける${b}は ${p}。`+(in0&&bug!=='mul'?`くりあげた ${in0}を たして ${t}。`:'');
+      out.push({d:t%10,s:s+(last?`${t}と かく！`:c?`${t%10}を かいて…`+(bug==='mul'?'つぎ！':`${c} くりあげ！`):'つぎ！'),k:!last&&bug!=='mul'?c:0});
+      if(last&&c)out.push({d:c,s:'できた！',k:0});}
+    return out;}
+  for(let i=0;i<len(a);i++){const x=dg(a,i),y=dg(b,i);
+    if(op==='＋'){const t=x+y+(bug==='carry'?0:c),in0=c;c=t>9?1:0;
+      out.push({d:t%10,s:`${x}たす${y}`+(in0&&bug!=='carry'?'たす くりあがりの1':'')+`は ${t}。`+(c?`${t%10}を かいて…`+(bug==='carry'?'つぎ！':'1 くりあげ！'):`${t}！`),k:bug==='carry'?0:c});}
+    else if(bug==='flip'){out.push({d:Math.abs(x-y),s:x<y?`${x}ひく${y}は…ひけない！ じゃあ ${y}ひく${x}で ${y-x}！`:`${x}ひく${y}は ${x-y}！`,k:0});}
+    else{const x1=x-(bug==='borrow'?0:c),t=x1-y,in0=c;c=t<0?1:0;
+      out.push({d:(t+10)%10,s:(in0&&bug!=='borrow'?'1 かしたから へらして、':'')+(c?`${x1}ひく${y}は ひけない。10 かりて ${x1+10}ひく${y}は ${t+10}！`:`${x1}ひく${y}は ${t}！`),k:0});}}
+  return out;}
+const real=(op,a,b)=>op==='＋'?a+b:op==='－'?a-b:a*b, num=o=>o.reduce((s,x,i)=>s+x.d*10**i,0);
+function make(op,bug){for(;;){
+  const a=op==='×'?R(23,98):R(301,899), b=op==='×'?R(3,9):R(125,a>300?Math.min(a-60,589):200), ans=real(op,a,b);
+  if(op==='＋'&&ans>999||op==='－'&&ans<100)continue;
+  const good=solve(op,a,b), pon=solve(op,a,b,bug);
+  const hard=op==='＋'?dg(a,0)+dg(b,0)>9:op==='－'?dg(a,0)<dg(b,0):dg(a,0)*b>9;
+  if(hard&&good.length===pon.length&&(!bug||num(pon)!==ans))return{op,a,b,ans,bug,good,pon};}}
+/*END*/
+const $=i=>document.getElementById(i), wait=ms=>new Promise(r=>setTimeout(r,ms)), pick=a=>a[R(0,a.length-1)], mix=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]), calm=matchMedia('(prefers-reduced-motion:reduce)');
+const TEACH={
+ carry:{op:'＋',ok:'10を こえたら、つぎの くらいに 1 くりあげて たすんだよ',ng:[['いちばん 左から たすんだよ','左から…？ よけい わからなく なったぞ'],['おなかが すいてた からだよ','それだ！！ …って、ちがーう！']],got:'くりあがり'},
+ flip:{op:'－',ok:'ひけない ときは、となりから 10 かりるんだよ',ng:[['大きいほうから 小さいほうを ひけば いいよ','ポンも そうしたんだけど…あれ？'],['さかだちして 計算してごらん','よいしょ…どっちが 足か わからない！']],got:'くりさがり'},
+ borrow:{op:'－',ok:'となりに 10 かしたら、その くらいは 1 へるんだよ',ng:[['かした くらいは 1 ふえるんだよ','かしたのに ふえるの？ ぎんこう みたい'],['かりた 10は もう かえしたよ','えっ、いつのまに！ …ほんとに？']],got:'かしたあとの 1へらし'},
+ mul:{op:'×',ok:'くりあげた数を、つぎの かけ算の こたえに たすんだよ',ng:[['くりあげた数は すてて いいよ','ポイッ！ …あ、ひろって くる'],['九九を うたいながら やるんだよ','ろくしち しじゅうに〜♪ …なおらない！']],got:'かけ算の くりあがり'}};
+const O='stroke="#1f2328" stroke-width="4" stroke-linejoin="round"', T=(n,g)=>({n,s:`<svg viewBox="0 0 64 64" fill="none">${g}</svg>`});
+const THINGS=[
+ T('ドーナツ',`<circle cx="32" cy="32" r="27" fill="#ff9cc7" ${O}/><circle cx="32" cy="32" r="9" fill="#fff" ${O}/><path d="M15 25l6 3M36 12l-2 6M51 30l-5 3M22 50l3-5M44 48l-3-4" stroke="#fff" stroke-width="4" stroke-linecap="round"/>`),
+ T('おにぎり',`<path d="M32 6q7 0 12 9l14 24q6 18-12 18H18Q0 57 6 39l14-24Q25 6 32 6z" fill="#fff" ${O}/><path d="M21 37h22v20H21z" fill="#1f2328"/>`),
+ T('たこやき',`<circle cx="32" cy="36" r="24" fill="#e8a552" ${O}/><path d="M11 30q21-26 42 0q-5 9-11 2-5 10-10 1-6 9-11-1-5 6-10-2z" fill="#8a4a22"/><path d="M24 24l6 4M38 22l-3 6" stroke="#53be70" stroke-width="4" stroke-linecap="round"/><path d="M44 20L56 4" ${O}/>`),
+ T('アヒルまんじゅう',`<path d="M8 40q0-26 24-26t24 26q0 16-24 16T8 40z" fill="#ffe680" ${O}/><path d="M25 38h14q3 9-7 9t-7-9z" fill="#ff9a3c" ${O}/><circle cx="21" cy="31" r="3" fill="#1f2328"/><circle cx="43" cy="31" r="3" fill="#1f2328"/>`)];
+const LEG=d=>`<g class="leg"><path d="${d}" stroke="#1f2328" stroke-width="12"/><path d="${d}" stroke="#fff" stroke-width="6.5"/></g>`;
+// 頭の荷物は、いま届ける品物
+const PON=()=>`<svg viewBox="0 0 100 112" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round"><g>${['M30 72q0 14-9 22','M44 74q0 16-4 25','M56 74q0 16 4 25','M70 72q0 14 9 22'].map(LEG).join('')}</g><g class="body"><path d="M20 76V44l4-20 14 11h24l14-11 4 20v32Z" fill="#fff" stroke="#1f2328" stroke-width="2.75"/><circle cx="30" cy="62" r="4.5" fill="#ff9cc7"/><circle cx="70" cy="62" r="4.5" fill="#ff9cc7"/><g class="eyes" fill="#1f2328"><ellipse cx="40" cy="54" rx="4.2" ry="5.6"/><ellipse cx="60" cy="54" rx="4.2" ry="5.6"/></g><path class="mouth" d="M45 64q5 4 10 0" stroke="#1f2328" stroke-width="3"/></g><g class="box">${thing.s.replace('<svg','<svg x="35" y="4" width="30" height="30"')}</g></svg>`;
+const HEAD={jiken:['じけんです。はんにんは ポン','そくほう：ポンが また やった','ちゅうもんミス。いつもの'],write:['ポンが かいてる。しんぱい','いやな よかんが する'],ask:['ポンは じしん まんまん','ほんとに あってる？'],fix:['そこだー！','みつかっちゃった'],teach:['せんせいの じかん'],ok:['へいわに なった','てんさいが いる'],end:['きょうの しごと、おわり','ポンは もう あそんでる'],solo:['ポン、ひとりだち？']};
+const MUR=['足が 4本しか ない','ネコか タコか、それが もんだい','たこやきは ともだち…','ぼくは わるくない','計算は にがてだけど 顔は いい','9は さかさまの 6','おなか すいた','0って おいしいの？','まんじゅうは のみもの','ここから だしてよ'],
+ DEEP=['くりあがりは、たましいの さけび','10を かりた日は、わすれない','むかし、＝を とびこえた者が いた'];
+const POKE=['くすぐったい！','そこは おなか','にゃ…タコ！','おさないで〜','いま いいとこ なのに'];
+let voice=true, ac, bus, hiss, tense=[], known=[], solo=false, q, thing=THINGS[0], shown=0, phase='', run=0, hit=0, combo=0, poked=0, clips=0, murT;
+// 音はその場で合成する。鳴らせない間に鳴らすと溜まって一度に鳴るので、running のときだけ
+const live=()=>voice&&ac?.state==='running';
+const env=(at,len,v,n)=>{const t=ac.currentTime+at,g=ac.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+len);n.connect(g).connect(bus);return t};
+const tone=(hz,at=0,type='triangle',len=.2,v=.14,to)=>{if(!live())return;const o=ac.createOscillator(),t=env(at,len,v,o);o.type=type;o.frequency.setValueAtTime(hz,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+len);o.start(t);o.stop(t+len+.02)};
+const noise=(hz,at,len,v,to)=>{if(!live())return;const n=ac.createBufferSource(),f=ac.createBiquadFilter();n.buffer=hiss;n.connect(f);const t=env(at,len,v,f);f.type='bandpass';f.frequency.setValueAtTime(hz,t);if(to)f.frequency.exponentialRampToValueAtTime(to,t+len);n.start(t,Math.random()*.4,len+.02)};
+const SE={
+ pencil(){[0,.08,.15].forEach(t=>noise(3200+R(0,900),t,.06,.35))},
+ trip(){tone(190,0,'sine',.3,.3,620);tone(620,.3,'sine',.25,.25,120);tone(130,.55,'sine',.3,.5,42);noise(260,.55,.16,.6)},
+ boing(){tone(230,0,'sine',.16,.28,640);tone(600,.15,'sine',.18,.16,330)},
+ swipe(){noise(400,0,.28,.4,3000)},
+ stamp(){tone(110,0,'sine',.22,.5,45);noise(900,0,.07,.4)},
+ oops(){[392,370,349].forEach((f,i)=>tone(f,i*.2,'sawtooth',.18,.06));tone(330,.6,'sawtooth',.7,.07,290)},
+ rain(){for(let i=0;i<16;i++)tone(R(420,900),.2+Math.random()*1.7,'sine',.09,.09,R(900,1500))}};
+// 音楽: 見ている間だけ。考えている間（fix・teach）は止める。注文ボタンに指が近づくと、だんだん速くなる
+const MEL=[523,0,659,0,784,0,659,587,523,0,440,0,523,0,0,0,587,0,698,0,880,0,698,659,587,0,494,0,392,0,0,0],LUL=[392,330,392,0,440,392,330,0,349,294,349,0,392,330,262,0];
+let beat=0;setInterval(()=>{const i=beat++;if(!live()||document.hidden)return;
+  if(phase==='ask'&&tense[0]===run){if(i%(4-tense[1])===0)tone(beat%2?98:104,0,'sawtooth',.16,.1);return}
+  if(phase==='write'||phase==='done'){const m=MEL[i%32],d=i%32>15;if(m)tone(m,0,'triangle',.16,.045);if(i%4===0)tone(i%8?98:d?147:131,0,'triangle',.2,.09);if(i%4===2)[d?349:330,d?494:392].forEach(f=>tone(f,0,'square',.05,.012))}
+  if(phase==='end'&&i%3===0){const m=LUL[(i/3)%16];if(m)tone(m,0,'sine',.9,.06)}},180);
+const tune=(a,gap=.1,type)=>a.forEach((f,i)=>tone(f,i*gap,type)), LADDER=[1046.5,1174.7,1318.5,1568,1760,2093];
+const fanfare=()=>{tune([523,659,784,1047],.09,'square');[523,659,784,1047].forEach(f=>tone(f,.42,'triangle',.9,.08))};
+function pose(c){const p=$('pon');p.className='pon';p.innerHTML=PON();void p.offsetWidth;p.classList.add(c);p.querySelector('.mouth').setAttribute('d',c==='shock'||c==='trip'?'M46 65q4-6 8 0q-4 6-8 0':c==='think'?'M46 65h8':'M44 63q6 6 12 0')}
+const head=k=>$('head').textContent=pick(HEAD[k]);
+function speak(t){if(!live())return;try{speechSynthesis.cancel();const v=speechSynthesis.getVoices().find(v=>v.lang.replace('_','-').startsWith('ja'));
+  if(!v)return [...t.replace(/[^ぁ-んァ-ヶ0-9]/g,'')].slice(0,26).forEach((c,i)=>tone(520+c.charCodeAt(0)%9*45,i*.075,'square',.06,.03));
+  const u=new SpeechSynthesisUtterance(t.replace(/[…！]+/g,'。'));u.voice=v;u.lang='ja-JP';u.pitch=1.6;u.rate=1.1;speechSynthesis.speak(u)}catch{}}
+function say(t,c='stand'){$('say').textContent=t;pose(c);if(c==='trip')SE.trip();if(c==='shock')SE.boing();speak(t)}
+let bits=[],going=false;
+function confetti(n=50){if(calm.matches)return;const c=$('fx'),g=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;
+  for(let i=0;i<n;i++){const a=-Math.PI/2+(Math.random()-.5)*2.6,s=5+Math.random()*9;bits.push({x:innerWidth/2,y:innerHeight*.45,vx:Math.cos(a)*s,vy:Math.sin(a)*s,r:Math.random()*3,w:7+Math.random()*6,c:pick(['#2f63e1','#1aa0e6','#53be70','#ffc83d','#ff5c8a','#a970ff']),l:0})}
+  const step=()=>{g.clearRect(0,0,c.width,c.height);bits=bits.filter(p=>p.l++<150&&p.y<c.height+20);for(const p of bits){p.vy+=.22;p.vx*=.985;p.x+=p.vx;p.y+=p.vy;p.r+=.15;g.save();g.translate(p.x,p.y);g.rotate(p.r);g.globalAlpha=Math.min(1,(150-p.l)/30);g.fillStyle=p.c;g.fillRect(-p.w/2,-p.w/4,p.w,p.w/2);g.restore()}going=bits.length>0;if(going)requestAnimationFrame(step)};
+  if(!going){going=true;requestAnimationFrame(step)}}
+function pop(cls,html,hold,at){document.querySelectorAll('.'+cls.split(' ')[0]).forEach(e=>e.remove());const n=document.createElement('div');n.className=cls;n.innerHTML=html;if(at){n.style.left=at.x+'px';n.style.top=at.y+'px'}document.body.append(n);
+  if(!calm.matches)n.animate([{scale:.4,opacity:0},{scale:1.18,opacity:1,offset:.15},{scale:1,opacity:1,offset:.28},{scale:1,opacity:1,offset:.85},{scale:.9,opacity:0}],{duration:hold});setTimeout(()=>n.remove(),hold-20)}
+const stamp=(a,b,all)=>SE.stamp()||pop('stamp'+(all?' all':''),`<b>${a}</b>${b}`,all?2600:1500);
+function rain(){SE.rain();$('rain').innerHTML=Array.from({length:26},()=>thing.s.replace('<svg',`<svg style="left:${R(-2,94)}%;animation-delay:${R(0,700)}ms"`)).join('');setTimeout(()=>$('rain').innerHTML='',2600)}
+function dots(){$('dots').innerHTML=Object.keys(TEACH).map(k=>`<i class="${known.includes(k)?'on':''}"></i>`).join('');$('dots').setAttribute('aria-label',`ポンに おしえたこと 4つのうち ${known.length}つ`)}
+function draw(cells,o={}){ // cells: 右の位から書いた分
+  const row=(n,s)=>[s,...Array(4-len(n)).fill(''),...String(n)].map(x=>`<div>${x}</div>`).join('');
+  $('calc').innerHTML=row(q.a,'')+row(q.b,q.op)+[4,3,2,1,0].map(i=>{const c=cells[i],k=i&&cells[i-1]?.k&&i<=len(q.a)-1?`<small>${cells[i-1].k}</small>`:'';
+    return c?`<button class="ans ${o.bad===i?'bad':''} ${o.fix?.includes(i)?'fix':''} ${o.fresh===i?'new':''}" data-i="${i}" aria-label="右から${i+1}ばんめ、${c.d}">${k}${c.d}</button>`:`<div class="ans">${k}</div>`}).join('')}
+const ctl=h=>{$('ctl').innerHTML=h;$('skip').hidden=/do="(clip|finale|bye)"|おしまい/.test(h)}, todo=()=>Object.keys(TEACH).filter(k=>!known.includes(k));
+const STORY={'＋':(a,b,n)=>`きのう ${n}が ${a}こ、きょうは ${b}こ うれたよ。あわせて なんこ ちゅうもんする？`,'－':(a,b,n)=>`${n}が ${a}こ あったけど、ポンが ${b}こ つまみぐい。のこりは なんこ？`,'×':(a,b,n)=>`1はこに ${n}が ${a}こ。${b}はこ とどけるよ。ぜんぶで なんこ？`};
+async function write(cells,from=0,o={}){const me=++run; phase='write';
+  for(shown=from;shown<cells.length;){shown++;draw(cells.slice(0,shown),{...o,fresh:shown-1});say(cells[shown-1].s,'think');SE.pencil();
+    await wait(cells[shown-1].s.length*95+900); if(me!==run)return false;}
+  return true}
+function setup(bug,op){stopWalk();dots();run++;q=make(op||TEACH[bug].op,bug);thing=pick(THINGS);shown=0;$('story').textContent=STORY[q.op](q.a,q.b,thing.n)}
+// 1本: けつまつを先に見せて、巻き戻して、書く。見ているだけでも最後まで進む。5本で終わり
+async function clip(){if(clips>=5)return bye();clips++;const quiz=clips>1&&known.length&&Math.random()<.3;
+  quiz?setup(undefined,pick(['＋','－','×'])):setup(todo()[0]||pick(Object.keys(TEACH)));draw([]);phase='cold';SE.swipe();
+  if(!calm.matches)document.querySelector('main').animate([{transform:'translateY(60vh)',opacity:0},{transform:'none',opacity:1}],{duration:320,easing:'cubic-bezier(.25,1,.5,1)'});
+  const me=run;ctl('');
+  if(quiz){head('write');say('きょうの ポンは ひとあじ ちがう。…はず！');await wait(2200)}
+  else{const n=num(q.pon),d=n-q.ans;rain();head('jiken');say(`たすけて〜！ ${thing.n}が ${n}こ とどいた！ ${Math.abs(d)}こ ${d>0?'おおい':'たりない'}！ どうして こうなった！？`,'trip');
+    await wait(3600);if(me!==run)return;tune([900,760,640,520,420],.06,'square');stamp('◀◀','3びょう まえ…');head('write');await wait(1500)}
+  if(me!==run)return;ctl('<p class="tip">へんな 数字を 見つけたら、タッチで とめて！</p>');
+  if(await write(q.pon))ask()}
+async function ask(){phase='ask';head('ask');const me=++run;say(`できた！ ${num(q.pon)}こ、ちゅうもん しちゃうよ〜？`);
+  for(const [i,w] of ['おすよ…','おしちゃうよ……','ゆびが ちかづいて いく………'].entries()){tense=[me,i];ctl(`<p class="tip">とめるなら いま！ へんな 数字を タッチ！</p><button class="big" data-do="order">ちゅうもん！（${w}）</button>`);await wait(2600);if(me!==run)return}
+  order()}
+function order(){run++;const n=num(q.pon),d=n-q.ans;rain();
+  if(!d){phase='done';combo++;const all=!todo().length&&!solo;confetti(all?140:50);tone(LADDER[Math.min(combo,6)-1],0);tone(LADDER[Math.min(combo,6)-1]*1.5,.11);if(all)fanfare();
+    head('ok');all?stamp('ぜんぶ おしえた！','でんせつに なった',1):stamp(combo<2?'+1 えらい！':combo+' COMBO!',combo<2?'ポンが すくわれた':'とまらない');
+    say(`${thing.n} ${n}こ、ぴったり！ たすかったー！`,'dance');dots();
+    return ctl(all?'<button class="big" data-do="finale">ポンが ひとりで やってみる！</button>':'<button class="big" data-do="clip">つぎの やらかしを 見る ↑</button><button class="opt" data-do="bye">きょうは ここまで（えらい）</button>')}
+  SE.oops();head('jiken');say(`${thing.n}が ${n}こ とどいた！ …あれ？ ${Math.abs(d)}こ ${d>0?'おおい':'たりない'}！ ぼくは わるくない！`,'trip');
+  ctl('<p class="tip">どの 数字の せい？ タッチで おしえてあげて。</p>');phase='ask';
+  // 見ているだけの子にも、どこが変だったかは伝わるように
+  const me=run,i=q.pon.findIndex((c,i)=>c.d!==q.good[i].d);wait(8000).then(()=>{if(me===run){draw(q.pon,{bad:i});say('もしかして… ここ？ ほんとうは なにが はいるの？','think')}})}
+function touch(i){
+  if(phase!=='write'&&phase!=='ask')return;
+  if(q.pon[i].d===q.good[i].d){tone(240);if(phase==='write')return;run++;ctl('<p class="tip">へんな 数字を タッチ。ぜんぶ あってたら 下の ボタン。</p><button class="big" data-do="order">あってる！ ちゅうもん！</button>');return say('そこは あってると おもうなあ。ほかの 数字も 見てくれる？','think')}
+  run++;phase='fix';hit=i;tune([880,660]);draw(q.pon.slice(0,Math.max(shown,i+1)),{bad:i});head('fix');
+  say('わわっ、ばれた！ ほんとうは なにが はいるの？','shock');
+  ctl('<p class="tip">赤まるに はいる 数字は？</p><div class="pad">'+[1,2,3,4,5,6,7,8,9,0].map(n=>`<button data-n="${n}">${n}</button>`).join('')+'</div>')}
+function hint(){const i=hit,x=dg(q.a,i),y=dg(q.b,i);
+  return q.op==='×'?(i<len(q.a)?`${x}かける${q.b}に、右から くりあげた数は あるかな？`:'その 右の 計算から、くりあがって くる数だよ'):q.op==='＋'?`${x}たす${y}に、右からの くりあがりは あるかな？`:`${x}ひく${y}。ひけるかな？ 右に 10 かして いないかな？`}
+function digit(n){if(n!==q.good[hit].d){tone(200,0,'triangle',.3);return say(`${n}？ うーん、いっしょに 考えて。${hint()}`,'think')}
+  tune([660,880]);phase='teach';head('teach');const t=TEACH[q.bug];say(`${n}か！ でも、どうして？ ポンに おしえて！`);
+  ctl('<p class="tip">ポンに なんて おしえる？</p>'+mix([[t.ok,1],...t.ng]).map(([t,r])=>`<button class="opt" data-r="${r===1?'':r}">${t}</button>`).join(''))}
+async function teach(r){if(r){tone(260);return say(r,'shock')}
+  if(!known.includes(q.bug)){known.push(q.bug);save()}tune([523,659,784]);say('そっか！！ あたまに かみなりが おちた！ かきなおす！','shock');ctl('<button class="big" disabled>ポンが なおしているよ…</button>');
+  const fix=q.good.map((c,i)=>c.d!==q.pon[i].d?i:-1).filter(i=>i>=0),me=++run;await wait(1900);if(me!==run)return;
+  if(!await write(q.good,fix[0],{fix}))return;
+  q.pon=q.good;order()}
+async function finale(){solo=true;save();const bug=pick(known);setup(undefined,TEACH[bug].op);head('solo');
+  $('story').textContent='さいごは、ポンが ひとりで やってみるよ。見ていてね。';draw([]);ctl('<button class="big" disabled>ポンが ひとりで ちょうせん中…</button>');
+  say(`さっき おしえてもらった「${TEACH[bug].got}」、ひとりで やってみる！`);const me=++run;await wait(3600);if(me!==run)return;
+  if(!await write(q.good))return;phase='done';rain();confetti(140);fanfare();stamp('ポン、ひとりで できた！','せんせいが すごい',1);
+  say(`できたー！ ${q.ans}！ おしえてくれた おかげだよ、せんせい！`,'dance');
+  ctl('<button class="big" data-do="bye">きょうは ここまで（えらい）</button>')}
+function bye(){run++;phase='end';poked=0;head('end');say(clips>=5?'5かいも やらかした…。ポン、もう ねる！ またね、せんせい！':todo().length?'ありがとう、せんせい！ つぎも ぜったい やらかす。またね！':'もう ひとりでも へっちゃら…の はず！ またね、せんせい！');ctl('<p class="tip">おしまい。ゆっくり してね。</p>');walk()}
+// 終わったら、ポンが下を歩いて、ひとりごとを言う
+function walk(){stopWalk();$('pon').style.visibility='hidden';const w=document.createElement('div');w.id='walk';w.innerHTML=`<button class="pon walk" aria-label="ポンを つつく">${PON()}</button><span>またね〜</span>`;document.body.append(w);
+  const a=80,b=Math.max(a+20,innerWidth-164),ms=(b-a)*2/38*1000;
+  if(calm.matches)w.style.left=b+'px';else{w.animate([{transform:`translateX(${b}px)`},{transform:`translateX(${a}px)`,offset:.5},{transform:`translateX(${b}px)`}],{duration:ms,iterations:Infinity});w.firstChild.animate([{transform:'scaleX(-1)'},{transform:'scaleX(-1)',offset:.499},{transform:'none',offset:.5},{transform:'none'}],{duration:ms,iterations:Infinity})}
+  murT=setInterval(()=>mur(pick(Math.random()<.2?DEEP:MUR)),4200)}
+function mur(t){const s=$('walk')?.querySelector('span');if(!s)return;const n=s.cloneNode();n.textContent=t;s.replaceWith(n)}
+function stopWalk(){clearInterval(murT);$('walk')?.remove();$('pon').style.visibility=''}
+function poke(b){SE.boing();const t=pick(POKE);
+  if(phase==='end'){if(++poked>=3){clips=4;return clip()}return mur(poked===2?'もう1かい つついたら しごとするよ？':t)}
+  const r=b.getBoundingClientRect();pop('float',t,1100,{x:Math.max(90,r.left+r.width/2),y:r.top});if(phase!=='write')pose('shock')}
+function save(){try{localStorage.setItem('pon',JSON.stringify({known,solo}))}catch{}}
+try{const o=JSON.parse(localStorage.getItem('pon'));if(o)({known,solo}=o)}catch{}
+const mute=()=>{const on=voice&&ac?.state==='running';$('snd').textContent=!voice?'おと なし':on?'おと あり':'タッチで おと';$('snd').setAttribute('aria-pressed',on)};
+try{ac=new AudioContext();bus=ac.createDynamicsCompressor();bus.connect(ac.destination);hiss=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=hiss.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  let first=true;ac.onstatechange=()=>{mute();if(live()&&first){first=false;tune([784,1047]);speak($('say').textContent)}}}catch{}
+try{speechSynthesis.getVoices()}catch{}
+const wake=e=>{if(voice&&!document.hidden&&!e?.target?.closest?.('#snd'))ac?.resume()};
+document.addEventListener('touchend',wake,{passive:true});document.addEventListener('click',wake);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){ac?.suspend();try{speechSynthesis.cancel()}catch{}}else wake()});mute();
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.id==='snd'){if(voice&&ac?.state!=='running')return ac?.resume();voice=!voice;if(voice)ac?.resume();else try{speechSynthesis.cancel()}catch{}return mute()}
+  if(b.classList.contains('pon'))return poke(b);
+  const d=b.dataset;if(d.i!=null)touch(+d.i);else if(d.n!=null)digit(+d.n);else if(d.r!=null)teach(d.r);
+  else if(d.do)({order,clip,finale,bye})[d.do]()});
+// 上にスワイプで次の1本。ページの下まで見えているときに始めた動きだけ
+let y0,x0,low;addEventListener('touchstart',e=>{low=scrollY+innerHeight>=document.documentElement.scrollHeight-4;y0=e.touches[0].clientY;x0=e.touches[0].clientX},{passive:true});
+addEventListener('touchend',e=>{const t=e.changedTouches[0];if(phase!=='end'&&y0-t.clientY>70&&Math.abs(x0-t.clientX)<60&&low&&document.querySelector('[data-do=clip]:not([hidden])'))clip()},{passive:true});
+clip();
+}
+</script></body></html>
