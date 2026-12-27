@@ -147,6 +147,11 @@ body.over #scene,body.over #book{display:none}body.over #ctl{grid-column:1/-1;wi
 #think.bun button>span,#think.bun div>span{font:400 26px/1.2 'Yusei Magic','Zen Maru Gothic',sans-serif;white-space:nowrap}#think.yoko button>span,#think.yoko div>span{font:700 clamp(38px,11vw,54px)/1.2 'Zen Maru Gothic',sans-serif;padding:0 10px}
 #think.bun .bad,#think.yoko .bad{background:#ffe9ea;border-color:transparent}#think.bun .fix,#think.yoko .fix{background:#fff0f1;border-color:var(--red)}.still #think.bun>button:not(.bad,.fix),.still #think.yoko>button:not(.bad,.fix){background:none;border-color:transparent}
 .para{writing-mode:vertical-rl;margin:0;height:240px;max-width:100%;overflow-x:auto;background:#fffdf5;border:2px solid #d8d2c0;border-radius:14px;padding:12px clamp(4px,1.2vw,10px);font-size:18px;line-height:1.7;text-align:left}.para .read{background:#ffe680}
+/* 1画面に収める: 終わりの目印・文章と考えを横に・スマホは詰める */
+#end{display:block}
+@media(min-width:560px) and (orientation:portrait){#book:has(.para){display:grid;grid-template-columns:auto 1fr;column-gap:16px;align-content:start}#book:has(.para) #story{grid-column:1/-1}#book:has(.para) #fig{grid-row:2/4;margin:0;align-content:start}#book:has(.para) #calc{display:none}.para{height:264px}#book:has(.para) h2 small{display:none}}
+@media(max-width:480px){header{padding:7px 14px}main{padding:8px 10px 12px;gap:9px}#scene{grid-template-columns:78px 1fr;gap:14px}#scene .pon{width:78px;height:73px}#say{min-height:64px;padding:7px 12px;font-size:16px;line-height:1.4}#book{padding:9px 10px 11px}#story{margin:0 0 6px;font-size:15px;line-height:1.4}#book h2{margin:4px 0}#yomu{min-height:40px}.para{height:178px;font-size:15.5px;line-height:1.6;padding:9px 4px}#think>*{min-height:40px}#ctl{gap:9px}.pick{gap:9px}.opt{min-height:48px;padding:7px 13px;line-height:1.35}.steps li:not(.on){position:absolute;visibility:hidden}.steps{grid-template-columns:1fr;position:relative}.steps li.on::after{display:none}}
+@media(min-width:760px) and (orientation:landscape){main{max-width:1200px}header{padding-inline:max(18px,calc(50vw - 590px))}}
 </style></head><body>
 <header><h1 id="head">ポンの やらかし</h1><div id="grow" role="img"></div><button id="snd" aria-pressed="true">おと あり</button></header>
 <main>
@@ -154,7 +159,7 @@ body.over #scene,body.over #book{display:none}body.over #ctl{grid-column:1/-1;wi
 <section id="book"><p id="story"></p><div id="fig"></div><div id="calc"></div><h2><span id="what"></span><button id="yomu" data-do="reread" hidden>🔊 ゆっくり よむ</button></h2><div id="think"></div></section>
 <section id="ctl"></section>
 <button id="skip" data-do="clip">つぎの やらかしへ ↑</button>
-</main>
+</main><i id="end"></i>
 <div id="rain" aria-hidden="true"></div><canvas id="fx" aria-hidden="true"></canvas>
 <section id="cover" aria-label="コースを えらぶ"></section><dialog id="zk" aria-label="ポンずかん"></dialog>
 <script>
@@ -735,8 +740,17 @@ function draw(cells,o={}){cur=cells;
     return c?`<button class="${cls(i)}" data-i="${i}" aria-label="右から${i+1}ばんめ、${c.d}">${k}${c.d}</button>`:`<div class="ans">${k}</div>`}).join('')}
 // いま何をする時か。3つのうちの今の所を光らせる
 const STEPS=['まちがいを さがす','なおす','わけを おしえる'], bar=n=>`<ol class="steps">${STEPS.map((t,i)=>`<li class="${i+1===n?'on':i+1<n?'past':''}"${i+1===n?' aria-current="step"':''}>${t}</li>`).join('')}</ol>`;
-const CAN=['ask','fix','teach'], ctl=h=>{$('yomu').hidden=!CAN.includes(phase);$('ctl').innerHTML=Y(h);$('skip').hidden=/do="(clip|bye)"|ようすが|data-s/.test(h);if(CAN.includes(phase)||phase==='snack')$('ctl').scrollIntoView({block:'nearest',behavior:'smooth'})}, todo=()=>mix(KINDS.filter(k=>!S.known.includes(k))).sort((a,b)=>(TEACH[a].late||0)-(TEACH[b].late||0));
+const CAN=['ask','fix','teach'], ctl=h=>{$('yomu').hidden=!CAN.includes(phase);$('ctl').innerHTML=Y(h);$('skip').hidden=phase==='fix'||phase==='teach'||/do="(clip|bye)"|ようすが|data-s/.test(h)}, todo=()=>mix(KINDS.filter(k=>!S.known.includes(k))).sort((a,b)=>(TEACH[a].late||0)-(TEACH[b].late||0));
 const STORY={'＋':[(a,b,n)=>`きのう ${n}が ${a}こ、きょうは ${b}こ うれたよ。あわせて なんこ ちゅうもんする？`,(a,b,n)=>`${n}を 東の まちへ ${a}こ、西の まちへ ${b}こ とどけるよ。あわせて なんこ？`],'－':[(a,b,n)=>`${n}が ${a}こ あったけど、ポンが ${b}こ つまみぐい。のこりは なんこ？`,(a,b,n)=>`${n}を ${a}こ つくるよ。もう ${b}こ できた。あと なんこ？`],'×':[(a,b,n)=>`1はこに ${n}が ${a}こ。${b}はこ とどけるよ。ぜんぶで なんこ？`,(a,b,n)=>`${n}は 1こ ${a}円。${b}こ かうと なん円？`]};
+const PICK=i=>bar(2)+(q.step?`<p class="tip">${paper()?'ここ、ほんとうは どう かく？':'ここの かんがえ、ほんとうは どれ？'}</p><div class="pick">${q.opts.map((t,n)=>t===q.pon[i].d?'':`<button class="opt" data-n="${n}">${t}</button>`).join('')}</div>`:`<p class="tip">赤まるの 数字、ほんとうは なに？</p><div class="pad">${q.opts.map((v,n)=>`<button data-n="${n}"${v===q.pon[i].d?' disabled':''}>${v}</button>`).join('')}</div>`),
+ WHY=t=>bar(3)+'<p class="tip">どうして そうなるか、ポンに おしえて！</p>'+mix([[q.ok||t.ok,1],...t.ng]).map(([t,r])=>`<button class="opt" data-r="${r===1?'':r}">${t}</button>`).join('');
+// 遊んでいる間はスクロールさせない。入りきらない時は、押す所まで全部入る大きさに縮める
+let zoom=9;const fit=()=>{const m=document.querySelector('main'),over=z=>{m.style.zoom=z;return $('end').getBoundingClientRect().top+scrollY>innerHeight};m.style.zoom='';if(phase==='end')return;
+  let hi=Math.min(zoom,+getComputedStyle(m).zoom||1),lo=.6;if(over(hi)){for(let i=0;i<7;i++){const z=(lo+hi)/2;over(z)?hi=z:lo=z}hi=lo;
+  // スマホの横向きなど、低すぎて縮めても入らない画面だけは、押す所を見せる
+  if(over(lo)&&CAN.includes(phase))$('ctl').scrollIntoView({block:'end'})}zoom=hi};
+// 途中で大きさが変わらないように、いちばん背が高くなる「なおす」「わけ」を先に組んで、その問題の大きさを決めておく
+function plan(t){zoom=9;hit=Math.max(0,q.pon.findIndex((c,i)=>c.d!==q.good[i].d));draw(q.pon);for(const [s,h] of [['うーん、ちがうかも。 '+hint(),PICK(hit)],...t.ng.map(n=>[n[1],WHY(t)])]){$('say').textContent=Y(s);$('ctl').innerHTML=Y(h);$('skip').hidden=true;fit()}zoom*=.985}
 const paper=()=>q.lay&&q.lay!=='rows', HURRY='<button id="fast" data-do="hurry">▶▶ はやく</button>', TIP=()=>bar(1)+`<p class="tip">へんな ${paper()?'ところ':'かんがえ'}を 見つけたら、タッチ！</p>`, OK=(w='')=>`<button class="big" data-do="order">○ ぜんぶ あってる！</button>${w}`;
 async function write(cells,from=0,o={}){const me=++run; phase='write';
   for(shown=from;shown<cells.length;){shown++;draw(cells.slice(0,shown),{...o,fresh:shown-1});say(cells[shown-1].s,'think',fast);SE.pencil();
@@ -744,11 +758,11 @@ async function write(cells,from=0,o={}){const me=++run; phase='write';
   return true}
 // まだ教えていない種類を先に、そのあとは全部をまぜて1周ずつ
 function nextKind(){if(!deck.length){const n=todo();f=COURSE[course].first;deck=[...(S.known.length?n:[f,...n.filter(k=>k!==f)]),...mix(S.known)];if(deck[0]===lastKind)deck.push(deck.shift())}return lastKind=deck.shift()}
-function setup(kind,right){run++;lost=false;look=S.form;fast=acted=false;gauge();thing=deal(THINGS);const T=TEACH[kind];
+function setup(kind,right){run++;phase='cold';lost=false;look=S.form;fast=acted=false;gauge();thing=deal(THINGS);const T=TEACH[kind];
   if(T.op){q=make(T.op,right?undefined:kind);q.opts=[1,2,3,4,5,6,7,8,9,0];q.yen=T.op==='×'&&Math.random()<.5;q.story=STORY[q.op][q.yen||T.op!=='×'&&Math.random()<.5?1:0](q.a,q.b,thing.n)}
   else{q=BANK[kind]?koku(deal(BANK[kind]),kind):step(kind,thing.n);q.opts=mix(q.opts);if(right)q.pon=q.good}
   q.kind=kind;shown=0;$('story').innerHTML=(T.late?'<small>3学期に ならうよ</small>':'')+q.story.match(/[^。？]+[。？]*/g).map(t=>`<span>${Y(t)}</span>`).join('');$('fig').innerHTML=q.fig?FIG[q.fig[0]](...q.fig.slice(1)):'';
-  $('what').innerHTML=paper()?`ポンが かいた もの<small>${q.lay==='bun'?'右から':'左から'} よんでね</small>`:`ポンの かんがえ<small>上から よんでね</small>`}
+  $('what').innerHTML=paper()?`ポンが かいた もの<small>${q.lay==='bun'?'右から':'左から'} よんでね</small>`:`ポンの かんがえ<small>上から よんでね</small>`;plan(T)}
 // まちがえた後と「ゆっくり よむ」で、問題と考えを1つずつ、色をつけながら ゆっくり読む。途中で何か押したら、そこでやめる
 let lost=false, cur=[];
 const mark=els=>{document.querySelectorAll('.read').forEach(e=>e.classList.remove('read'));els.forEach(e=>e.classList.add('read'));els[0]?.scrollIntoView({block:'nearest'})};
@@ -804,12 +818,12 @@ function touch(i){
   run++;acted=true;S.f+=phase==='write';phase='fix';hit=i;tune([880,660]);draw(q.pon.slice(0,Math.max(shown,i+1)),{bad:i});head('fix');
   say(`${deal(LINE.found)} ほんとうは なんだろう？`,'shock');
   // ポンのまちがえた答えは、もう変だと分かっているので選ばせない
-  ctl(bar(2)+(q.step?`<p class="tip">${paper()?'ここ、ほんとうは どう かく？':'ここの かんがえ、ほんとうは どれ？'}</p><div class="pick">${q.opts.map((t,n)=>t===q.pon[i].d?'':`<button class="opt" data-n="${n}">${t}</button>`).join('')}</div>`:`<p class="tip">赤まるの 数字、ほんとうは なに？</p><div class="pad">${q.opts.map((v,n)=>`<button data-n="${n}"${v===q.pon[i].d?' disabled':''}>${v}</button>`).join('')}</div>`))}
+  ctl(PICK(i))}
 function hint(){if(q.step)return q.hint;const i=hit,x=dg(q.a,i),y=dg(q.b,i);
   return q.op==='×'?(i<len(q.a)?`${x}かける${q.b}に、右から くりあげた数は あるかな？`:'その 右の 計算から、くりあがって くる数だよ'):q.op==='＋'?`${x}たす${y}に、右からの くりあがりは あるかな？`:`${x}ひく${y}。ひけるかな？ 右の くらいに 1 くりさげて いないかな？`}
 function digit(n){const v=q.opts[n];if(v!==q.good[hit].d){tone(200,0,'triangle',.3);document.querySelector(`#ctl [data-n="${n}"]`).disabled=true;return say(`${q.step?'うーん、ちがうかも。':v+'？ うーん、いっしょに 考えて。'} ${hint()}`,'think')}
   tune([660,880]);draw(q.pon.slice(0,Math.max(shown,hit+1)).map((c,i)=>i===hit?q.good[i]:c),{fix:[hit]});phase='teach';head('teach');const t=TEACH[q.kind];say(`${q.step?'それか！':v+'か！'} ${deal(LINE.why2)}`);
-  ctl(bar(3)+'<p class="tip">どうして そうなるか、ポンに おしえて！</p>'+mix([[q.ok||t.ok,1],...t.ng]).map(([t,r])=>`<button class="opt" data-r="${r===1?'':r}">${t}</button>`).join(''))}
+  ctl(WHY(t))}
 async function teach(r){if(phase!=='teach')return;if(r){tone(260);return say(r,'shock')}
   phase='fixing';if(!S.known.includes(q.kind)){S.known.push(q.kind);save()}tune([523,659,784]);say(`${deal(LINE.got)} かきなおす！`,'shock');ctl('<p class="tip">ポンが なおしているよ…</p>'+HURRY);
   const fix=q.good.map((c,i)=>c.d!==q.pon[i].d?i:-1).filter(i=>i>=0),me=++run;fast=false;await rest(1500);if(me!==run)return;
@@ -838,6 +852,7 @@ try{ac=new AudioContext();bus=ac.createDynamicsCompressor();bus.connect(ac.desti
 try{speechSynthesis.getVoices()}catch{}
 const wake=e=>{if(voice&&!document.hidden&&!e?.target?.closest?.('#snd'))ac?.resume()};
 document.addEventListener('touchend',wake,{passive:true});document.addEventListener('click',wake);
+new MutationObserver(fit).observe(document.querySelector('main'),{childList:true,subtree:true,characterData:true});const refit=()=>{zoom=9;fit()};addEventListener('resize',refit);document.fonts?.ready.then(refit);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){ac?.suspend();hush()}else wake()});mute();
 // 始めにコースを選ぶ。このタッチで音も出せるようになる
 async function start(c){if(begun)return;begun=true;course=c;S=DB[c];KINDS=kinds(c);deck=[];lastKind=null;combo=plays=0;try{await Promise.race([ac?.resume(),wait(400)])}catch{}
