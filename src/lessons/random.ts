@@ -1,0 +1,30 @@
+/** a から b まで（両端を含む）の整数 */
+export const int = (a: number, b: number) => a + Math.floor(Math.random() * (b - a + 1))
+
+/** 1つ選ぶ。空の配列は渡さない */
+export function pick<T>(items: readonly T[]): T {
+  const item = items[int(0, items.length - 1)]
+  if (item === undefined) throw new Error('空の配列からは選べない')
+  return item
+}
+
+/** 重ならないように count 個選ぶ */
+export function take<T>(items: readonly T[], count: number): T[] {
+  const rest = [...items]
+  return Array.from({ length: count }, () => rest.splice(int(0, rest.length - 1), 1)).flat()
+}
+
+const bags = new WeakMap<readonly unknown[], { rest: unknown[]; last?: unknown }>()
+
+/** 全部出しきるまで、同じものを引かない。配り直した直後も、同じものは続けない */
+export function deal<T>(items: readonly T[]): T {
+  const bag = bags.get(items) ?? { rest: [] }
+  bags.set(items, bag)
+  if (bag.rest.length === 0) {
+    bag.rest = take(items, items.length)
+    if (bag.rest.length > 1 && bag.rest[0] === bag.last) bag.rest.push(bag.rest.shift())
+  }
+  const item = bag.rest.shift() as T
+  bag.last = item
+  return item
+}

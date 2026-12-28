@@ -1,0 +1,86 @@
+{
+  "plugins": ["react", "typescript", "unicorn", "oxc", "import"],
+  "jsPlugins": ["eslint-plugin-better-tailwindcss"],
+  "categories": {
+    "correctness": "error"
+  },
+  "settings": {
+    "better-tailwindcss": {
+      "entryPoint": "src/design/theme.css",
+      "selectors": {
+        "extends": [
+          {
+            "kind": "variable",
+            "name": "^classNames$",
+            "match": [
+              {
+                "type": "strings"
+              },
+              {
+                "type": "objectValues"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "ignorePatterns": ["old/**", "dist/**", ".guards/**"],
+  "rules": {
+    "typescript/no-explicit-any": "error",
+    "react/no-danger": "error",
+    "react/forbid-dom-props": [
+      "error",
+      {
+        "forbid": ["style"]
+      }
+    ],
+    "better-tailwindcss/no-unknown-classes": "error",
+    "better-tailwindcss/no-restricted-classes": [
+      "error",
+      {
+        "restrict": ["\\[.*\\]", "\\(.*\\)"]
+      }
+    ]
+  },
+  "overrides": [
+    {
+      "files": ["src/lessons/**", "src/game/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["react", "react-dom", "**/parts/**", "**/scenes/**", "**/design/**"],
+                "message": "問題と遊びの進行は、画面を知らない"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/parts/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["**/scenes/**", "**/game/**"],
+                "message": "部品は、画面と遊びの進行を知らない"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["test/old.ts"],
+      "rules": {
+        "typescript/no-explicit-any": "off"
+      }
+    }
+  ]
+}

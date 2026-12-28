@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>ポンのやらかし</title>
+<meta name="claude:search" content="小学3年生の算数と国語と英語で遊ぶ試作。犬の きぐるみを 着た ネコのポンが注文の数をまちがえて困っている。短い動画のように勝手に始まり、見ているだけでも進む。おかしい数字にタッチすると、直し方を教えられる。上にスワイプで次へ。算数と国語の1年生と3年生、英語の3年生のコースがあり、助けるほどポンが育ち、育て方で姿が変わる。方眼紙の地に黒い縁取りのシールのような見た目で、紙吹雪とひとりごとがある。まちがいさがし、計算ゲーム。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffef9a"><link rel="manifest" href="app.webmanifest"><link rel="icon" href="icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Yusei+Magic&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet" crossorigin>
+<style>
+:root{color-scheme:light;--ink:#1f2328;--line:2.75px solid #1f2328;--grid:oklch(0.86 0.025 235/.4);--pink:#ffe4f0;--hot:#ff5c8a;--red:#e5484d;--pop:cubic-bezier(.3,1.5,.5,1)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;overscroll-behavior:none}
+body{margin:0;color:var(--ink);background:oklch(0.984 0.004 95) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/5mm 5mm;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);font:700 17px/1.5 'Zen Maru Gothic',"Hiragino Maru Gothic ProN",sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:4px solid #4cc3ff;outline-offset:2px}
+header{display:flex;align-items:center;gap:10px;padding:12px max(18px,calc(50vw - 500px));background:#ffef9a;border:var(--line);border-top:0;border-radius:0 0 22px 22px;box-shadow:0 4px 0 #f5d24a}
+h1{font-size:clamp(17px,4.9vw,24px);font-weight:900;margin:0;flex:1;line-height:1.25}
+#snd{background:#fff;border:2px solid var(--ink);border-radius:99px;min-height:44px;padding:0 12px;font-size:14px}
+main{max-width:1000px;margin:auto;padding:14px 16px 20px;display:grid;gap:12px}
+#scene{display:grid;grid-template-columns:112px 1fr;gap:14px;align-items:center}
+.pon{background:none;padding:0;width:112px;height:126px;position:relative}
+.pon svg{display:block;width:100%;height:100%;overflow:visible}
+.pon::after{content:'';position:absolute;left:22%;right:22%;bottom:2px;height:8px;border-radius:50%;background:oklch(.45 .15 320/.18);z-index:-1}
+#say{background:#fff;border:var(--line);border-radius:22px;padding:11px 15px;position:relative;min-height:84px;display:grid;align-items:center;font-size:18px}
+#say::before,#say::after{content:'';position:absolute;left:-19px;top:50%;margin-top:-9px;border:9px solid transparent;border-right-color:var(--ink)}#say::after{left:-15px;border-right-color:#fff}
+#book{background:#fff;border:var(--line);border-radius:22px;box-shadow:0 5px 0 var(--ink);padding:12px 14px 16px}
+#story{margin:0 0 10px;font-size:16px}
+#calc{--c:clamp(48px,13.5vw,66px);width:max-content;margin:auto;display:grid;grid-template-columns:repeat(5,var(--c))}
+#calc>*{height:var(--c);display:grid;place-items:center;font:400 clamp(34px,9vw,46px)/1 'Yusei Magic','Zen Maru Gothic',sans-serif;position:relative;background:none;padding:0}
+#calc .ans{border-top:4px solid var(--ink)}
+#calc button.ans{background:var(--pink);border-radius:0 0 16px 16px;box-shadow:0 4px 0 #ff9cc7;margin-inline:3px}
+#calc button.ans:hover{background:#ffd0e3}#calc button.ans:active{transform:translateY(3px);box-shadow:0 1px 0 #ff9cc7}
+#calc small{position:absolute;top:1px;right:4px;font-size:17px;color:#0b78b8}
+#calc .bad::after{content:'';position:absolute;inset:3px;border:5px solid var(--red);border-radius:50%;animation:pop .3s var(--pop)}
+#calc .fix{color:var(--red)}
+#calc .new{animation:pop .3s var(--pop)}
+#ctl{display:grid;gap:12px;align-content:start}
+.big,.opt,.pad button{border:var(--line);box-shadow:0 5px 0 var(--ink);border-radius:20px;background:#fff}
+.big{background:#c9efff;font-size:20px;font-weight:900;min-height:62px;padding:8px 18px}
+.opt{min-height:56px;padding:10px 16px;text-align:left}
+.pad{display:grid;grid-template-columns:repeat(5,1fr);gap:10px 8px}
+.pad button{min-height:56px;font:400 30px 'Yusei Magic',sans-serif}
+.big:active,.opt:active,.pad button:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+.big:disabled{background:#eceae4;box-shadow:none;color:#5d6169;cursor:default}
+body:has(#walk) main{padding-bottom:170px}
+#skip{justify-self:center;background:none;min-height:48px;padding:8px 20px;color:#4a4f57;text-decoration:underline;text-underline-offset:5px}#skip[hidden]{display:none}
+.tip{margin:2px 0;text-align:center;font-weight:900}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:10}
+#rain{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:9}#rain svg{position:absolute;top:-90px;width:64px;animation:fall 1.7s ease-in forwards}
+.stamp{position:fixed;z-index:12;pointer-events:none;transform:translate(-50%,-50%) rotate(-2deg);text-align:center;font-weight:900}
+.stamp{background:#ffd6e7;border:var(--line);border-radius:22px;box-shadow:0 5px 0 var(--ink);padding:12px 26px;white-space:nowrap}
+.stamp b{display:block;font-size:34px;line-height:1.2}.stamp.all{background:linear-gradient(135deg,#ff9cc7,#ffd84d 45%,#8be3b4 75%,#8bd6ff)}
+#walk{position:fixed;left:0;bottom:8px;z-index:8}#walk .pon{width:84px;height:94px}
+#walk span{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);background:#fff;border:2px solid var(--ink);border-radius:18px;padding:4px 12px;font-size:14px;line-height:1.35;width:max-content;max-width:210px;text-align:center;animation:pop .35s var(--pop)}
+/* ポンの動き */
+.pon svg *{transform-box:fill-box}.leg{transform-origin:50% 0}.box,.body{transform-origin:50% 100%}.pon svg{transform-origin:50% 90%}
+.eyes{transform-origin:50% 50%;animation:blink 4.2s infinite}
+.walk .leg{animation:stride .42s ease-in-out infinite alternate}.walk .leg:nth-child(even){animation-direction:alternate-reverse}.walk svg{animation:bob .42s ease-in-out infinite alternate}.walk .box{animation:jiggle .42s ease-in-out infinite alternate}
+.dance svg{animation:routine 2.4s cubic-bezier(.3,.7,.4,1) 2}.dance .leg{animation:flail .2s ease-in-out 24 alternate}.dance .leg:nth-child(odd){animation-delay:-.1s}.dance .box{animation:toss 2.4s ease-in-out 2}.dance .eyes{animation:happy 2.4s 2}
+.trip svg{transform-origin:70% 92%;animation:trip 2.2s cubic-bezier(.3,.7,.4,1) both}.trip .box{animation:flyoff 2.2s ease-in-out both}.trip .leg{animation:flail .12s ease-in-out 6 alternate}
+.think svg{transform:rotate(-5deg);transition:transform .3s}.think .eyes{animation:none;transform:scaleY(.55)}
+.shock svg{animation:shake .09s linear 6 alternate}.shock .eyes{animation:none;transform:scale(1.35)}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}96%{transform:scaleY(.12)}}
+@keyframes stride{from{transform:rotate(-16deg)}to{transform:rotate(16deg)}}@keyframes bob{to{transform:translateY(-3px)}}@keyframes jiggle{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
+@keyframes flail{from{transform:rotate(-28deg)}to{transform:rotate(28deg)}}@keyframes shake{from{transform:translateX(-4px)}to{transform:translateX(4px)}}
+@keyframes happy{0%,30%,70%,100%{transform:scaleY(1)}40%,60%{transform:scaleY(.25)}}
+@keyframes routine{0%{transform:none}8%{transform:scale(1.12,.84)}18%{transform:translateY(-26px) rotate(-8deg) scale(.92,1.1)}34%{transform:translateY(-30px) rotate(360deg)}42%{transform:rotate(360deg) scale(1.14,.84)}50%{transform:rotate(360deg)}58%{transform:translate(-8px,-6px) rotate(348deg)}66%{transform:translate(-8px,0) rotate(348deg) scale(1.06,.94)}74%{transform:translate(8px,-6px) rotate(372deg)}82%{transform:translate(8px,0) rotate(372deg) scale(1.06,.94)}100%{transform:rotate(360deg)}}
+@keyframes toss{0%,14%,52%,100%{transform:none}26%{transform:translateY(-22px) rotate(-200deg)}40%{transform:rotate(-360deg)}64%{transform:translateY(-10px) rotate(-340deg)}76%{transform:rotate(-360deg)}}
+@keyframes trip{0%{transform:none}10%{transform:translateX(4px) rotate(14deg)}22%{transform:translate(10px,4px) rotate(88deg) scale(1,.95)}30%,62%{transform:translate(10px,2px) rotate(83deg)}74%{transform:translate(4px,-10px) rotate(-12deg) scale(.95,1.06)}86%{transform:rotate(4deg) scale(1.06,.94)}100%{transform:none}}
+@keyframes flyoff{0%,12%{transform:none}32%{transform:translate(30px,-34px) rotate(160deg)}50%,64%{transform:translate(44px,-4px) rotate(270deg)}82%{transform:translate(0,-26px) rotate(360deg)}100%{transform:rotate(360deg)}}
+@keyframes fall{to{transform:translateY(calc(100vh + 120px)) rotate(300deg)}}
+@keyframes pop{from{scale:.3;opacity:0}}
+/* タブレット: 腕の長さで見て、指で押せる大きさに */
+@media(min-width:560px) and (min-height:880px) and (orientation:portrait){main{zoom:1.25}}
+@media(min-width:760px) and (min-height:1100px) and (orientation:portrait){main{zoom:1.55}}
+@media(min-width:1180px) and (min-height:720px) and (orientation:landscape){main{zoom:1.25}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}#rain{display:none}}
+/* 成長 */
+#grow{display:flex;align-items:center;gap:6px;font-size:13px;white-space:nowrap}#grow i{display:block;width:64px;height:15px;border-radius:99px;border:2px solid var(--ink);background:linear-gradient(var(--hot) 0 0) 0/var(--p,0%) 100% no-repeat #fff;transition:background-size .5s}
+.zukan{display:grid;grid-template-columns:repeat(6,1fr);gap:14px 4px;margin:4px 0}.zukan button{background:none;padding:4px 0;border-radius:14px;display:grid;justify-items:center;align-content:start;gap:4px;text-align:center;font-size:12px;line-height:1.3}.zukan .z0{grid-column:span 6}.zukan .z1{grid-column:span 2}.zukan button>svg{width:52px;height:58px;overflow:visible}.zukan .yet>svg{filter:brightness(0);opacity:.16}.zukan button:active{background:#e9f7ff}.zukan .now span{background:#ffd84d;border-radius:8px;padding:0 5px}.zukan em svg{width:24px;height:24px;display:block}
+#cover{position:fixed;inset:0;z-index:20;display:grid;align-content:safe center;justify-items:center;gap:18px;padding:20px;overflow:auto;background:#ffef9a;text-align:center}#cover[hidden]{display:none}
+#cover>b{font-size:clamp(30px,8.5vw,52px);font-weight:900;line-height:1.2}#cover p{margin:0;font-size:18px}#cover div{display:grid;grid-template-columns:1fr 1fr;gap:16px;width:min(100%,640px)}
+#cover button{display:grid;justify-items:center;align-content:start;gap:6px;border:var(--line);box-shadow:0 5px 0 var(--ink);border-radius:24px;background:#fff;padding:26px 10px 18px}#cover button:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}#cover svg{width:min(28vw,24vh,150px);height:auto;overflow:visible}#cover button b{font-size:clamp(19px,5.2vw,28px);font-weight:900}#cover span{font-size:14px}#cover i{font-style:normal;font-size:13px;background:#e9f7ff;border-radius:12px;padding:4px 10px}
+@media(min-width:560px) and (min-height:700px){#cover>*{zoom:1.35}#cover div{width:min(100%,480px)}}
+#cover article{display:grid;grid-template-columns:1fr 1fr;gap:10px 8px;align-content:start}#cover article>*{grid-column:1/-1}#cover [data-keep]{grid-column:1}#cover .wipe{grid-column:2}@media(min-width:481px){#cover [data-book]:not(:last-child){grid-column:1}#cover [data-reset]{grid-column:2}}#cover article p{font-size:15px;font-weight:900}#cover .mini{justify-self:center;border-width:2px;box-shadow:none;border-radius:99px;min-height:44px;padding:8px 14px;font-size:14px;align-content:center;white-space:nowrap}#cover .mini:active{transform:none;background:#ffe4f0}#cover .wipe{background:#e5484d;color:#fff}
+.two.snack{grid-template-columns:repeat(3,1fr);gap:10px}.snack svg{width:64px;height:64px;display:block;margin:auto}.snack .opt{font-size:20px;font-weight:900}
+#story small{display:inline-block;background:#e9f7ff;border-radius:8px;padding:0 8px;margin-right:8px}
+body.over #scene,body.over #book{display:none}body.over #ctl{grid-column:1/-1;width:100%;max-width:520px;margin:auto}
+/* ポンの考え: 紙のメモの形。押せるのは「へん？」に見せる */
+#book h2{display:flex;align-items:baseline;gap:10px;margin:12px 0 6px;font-size:16px;font-weight:900}#book h2 small{font-size:13px;color:#4a4f57}#calc:empty{display:none}
+#think{position:relative;background:#eef8ff;border:2px solid #8bd6ff;border-radius:18px;padding:4px 12px}
+#think>*{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:center;width:100%;min-height:50px;padding:5px 0;background:none;text-align:left;position:relative;border-top:2px dashed #b9e2f8}#think>:first-child{border-top:0}
+#think em{font:900 14px/1 'Zen Maru Gothic',sans-serif;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#8bd6ff}#think>div em{opacity:.35}#think>*>span{font:400 clamp(19px,5.2vw,25px)/1.25 'Yusei Magic','Zen Maru Gothic',sans-serif}#calc:not(:empty)~#think>*>span{font-size:clamp(16px,4.4vw,19px)}
+#think u{text-decoration:none;font-size:14px;font-weight:900;border:2px solid var(--ink);border-radius:99px;background:var(--pink);box-shadow:0 3px 0 var(--ink);padding:4px 12px;white-space:nowrap}#think button:active u{transform:translateY(3px);box-shadow:none}
+#think .fix span,#calc .fix{color:#b8232b}#calc small{color:#0a5f93}#think .new{animation:pop .3s var(--pop)}#think .bad{background:#ffe9ea;border-radius:8px;outline:4px solid var(--red);z-index:1}#think .bad,#think .bad+*{border-color:transparent}.still #think u{display:none}.still #think .bad span{text-decoration:line-through 3px var(--red)}.still #think button,.still #calc button{cursor:default}.still #calc button.ans{box-shadow:none}
+.steps{list-style:none;display:grid;grid-template-columns:1.25fr .8fr 1.15fr;gap:14px;margin:0;padding:0;counter-reset:s}.steps li{counter-increment:s;position:relative;text-align:center;font-size:13.5px;line-height:1.25;padding:6px 4px;border-radius:12px;background:#eceae4;color:#5d6169;display:grid;place-content:center}.steps li::before{content:counter(s)'. '}.steps li{display:block}.steps li+li::after{content:'▶';position:absolute;left:-13px;top:50%;transform:translateY(-50%);font-size:11px;color:#5d6169}.steps .on{background:#ffd84d;color:var(--ink);font-weight:900;outline:2px solid var(--ink)}.steps .past{background:#c8efd3;color:var(--ink)}.steps .past::before{content:'✓ '}
+.push{display:flex;align-items:center;justify-content:center;gap:12px;margin:0;font-size:14px;color:#4a4f57}.push .mini{white-space:nowrap;flex:none;border:2px solid var(--ink);border-radius:99px;background:#fff;min-height:44px;padding:4px 16px;color:var(--ink)}.pick{display:grid;gap:10px}
+#fig{display:grid;justify-items:center;margin:0 0 8px}#fig:empty{display:none}#fig svg{height:112px;max-width:100%}
+.fr{display:inline-grid;vertical-align:middle;text-align:center;line-height:1.05;margin:0 3px;font-size:.86em}.fr i{font-style:normal;padding:0 5px}.fr i+i{border-top:2.5px solid}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.two .opt{text-align:center;padding:8px 6px}
+#fast{justify-self:center;background:#fff;border:2px solid var(--ink);border-radius:99px;min-height:48px;padding:0 22px}
+#ctl [data-n]:disabled{opacity:.35;box-shadow:none}
+#zk{width:min(94vw,600px);max-height:94dvh;border:var(--line);border-radius:26px;padding:0 16px 16px;background:#fffdf5;color:inherit;overscroll-behavior:contain}#zk::backdrop{background:#1f232899}
+#zk section{position:sticky;top:0;z-index:1;display:grid;grid-template-columns:104px 1fr;gap:20px;align-items:center;margin:0 -16px;padding:30px 24px 14px;background:#ffef9a;border-bottom:var(--line)}#zk section svg{width:104px;height:116px;display:block;overflow:visible}#zk section.yet svg{filter:brightness(0);opacity:.2}#zk p{margin:0}#zk section b{display:block;font-size:24px;font-weight:900;line-height:1.3}#zk .tip{margin:14px 0 6px}#zk .big{width:100%;margin-top:14px;position:sticky;bottom:0}
+@media(min-width:560px) and (min-height:880px){#zk{font-size:21px;width:min(92vw,720px)}#zk .zukan button{font-size:15px}#zk .zukan button>svg{width:74px;height:83px}#zk section{grid-template-columns:150px 1fr}#zk section svg{width:150px;height:168px}#zk section b{font-size:32px}}
+#zk section p{font-size:1.12em}
+@media(max-width:480px){#zk{padding:0 8px 12px}#zk section{grid-template-columns:78px 1fr;gap:16px;margin:0 -8px;padding:22px 14px 10px}#zk section svg{width:78px;height:87px}#zk section p{font-size:15px}#zk section b{font-size:20px}.zukan{gap:12px 1px}.zukan button{font-size:10px}.zukan button>svg{width:42px;height:47px}}
+/* 考えのメモ・今の手順・答えるボタンを、タブレットの1画面に収める */
+#calc{--c:clamp(46px,12.5vw,56px)}#think>*{min-height:46px;padding:3px 0}#book h2{margin:8px 0 5px}
+@media(min-width:760px) and (min-height:1100px) and (orientation:portrait){main{zoom:1.45}}
+
+/* 読み直し: いま読んでいる所を黄色にする */
+#book h2{align-items:center}#book h2{white-space:nowrap}@media(max-width:480px){#book h2 small{display:none}}#yomu{flex:none;margin-left:auto;min-height:44px;padding:4px 14px;border:2px solid var(--ink);border-radius:99px;background:#fff;font-size:14px;font-weight:900;white-space:nowrap}#yomu:active{background:#ffe680}#yomu[hidden]{display:block;visibility:hidden}
+#story .read{background:#ffe680;box-shadow:0 3px #ffe680,0 -3px #ffe680}#think .read,#calc .read{background:#ffe680;border-radius:8px}#think .read:not(.bad),#calc .read:not(.bad){outline:4px solid #ffd84d;z-index:1}
+/* きぐるみの ポンは 横に長いので、絵の枠を広げる */
+.pon svg [transform]{transform-box:view-box}.pon{width:134px;height:125px}.pon::after{left:14%;right:14%}#scene{grid-template-columns:134px 1fr;gap:16px}#walk .pon{width:101px;height:94px}
+.zukan button>svg{width:62px}#zk section svg{width:124px}#zk section{grid-template-columns:124px 1fr}#cover svg{width:min(32vw,24vh,170px)}
+@media(min-width:560px) and (min-height:880px){#zk .zukan button>svg{width:89px}#zk section svg{width:180px}#zk section{grid-template-columns:180px 1fr}}
+@media(max-width:480px){.pon{width:112px;height:105px}#scene{grid-template-columns:112px 1fr}#zk section svg{width:94px}#zk section{grid-template-columns:94px 1fr}.zukan button>svg{width:50px}}
+/* やらかすと、吹き出しと反対の左へ ひっくり返って背中が地面につく。起きると きぐるみの しっぽが取れて、中から ネコの しっぽが出る */
+/* 体を動かす指定が、中の荷物の絵に二重に かからないように */
+.pon svg svg{animation:none!important;transform:none!important}
+.nyan{visibility:hidden}.tail{transform-origin:0 0;animation:wag 1.1s ease-in-out infinite alternate}.dance .tail{animation-duration:.13s}.walk .tail{animation-duration:.3s}
+.trip svg{transform-origin:50% 50%}.trip .four{--g:17%;animation-name:flip4}.trip .baby{--g:25%}.trip .two{animation-name:flip2}.trip .leg{animation:flail .16s ease-in-out .3s 7 alternate}
+.trip .four .box{transform-box:view-box;transform-origin:50px 8px;animation-name:spill4}.trip .two .box{transform-box:view-box;transform-origin:72px 81px;animation-name:spill2}
+.trip .tail{transform-origin:50% 50%;animation:tailoff .75s 1.7s cubic-bezier(.3,0,.6,1) both}.trip .nyan{visibility:visible;transform-origin:0 100%;animation:pop .35s 1.85s var(--pop) both}
+.shock .nyan{visibility:visible}.shock .tail{transform-origin:50% 50%;animation:none;transform:translate(9px,18px) rotate(70deg)}
+@keyframes wag{from{transform:rotate(-7deg)}to{transform:rotate(9deg)}}
+@keyframes tailoff{0%{transform:none}40%{transform:translate(12px,-40px) rotate(-150deg)}85%{transform:translate(9px,18px) rotate(-290deg)}92%{transform:translate(9px,13px) rotate(-290deg)}100%{transform:translate(9px,18px) rotate(-290deg)}}
+@keyframes flip4{0%{transform:none}8%{transform:translateY(-6px) rotate(8deg)}22%{transform:translateY(var(--g)) rotate(-134deg)}28%{transform:translateY(calc(var(--g) - 6%)) rotate(-120deg)}34%,38%{transform:translateY(var(--g)) rotate(-132deg)}44%{transform:translateY(var(--g)) rotate(-126deg)}50%{transform:translateY(var(--g)) rotate(-134deg)}56%,64%{transform:translateY(var(--g)) rotate(-130deg)}76%{transform:translateY(-10px) rotate(6deg)}86%{transform:scale(1.05,.94)}100%{transform:none}}
+@keyframes flip2{0%{transform:none}8%{transform:translateY(-4px) rotate(7deg)}22%{transform:translateY(9%) rotate(-93deg)}28%{transform:translateY(5%) rotate(-82deg)}34%,64%{transform:translateY(9%) rotate(-90deg)}76%{transform:translateY(-10px) rotate(6deg)}86%{transform:scale(1.05,.94)}100%{transform:none}}
+@keyframes spill4{0%,8%{transform:none}26%{transform:translate(66px,96px) rotate(330deg)}38%,64%{transform:translate(-14px,112px) rotate(490deg)}78%{transform:translateY(-22px) rotate(640deg)}90%,100%{transform:rotate(720deg)}}
+@keyframes spill2{0%,8%{transform:none}24%{transform:translateX(34px) rotate(200deg)}38%,64%{transform:rotate(360deg)}78%{transform:translateY(-10px) rotate(600deg)}90%,100%{transform:rotate(720deg)}}
+/* 図鑑の中では回らずに はねる（枠の外で切れるため） */
+#zk .dance svg{animation:bob .3s ease-in-out 8 alternate}
+/* 国語: 教科えらび・縦書きの紙・読む文章 */
+#cover nav{display:flex;border:var(--line);border-radius:99px;background:#fff;padding:4px;gap:4px}#cover nav button{border:0;box-shadow:none;border-radius:99px;padding:8px 26px;min-height:48px;align-content:center;font-size:20px;font-weight:900}#cover nav button:active{transform:none}#cover nav [aria-pressed=true]{background:var(--ink);color:#fff}
+.ko #cover{background:#ffd3e0}.ko header{background:#ffd3e0}
+#book h2 #what{display:flex;align-items:baseline;gap:10px}
+#think.bun{writing-mode:vertical-rl;display:flex;flex-wrap:wrap;align-content:flex-start;gap:6px 6px;height:calc(10.6em*1.5);width:100%;padding:12px 10px;background:#fff repeating-linear-gradient(to left,transparent 0 51px,#dcecf6 51px 52px) -7px 0 no-repeat}
+#think.yoko{display:flex;justify-content:center;gap:8px;padding:14px}
+#think.bun>*,#think.yoko>*{display:block;width:auto;border:0;padding:8px 5px;min-height:46px;border-radius:12px}#think.bun>*{min-width:46px;padding:5px}
+#think.bun>button,#think.yoko>button{background:#eef8ff;border:2px solid #8bd6ff}#think.bun>button:active,#think.yoko>button:active{background:#ffe4f0}#think.bun>div,#think.yoko>div{visibility:hidden;border:2px solid transparent}
+#think.bun button>span,#think.bun div>span{font:400 26px/1.2 'Yusei Magic','Zen Maru Gothic',sans-serif;white-space:nowrap}#think.yoko button>span,#think.yoko div>span{font:700 clamp(38px,11vw,54px)/1.2 'Zen Maru Gothic',sans-serif;padding:0 10px}
+#think.bun .bad,#think.yoko .bad{background:#ffe9ea;border-color:transparent}#think.bun .fix,#think.yoko .fix{background:#fff0f1;border-color:var(--red)}.still #think.bun>button:not(.bad,.fix),.still #think.yoko>button:not(.bad,.fix){background:none;border-color:transparent}
+.para{writing-mode:vertical-rl;margin:0;height:240px;max-width:100%;overflow-x:auto;background:#fffdf5;border:2px solid #d8d2c0;border-radius:14px;padding:12px clamp(4px,1.2vw,10px);font-size:18px;line-height:1.7;text-align:left}.para .read{background:#ffe680}
+/* 遊ぶ画面: せりふ・問題・押す所の3つの枠を、いつも同じ場所・同じ大きさで置く。--w・--t は基準の画面（横・縦）、--s・--c1 は せりふ・押す所の枠の高さ */
+main{--w:600;--t:920;--s:125px;--b:286px;--o:60px}
+header{height:70px;padding-block:0}
+body:not(.over){overflow:hidden}
+body:not(.over) main{zoom:var(--z,1);height:var(--h);max-width:none;padding:12px 16px 14px;gap:12px;grid-template:var(--s) minmax(0,1fr) var(--b)/minmax(0,1fr);align-items:stretch}
+body:not(.over) #scene{grid-area:1/1}body:not(.over) #book{grid-area:2/1}body:not(.over) #ctl,body:not(.over) #skip{grid-area:3/1}
+#say{height:100%;min-height:0;padding:8px 16px;font-size:19px;line-height:1.35}#calc{--c:48px}#calc>*{font-size:41px}#book h2{margin:3px 0 4px}#story{margin-bottom:6px}
+#book{display:flex;flex-direction:column;overflow-y:auto}#story,#book h2,#fig,#calc{flex:none}
+#think{flex:1 1 auto;max-height:350px}#think:not(.bun,.yoko){display:grid;grid-auto-rows:minmax(min-content,1fr)}#think>*{min-height:44px}#think>div>span{visibility:hidden}
+#think.bun{height:auto;min-height:250px}#think.yoko{align-items:center;max-height:180px}
+#ctl{gap:10px;align-content:start}#skip{align-self:end;min-height:44px}
+.pick{gap:10px}#ctl [data-r],.pick .opt{height:var(--o);min-height:0;padding:4px 16px;line-height:1.35}
+.pad button{height:88px}
+@media(min-width:560px){#book:has(.para){display:grid;grid-template:auto auto minmax(0,1fr)/auto 1fr;column-gap:16px}#book:has(.para) #story{grid-column:1/-1}#book:has(.para) #fig{grid-row:2/4;margin:0;align-content:start}#book:has(.para) #calc{display:none}.para{height:100%;max-height:330px}#book:has(.para) h2 small{display:none}}
+@media(min-width:560px) and (orientation:landscape){main{--w:960;--t:490;--s:158px}body:not(.over) main{max-width:1100px;width:100%;column-gap:24px;grid-template:var(--s) minmax(0,1fr)/minmax(0,1fr) minmax(0,1.2fr)}#say{font-size:17px}#fig svg{max-height:96px}#calc{--c:47px}#calc>*{font-size:40px}#book:has(.para) #think>*>span{font-size:21px}#think{padding-block:2px}body:not(.over) #book{grid-area:1/2/3/3}body:not(.over) #ctl,body:not(.over) #skip{grid-area:2/1}header{padding-inline:max(18px,calc(50vw - 590px))}}
+@media(max-width:559px){main{--w:360;--t:800;--s:92px;--b:246px;--o:51px}#calc{--c:42px}#calc>*{font-size:35px}#think u{font-size:12px;padding:3px 8px}#book:has(.para) #think>*>span{font-size:17px}#think>*{gap:8px;grid-template-columns:26px 1fr auto}header{height:62px;padding-inline:14px}h1{font-size:15.5px;line-height:1.15}body:not(.over) main{padding:8px 10px 10px;gap:8px}#scene{grid-template-columns:78px 1fr;gap:14px}#scene .pon{width:78px;height:73px}#say{padding:4px 12px;font-size:15px;line-height:1.3}#book{padding:9px 10px 11px}#story{margin:0 0 6px;font-size:15px;line-height:1.4}#book h2{margin:4px 0}#yomu{min-height:40px}.para{height:138px;font-size:15.5px;line-height:1.55;padding:8px 4px}#fig svg{max-height:100px}#fig{margin-bottom:4px}#think>*{min-height:40px}#ctl,.pick{gap:8px}#ctl [data-r],.pick .opt{padding:3px 13px;font-size:15.5px;line-height:1.25}.big{min-height:54px}#fast,.push .mini,#skip{min-height:42px}.steps li:not(.on){position:absolute;visibility:hidden}.steps{grid-template-columns:1fr;position:relative}.steps li.on::after{display:none}.tip{margin:0}.pad button{height:76px}}
+
+/* 英語: 声を聞くボタンと、メモの絵 */
+#kiku{display:grid;justify-items:center;align-content:center;gap:2px;width:100%;height:84px;border:var(--line);border-radius:20px;background:#fff7cf;box-shadow:0 4px 0 var(--ink);padding:4px 12px}#kiku:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}#kiku b{font-size:22px;font-weight:900}#kiku small{font:700 16px/1.25 'Zen Maru Gothic',sans-serif;color:#4a4f57}#kiku small:empty{display:none}#kiku.on{background:#ffd84d}#kiku.on b{animation:bob .3s ease-in-out infinite alternate}#kiku.read{outline:4px solid #ffd84d}
+#book:has(#kiku) #think{max-height:300px}#think small,.pick small{font:900 13px/1.2 'Zen Maru Gothic',sans-serif;color:#4a4f57;margin-right:10px}#think .fix small{color:#4a4f57}.pick small{display:none}
+.e{font-style:normal;margin-right:6px}.iro{display:inline-block;width:1.05em;height:1.05em;border:2px solid var(--ink);border-radius:50%;vertical-align:-.16em;margin-right:7px}.kt{width:1.3em!important;height:1.3em!important;vertical-align:-.28em;margin-right:7px}.abc{font:700 1.2em/1 'Zen Maru Gothic',sans-serif}
+.pick .opt:has(.e,.iro,.kt,.abc){font-size:22px;line-height:1.2}
+.en #cover,.en header{background:#c5efd9}.en #cover>div{grid-template-columns:minmax(0,300px);justify-content:center}#cover nav button{padding-inline:clamp(12px,3.6vw,26px)}#cover #doko{max-width:22em}
+/* 自由宿題の紙の画面 */
+.iu{display:grid;grid-template-columns:110px 1fr;gap:16px;align-items:center}.iu svg{width:110px;height:112px}.iu p{margin:0;border:var(--line);border-radius:20px;background:#fff;padding:12px 18px;font-size:19px}
+.big.go{background:#ffd84d}.kq{display:grid;gap:2px}.kq b{font-size:19px;font-weight:900}.kq span{font-size:16px}.kq s{color:#4a4f57}
+img.kami{height:min(36vh,400px);width:auto;margin:auto;border:var(--line);display:block}.oya{margin:0;font-size:14px;color:#4a4f57;word-break:normal}
+.kazu{display:grid;justify-items:center;gap:6px;margin:0;font-size:20px;font-weight:900}.kazu b{font-size:46px;line-height:1;margin:0 4px}.kazu .paws{display:flex;flex-wrap:wrap;justify-content:center;gap:4px}.kazu .paws svg{width:26px;height:26px}
+</style></head><body>
+<header><h1 id="head">ポンの やらかし</h1><div id="grow" role="img"></div><button id="snd" aria-pressed="true">おと あり</button></header>
+<main>
+<section id="scene"><button class="pon" id="pon" aria-label="ポンを つつく"></button><div id="say" aria-live="polite"></div></section>
+<section id="book"><p id="story"></p><div id="fig"></div><div id="calc"></div><h2><span id="what"></span><button id="yomu" data-do="reread" hidden>🔊 ゆっくり よむ</button></h2><div id="think"></div></section>
+<section id="ctl"></section>
+<button id="skip" data-do="clip">つぎの やらかしへ ↑</button>
+</main>
+<div id="rain" aria-hidden="true"></div><canvas id="fx" aria-hidden="true"></canvas>
+<section id="cover" aria-label="コースを えらぶ"></section><dialog id="zk" aria-label="ポンずかん"></dialog>
+<script>
+{
+/*LOGIC*/
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1)), dg=(n,i)=>Math.floor(n/10**i)%10, len=n=>String(n).length;
+// 筆算を右の位から1列ずつ。bug があると、小3で起きやすい型のまちがいをする
+function solve(op,a,b,bug){
+  const out=[]; let c=0;
+  if(op==='×'){
+    for(let i=0;i<len(a);i++){const p=dg(a,i)*b, t=p+(bug==='mul'?0:c), last=i===len(a)-1, in0=c; c=Math.floor(t/10);
+      const s=`${dg(a,i)}かける${b}は ${p}。`+(in0&&bug!=='mul'?`くりあげた ${in0}を たして ${t}。`:'');
+      out.push({d:t%10,s:s+(last?`${t}と かく！`:c?`${t%10}を かいて…`+(bug==='mul'?'つぎ！':`${c} くりあげ！`):'つぎ！'),k:!last&&bug!=='mul'?c:0});
+      if(last&&c)out.push({d:c,s:`くりあげた ${c}を かく。できた！`,k:0});}
+    return out;}
+  for(let i=0;i<len(a);i++){const x=dg(a,i),y=dg(b,i);
+    if(op==='＋'){const t=x+y+(bug==='carry'?0:c),in0=c;c=t>9?1:0;
+      out.push({d:t%10,s:`${x}たす${y}`+(in0&&bug!=='carry'?'たす くりあがりの1':'')+`は ${t}。`+(c?`${t%10}を かいて…`+(bug==='carry'?'つぎ！':'1 くりあげ！'):`${t}！`),k:bug==='carry'?0:c});}
+    else if(bug==='flip'){out.push({d:Math.abs(x-y),s:x<y?`${x}ひく${y}は…ひけない！ じゃあ ${y}ひく${x}で ${y-x}！`:`${x}ひく${y}は ${x-y}！`,k:0});}
+    else{const x1=x-(bug==='borrow'?0:c),t=x1-y,in0=c;c=t<0?1:0;
+      out.push({d:(t+10)%10,s:x1<0?`0だから、左の くらいから くりさげて 9。9ひく${y}は ${t+10}！`:(in0&&bug!=='borrow'?`1 くりさげたから ${x1}。`:'')+(c?`${x1}ひく${y}は ひけない。左から 1 くりさげて ${x1+10}ひく${y}は ${t+10}！`:`${x1}ひく${y}は ${t}！`),k:0});}}
+  return out;}
+const real=(op,a,b)=>op==='＋'?a+b:op==='－'?a-b:a*b, num=o=>o.reduce((s,x,i)=>s+x.d*10**i,0);
+function make(op,bug){for(;;){
+  const a=op==='×'?R(23,98):R(301,899), b=op==='×'?R(3,9):R(125,a>300?Math.min(a-60,589):200), ans=real(op,a,b);
+  if(op==='＋'&&ans>999||op==='－'&&ans<100)continue;
+  const good=solve(op,a,b), pon=solve(op,a,b,bug);
+  const hard=op==='＋'?dg(a,0)+dg(b,0)>9:op==='－'?dg(a,0)<dg(b,0):dg(a,0)*b>9;
+  if(hard&&good.length===pon.length&&(!bug||num(pon)!==ans))return{op,a,b,ans,bug,good,pon};}}
+// 手順は 小学校学習指導要領解説 算数編（平成29年告示）に合わせる。種類ごとの該当ページは 005-same-screen-learning.md
+// 筆算以外: 1行ずつ書く。bad がまちがいの始まりの行、opts はその行の選択肢（ポンの答えも入る）
+const L=(d,s)=>({d,s:s||d.replace('＝','は ')+'！'}), F=(a,b)=>`<span class="fr"><i>${a}</i><i>${b}</i></span>`, at=(h,m)=>`${h}時${m}分`;
+const STEP={
+ clock(n){const h=R(1,11),m=R(5,11)*5,t=R(3,10)*5;if(m+t<65)return;const e=m+t-60,u=60-m;
+  return{v:[h,m,t],fig:['clock',h,m],story:`${at(h,m)}に しゅっぱつ。${n}を とどけるのに ${t}分 かかるよ。つくのは なん時 なん分？`,bad:2,
+   good:[L(`${h+1}時まで あと ${u}分`),L(`${t}分を ${u}分と ${e}分に わける`),L(`${h+1}時から ${e}分で ${at(h+1,e)}`)],pon:[,,L(`${h}時から ${e}分で ${at(h,e)}`)],
+   wrong:[`${h+1}時から ${t}分で ${at(h+1,t)}`,`${(h+1)%12+1}時から ${e}分で ${at((h+1)%12+1,e)}`],hint:'長い はりが 12を とおったよ。「時」は どう なる？',oops:`${at(h,e)}って… しゅっぱつより まえに ついちゃった！？`}},
+ graph(n){const u=[2,5,10][R(0,2)],k=[R(3,9),R(3,9),R(3,9)];if(k[0]===k[1]||k[1]===k[2]||k[0]===k[2])return;
+  return{v:[u,k[0]],fig:['graph',u,k],story:`きのう うれた 数の ぼうグラフ。いちばん 左の ${n}は、なんこ うれた？`,bad:1,
+   good:[L(`0から ${u*5}までに 5めもり`),L(`1めもりは ${u}こ`),L(`ぼうは ${k[0]}めもりで ${k[0]*u}こ`)],pon:[,L('1めもりは 1こ'),L(`ぼうは ${k[0]}めもりで ${k[0]}こ`)],
+   wrong:[2,5,10,3].filter(x=>x!==u).slice(0,2).map(x=>`1めもりは ${x}こ`),hint:`5めもりで ${u*5}こ。1めもりだと？`,oops:`${k[0]}こしか つくらなかったら、${k[0]*(u-1)}こ たりない！`}},
+ boxes(n){const b=R(3,9),k=R(3,7),r=R(1,b-1),a=b*k+r;
+  return{v:[a,b],story:`${n}が ${a}こ。1はこに ${b}こまで はいるよ。ぜんぶ いれるには、はこは いくつ いる？`,bad:1,
+   good:[L(`${a}÷${b}＝${k} あまり ${r}`,`${a}わる${b}は ${k} あまり ${r}！`),L(`あまりの ${r}こにも はこが いる`),L(`${k}＋1で はこは ${k+1}つ`)],pon:[,L(`あまりの ${r}こは いれなくて いい`),L(`だから はこは ${k}つ`)],
+   wrong:[`あまりの ${r}こは ぜんぶ べつの はこ`,`あまりの ${r}こを ${b}こに ふやす`],hint:`もんだいは「ぜんぶ いれる」だよ。${r}こは どこに いれる？`,oops:`${n}が ${r}こ、はこに はいれなくて ないてる！`}},
+ rest(n){const b=R(3,8),k=R(3,8),r=R(1,b-1),a=b*k+r,R2=r+b,big=(m)=>`${a}までで いちばん 大きい ${b}のだんは ${b}×${m}＝${b*m}`;
+  return{v:[a,b],story:`${n}が ${a}こ。1はこに ${b}こずつ いれるよ。なんはこ できて、なんこ あまる？`,bad:0,
+   good:[L(big(k)),L(`${a}－${b*k}＝${r}`),L(`${k}はこ できて ${r}こ あまる`)],pon:[L(big(k-1)),L(`${a}－${b*(k-1)}＝${R2}`),L(`${k-1}はこ できて ${R2}こ あまる`)],
+   wrong:[big(k+1),big(k-2)],hint:`あまりが ${R2}こ。もう 1はこ できないかな？`,oops:`${R2}こも あまった！ もう 1はこ できたのに！`}},
+ length(n){const a=R(2,8),b=R(1,9)*10,t=a*1000;
+  return{v:[a,b],story:`${n}の おとどけ先まで ${a}km${b}m。mだけで いうと なんm？`,bad:2,
+   good:[L('1km＝1000m','1キロは 1000メートル！'),L(`${a}km＝${t}m`,`${a}キロは ${t}メートル！`),L(`${t}＋${b}＝${t+b}m`)],pon:[,,L(`${t}＋${b}＝${t+b*10}m`)],
+   wrong:[`${t}＋${b}＝${a*10000+b}m`,`${t}＋${b}＝${a*100+b}m`],hint:`${t}に ${b}を たすよ。${b/10}は どの くらいに かく？`,oops:`${t+b*10}m あるいたら、とおりすぎちゃった！`}},
+ weight(n){const a=R(2,8),b=R(11,95)*10;
+  return{v:[a,b],story:`${n}の はこの おもさは ${a}kg${b}g。gだけで いうと なんg？`,bad:0,
+   good:[L('1kg＝1000g','1キロは 1000グラム！'),L(`${a}kg＝${a*1000}g`,`だから ${a}キロは ${a*1000}グラム！`),L(`${a*1000}＋${b}＝${a*1000+b}g`)],pon:[L('1kg＝100g','1キロは 100グラム！'),L(`${a}kg＝${a*100}g`,`だから ${a}キロは ${a*100}グラム！`),L(`${a*100}＋${b}＝${a*100+b}g`)],
+   wrong:['1kg＝10g','1kg＝10000g'],hint:'「キロ」が つくと、1000ばいに なるよ。',oops:`${a*100+b}gって きいたのに、おもすぎて もちあがらない！`}},
+ fraction(n){const c=R(4,9),a=R(1,c-2),b=R(1,c-1-a),f=(x,c)=>[`あわせて ${F(1,c)}が ${x}つ分`,`あわせて、${c}ぶんの1が ${x}つぶん！`];
+  return{v:[a,b,c],fig:['cake',a,b,c],story:`1本の カステラを ${c}つに わけて、ポンが ${F(a,c)}、アヒルが ${F(b,c)} たべた。あわせて どれだけ？`,bad:1,
+   good:[L(`${F(1,c)}が ${a}つ分と ${b}つ分`,`${c}ぶんの1が、${a}つぶんと ${b}つぶん！`),L(...f(a+b,c)),L(`こたえは ${F(a+b,c)}`,`こたえは ${c}ぶんの ${a+b}！`)],pon:[,L(...f(a+b,c*2)),L(`こたえは ${F(a+b,c*2)}`,`こたえは ${c*2}ぶんの ${a+b}！`)],
+   wrong:[f(a+b+1,c)[0],f(a+b,c+1)[0]],hint:'カステラの 1つ分の 大きさは、あわせたら かわるかな？ えを 見てみて。',oops:`${c*2}こに きったら、ちいさく なりすぎた！`}},
+ circle(n){const r=R(2,9),k=R(2,5);
+  return{v:[r,k],fig:['balls',r,k],story:`半径 ${r}cmの まるい ${n}が ${k}こ、はこに ぴったり 1れつ。はこの よこは なんcm？`,bad:0,
+   good:[L('直径は 半径の 2つ分'),L(`だから 直径は ${r*2}cm`),L(`${r*2}×${k}＝${r*2*k}cm`)],pon:[L('直径は 半径と おなじ'),L(`だから 直径は ${r}cm`),L(`${r}×${k}＝${r*k}cm`)],
+   wrong:['直径は 半径の 3つ分','直径は 半径の はんぶん'],hint:'半径は まんなかから まわりまで。はしから はしまでは？',oops:`${r*k}cmの はこだと、はんぶんしか はいらない！`}},
+ big(n){const t=R(2,8),o=R(2,9);
+  return{v:[t,o],story:`${n}が 1000こ はいった コンテナが ${t*10+o}こ。ぜんぶで なんこ？`,bad:1,
+   good:[L('1000が 10こで 10000'),L(`1000が ${t}0こで ${t}0000`),L(`1000が ${o}こで ${o}000`),L(`あわせて ${t}${o}000`)],pon:[,L(`1000が ${t}0こで ${t}000`),,L(`あわせて ${t+o}000`)],
+   wrong:[`1000が ${t}0こで ${t}00`,`1000が ${t}0こで ${t}00000`],hint:`10こで 10000。それが ${t}つ ぶん だよ。`,oops:`${t+o}000こしか たのんでない！ ぜんぜん たりない！`}},
+ // 3年生の つづき
+ bai(n){const b=R(3,9),k=R(2,6),a=b*k;
+  return{v:[a,b],story:`大きい はこには ${n}が ${a}こ、小さい はこには ${b}こ。大きい はこは、小さい はこの なんばい？`,bad:0,
+   good:[L(`${a}こは ${b}この いくつ分か 見る`),L(`${a}÷${b}＝${a/b}`),L(`だから ${k}ばい`)],pon:[L(`${a}こは ${b}こより いくつ 多いか 見る`),L(`${a}－${b}＝${a-b}`),L(`だから ${a-b}ばい`)],
+   wrong:[`${a}こと ${b}こで あわせて いくつか 見る`,`${b}こは ${a}この いくつ分か 見る`],hint:`${b}この まとまりが いくつ あれば、${a}こに なる？`,oops:`${a-b}ばいの はこを たのんだら、大きすぎて トラックに のらない！`}},
+ sankaku(n){const a=R(5,9),b=R(3,9);if(a===b)return;
+  return{v:[a,b],fig:['tri',a,b],story:`${n}の かんばんは 二等辺三角形。おなじ 長さの へんは ${a}cm、のこりの へんは ${b}cm。まわりは なんcm？`,bad:0,
+   good:[L('長さの おなじ へんは 2つ'),L(`へんは ${a}cmと ${a}cmと ${b}cm`),L(`${a}＋${a}＋${b}＝${a*2+b}cm`)],pon:[L('長さの おなじ へんは 1つ'),L(`へんは ${a}cmと ${b}cm`),L(`${a}＋${b}＝${a+b}cm`)],
+   wrong:['長さの おなじ へんは 3つ','長さの おなじ へんは ない'],hint:'えの 赤い しるしは、いくつ ついてる？',oops:`${a+b}cmの リボンを まいたら、${a}cm たりない！`}},
+ shosu(n){const a=R(2,9),b=R(2,9),c=a+b;if(c<11)return;
+  return{v:[a,b],story:`${n}を つくるよ。ぎゅうにゅうを 0.${a}Lと 0.${b}L つかうと、あわせて なんL？`,bad:2,
+   good:[L(`0.${a}は 0.1が ${a}こ、0.${b}は ${b}こ`),L(`あわせて 0.1が ${c}こ`),L(`0.1が ${c}こで ${c/10}L`)],pon:[,,L(`0.1が ${c}こで 0.${c}L`)],
+   wrong:[`0.1が ${c}こで ${c}L`,`0.1が ${c}こで 10.${c-10}L`],hint:'0.1が 10こで、いくつに なる？',oops:`0.${c}Lしか いれなかったら、カチカチの ${n}に なった！`}},
+ mul2(n){const a=R(12,39),t=R(2,3),o=R(2,9),b=t*10+o,g=a*b,w=a*o+a*t;
+  return{v:[a,b],story:`1はこに ${n}が ${a}こ。${b}はこ とどけるよ。ぜんぶで なんこ？`,bad:2,
+   good:[L(`${b}を ${t}0と ${o}に わける`),L(`${a}×${o}＝${a*o}`),L(`${a}×${t}0＝${a*t*10}`),L(`${a*o}＋${a*t*10}＝${g}`)],pon:[,,L(`${a}×${t}＝${a*t}`),L(`${a*o}＋${a*t}＝${w}`)],
+   wrong:[`${a}×${t}0＝${a*t*100}`,`${a}×${t}00＝${a*t*10}`],hint:`${b}はこは、${o}はこと、あと なんはこ？`,oops:`${w}こしか とどかない！ ${g-w}こも たりない！`}},
+ shikaku(n){const x=R(12,48),b=R(11,39),c=x+b;
+  return{v:[b,c],story:`${n}が なんこか あるよ。${b}こ もらったら、${c}こに なった。はじめは なんこ？`,bad:1,
+   good:[L(`はじめを □に すると □＋${b}＝${c}`),L(`□＝${c}－${b}`),L(`□＝${x}`)],pon:[,L(`□＝${c}＋${b}`),L(`□＝${c+b}`)],
+   wrong:[`□＝${c}×${b}`,`□＝${c}＋${c}`],hint:`もらう まえは、${c}こより おおい？ すくない？`,oops:`はじめから ${c+b}こ！？ ふえすぎて おみせが うまった！`}},
+ // 1年生
+ tasu(n){const a=R(6,9),b=R(3,a),u=10-a,r=b-u;if(r<1)return;
+  return{v:[a,b],fig:['dots',[a,b]],story:`${n}が ${a}こ。${b}こ もらったよ。ぜんぶで なんこ？`,bad:2,
+   good:[L(`${b}を ${u}と ${r}に わける`),L(`${a}に ${u}を たして 10`),L(`10と ${r}で ${a+b}`)],pon:[,,L(`10と ${b}で ${10+b}`)],
+   wrong:[`10と ${u}で ${10+u}`,`${a}と ${r}で ${a+r}`],hint:`${b}を ${u}と ${r}に わけたよ。${u}は もう あげたから、のこりは…？`,oops:`${10+b}こも つくったら、${u}こ あまっちゃった！`}},
+ hiku(n){const b=R(6,9),y=R(1,b-1),a=10+y,x=10-b;
+  return{v:[a,b],fig:['dots',[10,y]],story:`${n}が ${a}こ。${b}こ たべたよ。のこりは なんこ？`,bad:2,
+   good:[L(`${a}は 10と ${y}`),L(`10から ${b}を とって ${x}`),L(`${x}と ${y}で ${x+y}`)],pon:[,,L(`だから ${x}`)],
+   wrong:[`${x}と 10で ${x+10}`,`${x}と ${b}で 10`],hint:`10の ほうは ${x}こ のこったよ。${y}こは どこへ いった？`,oops:`${x}こしか ないと おもって、${y}こ すてちゃった！`}},
+ mittsu(n){const a=R(7,10),b=R(1,4),c=R(1,4),m=a-b;if(m<=c||b===c)return;
+  return{v:[a,b,c],story:`${n}が ${a}こ。${b}こ たべて、${c}こ もらったよ。いまは なんこ？`,bad:1,
+   good:[L(`${a}－${b}＝${m}`),L(`${m}＋${c}＝${m+c}`)],pon:[,L(`${m}－${c}＝${m-c}`)],
+   wrong:[`${m}＋${b}＝${a}`,`${a}＋${c}＝${a+c}`],hint:'もらったら ふえる？ へる？',oops:`もらったのに へってる！ ${c*2}こ たりない！`}},
+ keta(n){const x=R(2,6),y=R(1,6),b=R(2,8);if(y+b>9||x+b>9||x===y)return;
+  return{v:[x*10+y,b],fig:['tens',x,y,b],story:`${n}が ${x*10+y}こ。${b}こ つくったよ。ぜんぶで なんこ？`,bad:1,
+   good:[L(`${x*10+y}は ${x*10}と ${y}`),L(`${y}に ${b}を たして ${y+b}`),L(`${x*10}と ${y+b}で ${x*10+y+b}`)],pon:[,L(`${x}に ${b}を たして ${x+b}`),L(`だから ${(x+b)*10+y}`)],
+   wrong:[`${y}に ${x}を たして ${x+y}`,`${y}に ${b}を たして ${y+b+1}`],hint:`ふえた ${b}こは、10の はこ？ それとも ばら？`,oops:`${(x+b)*10+y}こ！？ おみせに はいりきらない！`}},
+ juu(n){const x=R(2,9),y=R(1,9);if(x===y)return;
+  return{v:[x,y],fig:['tens',x,y,0],story:`${n}が 10こ はいった はこが ${x}つと、ばらが ${y}こ。ぜんぶで なんこ？`,bad:1,
+   good:[L(`10が ${x}つで ${x*10}`),L(`${x*10}と ${y}で ${x*10+y}`)],pon:[,L(`${x*10}と ${y}で ${x*100+y}`)],
+   wrong:[`${x*10}と ${y}で ${x+y}`,`${x*10}と ${y}で ${y*10+x}`],hint:`${x*10}の つぎは ${x*10+1}だよ。それじゃあ…？`,oops:`${x*100+y}こ！？ はこが 山に なっちゃった！`}},
+ tokei(n){const h=R(1,12),k=R(1,11),m=k*5;if(k===h||k===h+1)return; // 針が重なると読めないので出さない
+  return{v:[h,m],fig:['clock',h,m],story:`${n}が やけたよ！ とけいを 見て。いま なんじ なんぷん？`,bad:1,
+   good:[L(`みじかい はりは ${h}を すぎたから ${h}じ`),L(`ながい はりが ${k}で ${pun(m)}`),L(`いまは ${h}じ${pun(m)}`)],pon:[,L(`ながい はりが ${k}で ${pun(k)}`),L(`いまは ${h}じ${pun(k)}`)],
+   wrong:[`ながい はりが ${k}で ${pun(m===55?50:m+5)}`,`ながい はりが ${k}で ${pun(k+10===m?k+11:k+10)}`],hint:'ながい はりは、12から 1まで すすむと 5ふんだよ。',oops:`まだ ${h}じ${pun(k)}だと おもって、おくれちゃった！`}},
+ narabi(n){const m=R(7,10),k=R(3,m-3);
+  return{v:[m,k],fig:['line',m],story:`${n}を かう ひとが ${m}人 ならんだよ。ポンは まえから ${k}ばんめ。ポンの うしろは なん人？`,bad:0,
+   good:[L(`まえから ポンまでは ${k}人`),L(`${m}－${k}＝${m-k}人`)],pon:[L(`まえから ポンまでは ${k+1}人`),L(`${m}－${k+1}＝${m-k-1}人`)],
+   wrong:[`まえから ポンまでは ${k-1}人`,`まえから ポンまでは ${m}人`],hint:`まえから 1、2… と、${k}まで かぞえてみて。`,oops:`うしろの 1人が、${n}を もらえなくて ないてる！`}},
+ chigai(n){const a=R(6,14),b=R(3,a-2),d=a-b;
+  return{v:[a,b],fig:['dots',[a,b],1],story:`ポンの ${n}は ${a}こ、アヒルの ${n}は ${b}こ。ポンの ほうが なんこ おおい？`,bad:1,
+   good:[L('おおいのは ポン'),L(`ポンから おなじ かずの ${b}こを とる`),L(`${a}－${b}＝${d}`)],pon:[,L('ポンと アヒルを あわせる'),L(`${a}＋${b}＝${a+b}`)],
+   wrong:['ポンから 1こ とる',`アヒルに ${b}こ あげる`],hint:'2つを ならべて くらべてみて。はみだした ぶんは？',oops:`${a+b}こも おおいの！？ ポン、${a}こしか もってない！`}},
+ nagasa(n){const s=R(2,4),e=R(s+3,10);
+  return{v:[s,e],fig:['ruler',s,e],story:`${n}を のせる ぼうが あるよ。ながさは、ます なんこぶん？`,bad:2,
+   good:[L(`はじまりは ${s}の せん`),L(`おわりは ${e}の せん`),L(`ますを かぞえて ${e-s}こぶん`)],pon:[,,L(`おわりが ${e}だから ${e}こぶん`)],
+   wrong:[`ますを かぞえて ${e-s+1}こぶん`,`ますを かぞえて ${e-s-1}こぶん`],hint:'ぼうの 下に、ますは いくつ ある？',oops:`${e}こぶんの はこを かったら、ぶかぶか だった！`}}};
+function step(kind,n){for(;;){const q=STEP[kind](n);if(!q)continue;
+  q.pon=q.good.map((g,i)=>q.pon[i]||g);q.opts=[...new Set([q.good[q.bad].d,q.pon[q.bad].d,...q.wrong])];
+  if(q.opts.length===4)return Object.assign(q,{kind,step:true})}}
+const pun=n=>n+('257'.includes(n%10)||n%10===9?'ふん':'ぷん');
+// 声に出す読み。端末の声に数字を渡すと英語で読むことがあるので、数はぜんぶカタカナにしてから渡す
+const KETA=['','イチ','ニ','サン','ヨン','ゴ','ロク','ナナ','ハチ','キュウ'], TSU=['','ヒトツ','フタツ','ミッツ','ヨッツ','イツツ','ムッツ','ナナツ','ヤッツ','ココノツ'];
+const kazu=n=>n>9999?kazu(n/1e4|0)+'マン'+(n%1e4?kazu(n%1e4):''):n?((n/1e3|0)>1?{3:'サンゼン',8:'ハッセン'}[n/1e3|0]||KETA[n/1e3|0]+'セン':n>999?'セン':'')+((d=>d>1?{3:'サンビャク',6:'ロッピャク',8:'ハッピャク'}[d]||KETA[d]+'ヒャク':d?'ヒャク':'')((n/100|0)%10))+((d=>d>1?KETA[d]+'ジュウ':d?'ジュウ':'')((n/10|0)%10))+KETA[n%10]:'ゼロ';
+const tsumaru=(k,no='')=>k.replace(/(イチ|ハチ|ロク|ジュウ|ヒャク)$/,e=>no.includes(e)?e:{イチ:'イッ',ハチ:'ハッ',ロク:'ロッ',ジュウ:'ジュッ',ヒャク:'ヒャッ'}[e]);
+const UNIT={km:'キロメートル',kg:'キログラム',cm:'センチ',m:'メートル',g:'グラム',L:'リットル'};
+function yomu(n,c){const k=kazu(n),t=tsumaru(k),four=k.replace(/ヨン$/,'ヨ');
+  if(c==='こ'||c==='かい'||c==='回')return t+(c==='こ'?'コ':'カイ');
+  if(/^(分|ふん|ぷん)$/.test(c))return t+(/(ッ|サン|ヨン)$/.test(t)?'プン':'フン');
+  if(c==='本')return t+(/ッ$/.test(t)?'ポン':/サン$/.test(t)?'ボン':'ホン');
+  if(c==='時間')return k+'ジカン';
+  if(c==='時'||c==='じ')return four.replace(/ナナ$/,'シチ').replace(/キュウ$/,'ク').replace('ゼロ','レイ')+'ジ';
+  if(c==='つ')return TSU[n]||k+'コ';
+  if(c==='人')return n===1?'ヒトリ':n===2?'フタリ':four+'ニン';
+  if(c==='円')return four+'エン';
+  if(c==='はこ'||c==='めもり')return (n===1?'ヒト':n===2?'フタ':k)+(c==='はこ'?'ハコ':'メモリ');
+  if(c==='cm')return tsumaru(k,'ロク')+UNIT[c];
+  if(c==='km'||c==='kg'||c==='キロ')return tsumaru(k,'イチハチ')+(UNIT[c]||c);
+  return k+(UNIT[c]||c||'')}
+const yomi=t=>t.replace(/(\d+)\.(\d+)/g,(_,a,b)=>(+a?tsumaru(kazu(+a)):'レイ')+'テン'+[...b].map(d=>kazu(+d)).join('')).replace(/(\d+)(km|cm|kg|キロ|m|g|L|こ|かい|回|つ|時間|時|じ|分|ふん|ぷん|本|人|円|はこ|めもり)?/g,(_,n,c)=>yomu(+n,c))
+ .replace(/km|cm|kg|m|g|L/g,u=>UNIT[u]).replace(/[－＋×÷＝□]/g,c=>({'－':'ひく','＋':'たす','×':'かける','÷':'わる','＝':'は ','□':'しかく'})[c]).replace(/[…！]+/g,'。').replace(/[。\s]*？[。\s]*/g,'？');
+// 画面の文を声用にする。分数の絵は「9ぶんの 6」と読む
+const koe=h=>h.replace(/<span class="fr"><i>(\d+)<\/i><i>(\d+)<\/i><\/span>/g,'$2ぶんの $1').replace(/<[^>]+>/g,'');
+// 国語。1問 = [場面, ポンが書いたもの, ヒント, やらかした けつまつ, わけ(無ければ種類ごとのもの), 読む文章]
+// 「/」で区切り、まちがいは {ポン=正しい|ほか|ほか}、声だけ変える時は 字~声、「＞」で始まるものは考えを1行ずつ書く。種類と指導要領の対応は 005-same-screen-learning.md
+const BANK={
+ // 1年生
+ nobasu:[
+  ['おとうさんの おかあさんの いえへ いった 日の ことだよ。','きのう、/{おばさん=おばあさん|おばっさん|おばーさん}の/いえに/いったよ。/かたを/たたいて/あげたよ。','こえに 出して、のばす ところを さがして みて。','「わたし、まだ わかいわよ！」って、おばさんが おこってる！','「おばあさん」は、「あ」を かいて のばすんだよ'],
+  ['おとうさんに てがみを かいたよ。','{おとおさん=おとうさん|おとさん|おっとうさん}、/いつも/ありがとう。/だいすきだよ。','「と」を のばす とき、なにを かく？','おとうさんが「おとおさんって だれ？」って、さがしに いっちゃった！','「おとうさん」は、「う」を かいて のばすんだよ'],
+  ['おねえさんに プレゼントを した 日の ことだよ。','{おねいさん=おねえさん|おねさん|おねーさん}に/リボンを/あげたよ。/よろこんで/くれたよ。','「ね」を のばす ところだよ。ゆっくり いって みて。','てがみを よんだ おねえさんが、くびを ひねって もどらない！','「おねえさん」は、「え」を かいて のばすんだよ'],
+  ['つめたい むぎちゃの ことを かいたよ。','{こうり=こおり|こり|こーり}を/いれた/むぎちゃは/つめたいね。','水が かたまった ものだよ。「う」かな？ 「お」かな？','アヒルが「こうりって なんの おかし？」って、おさらを もって きた！','「こおり」は「お」を かく、とくべつな ことばだよ'],
+  ['ながい みちを あるいた 日の ことだよ。','{とうい=とおい|とい|とーい}/まちまで/あるいたら、/あしが/いたく/なったよ。','「おおきい」や「こおり」の なかまだよ。','「とういまち」を さがして、まいごに なっちゃった！','「とおい」は「お」を かく、とくべつな ことばだよ'],
+  ['せんせいに てがみを かいたよ。','{せんせえ=せんせい|せんせ|せんせー}、/あのね。/きのう、/にじを/見たよ。','「せ」を のばす とき、なにを かく？','せんせいが 赤えんぴつを もって、はしって きた！','「せんせい」は、「い」を かいて のばすんだよ'],
+  ['よるの ことを かいたよ。','{とけえ=とけい|とけ|とけー}を/見たら、/もう/ねる/じかんだった。','「せんせい」と おなじ のばしかただよ。','「とけえ」が よめなくて、アヒルが ねぼうした！','「とけい」は、「い」を かいて のばすんだよ'],
+  ['あつい 日の ことだよ。','{ぼおし=ぼうし|ぼし|ぼーし}を/かぶって、/そとに/出たよ。','「ぼ」を のばす とき、なにを かく？','アヒルが「ぼおしって おほしさま？」って、空を 見てる！','「ぼうし」は、「う」を かいて のばすんだよ'],
+  ['おみせが たくさん ある みちの ことだよ。','{とり=とおり|とうり|とーり}を/あるくと、/いろんな/おみせが/あるよ。','ひろい みちの ことだよ。のばす ところは どこ？','とりの 上を あるいて、とりが カンカンに おこってる！','「とおり」は「お」を かく、とくべつな ことばだよ'],
+  ['おしろの おはなしを かいたよ。','{おおさま=おうさま|おさま|おーさま}が、/おしろから/出て/きました。','くにで いちばん えらい 人だよ。','「おおさま」って よばれて、おうさまの かんむりが ずれた！','「おうさま」は、「う」を かいて のばすんだよ']],
+ chiisai:[
+  ['かみを きる おみせへ いった 日の ことだよ。','{びょういん=びよういん|びよいん|びょおいん}へ/いったよ。/かみが/みじかく/なったよ。','「よ」は 大きい？ 小さい？ こえに 出して みて。','おいしゃさんが ちゅうしゃを もって まってた！','「よ」が 小さいと、おいしゃさんの いる ところに なっちゃうんだよ'],
+  ['かぜを ひいた 日の ことだよ。','{いしや=いしゃ|いっしゃ|いしゃあ}に/みて/もらったよ。/ねつが/さがったよ。','「や」は 大きい？ 小さい？','いしやさんが、大きな 石を もって きちゃった！','小さい「ゃ」は、まえの 字と くっついて 1つの 音に なるんだよ'],
+  ['てがみを 出した 日の ことだよ。','{きて=きって|きつて|きいて}を/はって、/てがみを/出したよ。','つまる 音が あるよ。どこかな？','「きて」って よばれたと おもって、みんなが あつまって きた！'],
+  ['くらい へやの ことだよ。','{まくら=まっくら|まつくら|まくっら}な/へやは/こわいよ。/ひとりじゃ/いけないよ。','つまる 音が あるよ。どこかな？','へやじゅうが まくらだらけに なった！'],
+  ['おかたづけの ことだよ。','{おもちや=おもちゃ|おもっちゃ|おもちあ}を/はこに/しまったよ。/へやが/きれいだよ。','「や」は 大きい？ 小さい？','おもちやさんが「おもち、なんこ いる？」だって！','小さい「ゃ」は、まえの 字と くっついて 1つの 音に なるんだよ'],
+  ['くさを ぬいた 日の ことだよ。','{ねこ=ねっこ|ねつこ|ねこっ}が/ながくて、/くさが/なかなか/ぬけないよ。','土の 中に ある ところだよ。つまる 音は どこ？','くさを ひっぱったら、ネコが ニャーンと のびた！'],
+  ['あさの ことだよ。','{がつこう=がっこう|がこう|がっこお}に/ついたら、/まだ/だれも/いなかった。','「つ」は 大きい？ 小さい？','「がつこう」が どこにも なくて、あさから まいご！'],
+  ['うみへ いった 日の ことだよ。','{でんしや=でんしゃ|でんっしゃ|でんしあ}に/のって、/うみに/いったよ。','「や」は 大きい？ 小さい？','「でんしや」さんと いう おみせに はいっちゃった！','小さい「ゃ」は、まえの 字と くっついて 1つの 音に なるんだよ'],
+  ['きぐるみの ことだよ。','{しぽ=しっぽ|しつぽ|しぽっ}を/ふんで、/ころんじゃった。','つまる 音が あるよ。どこかな？','アヒルが「しぽって なに？」って、ずっと さがしてる！'],
+  ['いきものの おせわを したよ。','{きんぎよ=きんぎょ|きんぎゅ|きっぎょ}に/えさを/あげたよ。/パクパク/たべたよ。','「よ」は 大きい？ 小さい？','「きんぎよ」って よんだら、きんぎょが そっぽを むいた！','小さい「ょ」は、まえの 字と くっついて 1つの 音に なるんだよ']],
+ kuttsuki:[
+  ['あさごはんの ことを かいたよ。','{わたしわ=わたしは|わたしへ|わたしを}/きょう、/パンを/たべたよ。','「わ」と いう けれど、かく ときは…？','「わたしわ」を 見た せんせいの 赤えんぴつが とまらない！','「わ」と いっても、くっつきの「は」は「は」って かくんだよ'],
+  ['よんだ 本の ことを かいたよ。','ポンは/{ほんお=ほんを|ほんへ|ほんわ}/よんだよ。/とても/ながい/おはなしだよ。','ことばの あとに くっつく「お」だよ。','アヒルが「ほんおって どこの まち？」って、ちずを ひらいてる！','ことばに くっつく「お」は、「を」って かくんだよ'],
+  ['あそびに いった ところの ことだよ。','ぼくは/{こうえんえ=こうえんへ|こうえんを|こうえんわ}/いったよ。/ブランコに/のったよ。','いく ところの あとに くっつく「え」だよ。','「こうえんえ」が 見つからなくて、ずっと あるいてる！','ことばに くっつく「え」は、「へ」って かくんだよ'],
+  ['おとうとの ことを かいたよ。','{おとうとわ=おとうとは|おとうとを|おとうとへ}/まだ/ねて/いるよ。/いびきが/すごいよ。','「わ」と いう けれど、かく ときは…？','「おとうとわ」さんが だれなのか、みんな なやんでる！','「わ」と いっても、くっつきの「は」は「は」って かくんだよ'],
+  ['おかあさんに てがみを かいたよ。','{おかあさんえ=おかあさんへ|おかあさんを|おかあさんわ}/いつも/おいしい/ごはんを/ありがとう。','てがみを わたす 人の 名まえに くっつく「え」だよ。','おかあさんが「えっ？」って、てがみを うらがえしてる！','ことばに くっつく「え」は、「へ」って かくんだよ'],
+  ['あさ、おきてから した ことだよ。','{かおお=かおを|かおへ|かおわ}/あらって、/はを/みがいたよ。','「かお」と、くっつきの ことばだよ。','「かおお！」って さけんだと おもわれて、みんなが とんで きた！','ことばに くっつく「お」は、「を」って かくんだよ'],
+  ['雨の 日の ことだよ。','雨が/ふったので、/{かさお=かさを|かさへ|かさわ}/さしたよ。','ことばの あとに くっつく「お」だよ。','「かさお」さんが よばれたと おもって、へんじを した！','ことばに くっつく「お」は、「を」って かくんだよ'],
+  ['がっこうの かえりの ことだよ。','{いええ=いえへ|いえを|いえわ}/かえったら、/おやつが/あったよ。','いく ところの あとに くっつく「え」だよ。','「いえーい！」だと おもって、みんなが おどりだした！','ことばに くっつく「え」は、「へ」って かくんだよ'],
+  ['げんかんに はる かみを かいたよ。','{ここわ=ここは|ここを|ここへ}/ポンの/おうちです。/ベルを/おしてね。','「わ」と いう けれど、かく ときは…？','「ここわ」って なにか わからなくて、だれも ベルを おさない！','「わ」と いっても、くっつきの「は」は「は」って かくんだよ'],
+  ['はじめて あう 人に てがみを かいたよ。','{こんにちわ=こんにちは|こんにちを|こんにちへ}。/ぼくの/名まえは/ポンです。','「こんにちは、いい てんきですね」の「は」だよ。','あいさつを なおされて、ポンの かおが 赤く なった！','「こんにちは」の さいごは、くっつきの「は」なんだよ']],
+ katakana:[
+  ['あさごはんの ことだよ。カタカナで かく ことばに 気を つけてね。','あさ、/{ぱん=パン|バン|ばん}を/たべたよ。/おなかが/いっぱいだよ。','がいこくから きた ことばだよ。まるが つくよ。','アヒルが「ぱん！」って 音だと おもって、とびあがった！'],
+  ['いぬの ことだよ。カタカナで かく ことばに 気を つけてね。','いぬが/{わんわん=ワンワン|ウンウン|ワソワソ}/ないたよ。/ポンも/まけずに/ないたよ。','いぬの なきごえだよ。「ワ」と「ン」の かたちを よく 見て。','なきごえが 小さく 見えて、いぬが もっと 大きな こえを 出した！','どうぶつの なきごえは、カタカナで かくんだよ'],
+  ['おたんじょう日の ことだよ。カタカナで かく ことばに 気を つけてね。','みんなで/{けえき=ケーキ|ケエキ|ケーチ}を/たべたよ。/いちごが/のって/いたよ。','がいこくから きた ことばだよ。のばす ところは「ー」。','おみせの 人が「けえき？」って、ろうそくだけ くれた！'],
+  ['ゆうがたの ことだよ。カタカナで かく ことばに 気を つけてね。','{てれび=テレビ|チレビ|テレピ}を/見て/いたら、/ねむく/なったよ。','がいこくから きた ことばだよ。さいごは てんてんだよ。','「てれびさん」が あそびに くると おもって、おちゃを 出した！'],
+  ['きがえの ことだよ。カタカナで かく ことばに 気を つけてね。','{しゃつ=シャツ|ツャシ|シヤツ}を/きたら、/うしろまえだったよ。','「シ」と「ツ」は にて いるよ。小さい「ャ」も あるよ。','よみにくくて、アヒルが ズボンを もって きた！'],
+  ['なつの ことだよ。カタカナで かく ことばに 気を つけてね。','{ぷうる=プール|プウル|ブール}で/およいだよ。/水が/つめたかったよ。','がいこくから きた ことばだよ。のばす ところは「ー」。','「ぷうる」って なにか わからなくて、だれも 水ぎを もって こない！'],
+  ['かぜの つよい 日の ことだよ。カタカナで かく ことばに 気を つけてね。','まどが/{ばたん=バタン|バタソ|バクン}と/しまって、/びっくりしたよ。','まどの しまる 音だよ。「ン」の かたちを よく 見て。','「ばたんさん」が きたと おもって、げんかんに 出ちゃった！','ものの 音は、カタカナで かくんだよ'],
+  ['とおい くにの ことだよ。カタカナで かく ことばに 気を つけてね。','{あめりか=アメリカ|アヌリカ|アメソカ}から/ともだちが/きたよ。/たくさん/あそんだよ。','がいこくの くにの 名まえだよ。','「あめ」と「りか」の ふたりを まって、日が くれた！','がいこくの くにの 名まえは、カタカナで かくんだよ'],
+  ['ひるやすみの ことだよ。カタカナで かく ことばに 気を つけてね。','{ぼうる=ボール|ボウル|ホール}を/なげたら、/木に/ひっかかったよ。','まるくて はずむ ものだよ。のばす ところは「ー」。','りょうりに つかう ボウルを なげちゃった！ ガシャーン！'],
+  ['おやつの ことだよ。カタカナで かく ことばに 気を つけてね。','{すぷうん=スプーン|スプウン|スプーソ}で/アイスを/たべたよ。/あたまが/キーンと/したよ。','のばす ところは「ー」。さいごの 字の かたちも 見て。','「すぷうん」が つうじなくて、おはしで アイスを たべた！']],
+ katachi:[
+  ['さんぽで あった どうぶつの ことだよ。','{大=犬|王|石}が~いぬが/ワンワンと/ないたよ。','「大」に にて いるけど、どこかに てんが あるよ。','大きな「大」の 字が、しっぽを ふってる！','「犬」は、右上に てんが あるんだよ'],
+  ['なわとびを した 日の ことだよ。','{入=人|八|大}が~ひとが/たくさん/あつまったよ。','「入」と「人」は、ながい せんの むきが ちがうよ。','「入」って かいて あるから、みんな いえの 中に 入っちゃった！','「人」は、左の せんの ほうが 上まで のびて いるんだよ'],
+  ['みちで 見つけた ものの ことだよ。','まるい/{右=石|名|百}を~いしを/ひろったよ。/ピカピカに/みがいたよ。','よこの せんの 上に、せんは つき出て いる？','「右を ひろう」って、右には なにも ないよ！？','「石」は、ななめの せんが 上に つき出ないんだよ'],
+  ['あさの 空の ことだよ。','{目=日|白|百}が~ひが/のぼって、/あかるく/なったよ。','中の せんは 1本？ 2本？','大きな 目が 空に うかんでる！ こっちを 見てる〜！','「日」は、中の せんが 1本だよ'],
+  ['うみへ いった 日の ことだよ。','すなはまで/きれいな/{見=貝|目|足}を~かいを/ひろったよ。','下の ところの かたちが ちがうよ。','「見」を ひろったって… なにを 見たの！？','「貝」は、下が「ハ」の かたちだよ'],
+  ['ねる まえの ことだよ。','{木=本|休|林}を~ほんを/よんだよ。/おもしろい/おはなしだったよ。','「木」の 下の ほうに、せんを 1本 たすと…？','木に むかって「むかし、むかし…」って よんでる！','「本」は、「木」の 下に よこの せんが あるんだよ'],
+  ['つくえの ことだよ。','つくえの/{土=上|王|生}に~うえに/ノートを/おいたよ。','上の ほうの よこの せんは、左にも 出て いる？','ノートが 土だらけに なっちゃった！','「上」は、上の よこの せんが 右に だけ 出るんだよ'],
+  ['おかいものの ことだよ。','{手=千|子|先}円で~せんえんで/おみやげを/かったよ。','十が 百こ あつまった かずだよ。よこの せんは なん本？','手を 出したら、おみせの 人と あくしゅに なった！','「千」は、よこの せんが 1本だよ'],
+  ['しゅくだいの ことだよ。','ノートに/{学=字|年|先}を~じを/かいたよ。/ていねいに/かけたよ。','上の かんむりを よく 見て。てんは いくつ？','ノートに「学」が ならんで、がっこうみたいに なった！','「字」の 上は、てんが 1つだよ'],
+  ['おしろの おはなしだよ。','{玉=王|生|土}さまが~おうさまが/おしろで/まって/いるよ。','てんは いるかな？ いらないかな？','かんむりを かぶった 玉が、ころころ ころがって きた！','「王」には、てんが ないんだよ'],
+  ['みどりの はらっぱの ことだよ。','{早=草|車|百}が~くさが/かぜに/ゆれて/いるよ。','上に「くさ」の しるしが つくよ。','「早」が ゆれてる！？ はやく はやくって、せかされてる！','「草」は、上に くさの しるしが つくんだよ']],
+ nakama:[
+  ['かいものを わけるよ。なかまの 名まえを いってね。','＞りんごは くだもの/バナナは くだもの/にんじんは {くだもの=やさい|のりもの|どうぶつ}','土の 中で そだって、サラダや カレーに 入るよ。','くだものの ジュースに、にんじんが まるごと 入ってた！'],
+  ['おもちゃを わけるよ。なかまの 名まえを いってね。','＞いぬは どうぶつ/トラックは {どうぶつ=のりもの|たべもの|がっき}/うさぎは どうぶつ','人や にもつを のせて はしるよ。','トラックに にんじんを たべさせようと してる！'],
+  ['つくえの 上を わけるよ。なかまの 名まえを いってね。','＞えんぴつは ぶんぼうぐ/けしゴムは ぶんぼうぐ/ラッパは {ぶんぼうぐ=がっき|くだもの|のりもの}','ふくと 音が 出るよ。たいこや ふえも おなじ なかま。','ラッパで 字を かこうと したら… ぷぉ〜！'],
+  ['えカードを わけるよ。なかまの 名まえを いってね。','＞バスは のりもの/ぞうは {のりもの=どうぶつ|やさい|がっき}/ふねは のりもの','はなが ながくて、いきて いるよ。','バスていで まって いたら、ぞうが きた！'],
+  ['ずかんを わけるよ。なかまの 名まえを いってね。','＞せみは 虫/とんぼは 虫/すずめは {虫=とり|花|さかな}','はねと くちばしが あって、チュンと なくよ。','虫かごに 入れようと したら、つつかれた！'],
+  ['ことばを わけるよ。なかまの 名まえを いってね。','＞赤は いろ/青は いろ/さんかくは {いろ=かたち|あじ|音}','「しかく」や「まる」も おなじ なかまだよ。','「さんかくいろ」の クレヨンを さがして、日が くれた！'],
+  ['花やさんの おてつだいだよ。なかまの 名まえを いってね。','＞チューリップは 花/ひまわりは 花/だいこんは {花=やさい|虫|かたち}','おでんに 入れると おいしいよ。','花たばを あけたら、だいこんが 3本！'],
+  ['すいぞくかんの おてつだいだよ。なかまの 名まえを いってね。','＞まぐろは さかな/さんまは さかな/かぶとむしは {さかな=虫|とり|花}','足が 6本 あって、木の しるが すきだよ。','水そうの まえで かぶとむしが「およげないよ〜！」って ないてる！']],
+ hizuke:[
+  ['カレンダーを よむよ。日にちの よみかたは？','＞一日は「ついたち」/二日は「ふつか」/三日は「{さんにち=みっか|みつか|さんか}」~つぎの 日は「{さんにち=みっか}」','「みっつ」に にた よみかただよ。','やくそくの 日が つたわらなくて、ひとりで まってた！'],
+  ['カレンダーを よむよ。日にちの よみかたは？','＞三日は「みっか」/四日は「{よんにち=よっか|しか|よか}」~つぎの 日は「{よんにち=よっか}」/五日は「いつか」','「よっつ」に にた よみかただよ。','「よんにち」って いったら、アヒルが ゆびを おって かんがえこんだ！'],
+  ['カレンダーを よむよ。日にちの よみかたは？','＞五日は「いつか」/六日は「{ろくにち=むいか|むっか|ろっか}」~つぎの 日は「{ろくにち=むいか}」/七日は「なのか」','「むっつ」の「む」から はじまるよ。','「ろくにち」の えんそくに、だれも こなかった！'],
+  ['カレンダーを よむよ。日にちの よみかたは？','＞七日は「なのか」/八日は「{はちにち=ようか|はっか|よっか}」~つぎの 日は「{はちにち=ようか}」/九日は「ここのか」','「やっつ」に にて いるけど、「よ」から はじまるよ。','はちが にち…？ はちの むれが あつまって きた！'],
+  ['カレンダーを よむよ。日にちの よみかたは？','＞八日は「ようか」/九日は「{きゅうにち=ここのか|くうか|きゅうか}」~つぎの 日は「{きゅうにち=ここのか}」/十日は「とおか」','「ここのつ」に にた よみかただよ。','「きゅうにち」と「きゅうじつ」が まざって、がっこうを やすんじゃった！'],
+  ['カレンダーを よむよ。日にちの よみかたは？','＞九日は「ここのか」/十日は「{じゅうにち=とおか|とうか|じゅっか}」~つぎの 日は「{じゅうにち=とおか}」','「とお」に「か」を つけて みて。','「じゅうにち」って なんかい いっても つうじない！'],
+  ['えんぴつを かぞえるよ。','＞一本は「いっぽん」/二本は「にほん」/三本は「{さんほん=さんぼん|さんぽん|みほん}」~その つぎは「{さんほん=さんぼん}」','こえに 出すと、「ほ」に てんてんが つくよ。','「さんほん」が いいにくくて、したを かんじゃった！','かぞえる ものや かずで、よみかたが かわるんだよ'],
+  ['ネコを かぞえるよ。','＞はじめは「いっぴき」/つぎは「にひき」/その つぎは「{さんひき=さんびき|さんぴき|みひき}」','こえに 出すと、「ひ」に てんてんが つくよ。','ネコが「かぞえかたが ちがう ニャ！」って にげちゃった！','かぞえる ものや かずで、よみかたが かわるんだよ'],
+  ['ともだちを かぞえるよ。','＞一人は「ひとり」/二人は「{ににん=ふたり|ふたにん|にり}」~つぎは「{ににん=ふたり}」/三人は「さんにん」','「ひとり」の なかまの よみかただよ。','「ににん」って なに？ にんじん？ にんじんが 出て きた！','「ひとり」と「ふたり」は、とくべつな よみかたなんだよ']],
+ yomu1:[
+  ['おはなしを よんで、こたえてね。おにぎりを たべて いたのは だれ？','＞ポンは こうえんへ いった/ベンチに いたのは アヒル/おにぎりを たべて いたのは {ポン=アヒル|せんせい|ネコ}','「おにぎりを たべて いました」の まえを、よく よんで みて。','たべて ないのに「ポンが たべた！」って しかられた！',,'あさ、ポンは こうえんへ いきました。ベンチに アヒルが いました。アヒルは、おにぎりを たべて いました。'],
+  ['せつめいを よんで、じゅんばんに ならべてね。','＞はじめに 手を あらう/つぎに しおを ふる/それから {ごはんを たべる=ごはんを にぎる|手を あらう|おちゃを のむ}/さいごに のりを まく','「それから」の あとを よんで みて。','にぎる まえに ぜんぶ たべちゃった！ のりだけ のこってる！','「はじめに」「つぎに」「それから」で、じゅんばんが わかるんだよ','おにぎりの つくりかたです。はじめに、手を あらいます。つぎに、ごはんに しおを ふります。それから、ごはんを にぎります。さいごに、のりを まきます。'],
+  ['せつめいを よんで、こたえてね。うさぎの 耳は、なんの ために ながいの？','＞うさぎの 耳は ながい/それは {空を とぶ=とおくの 音を きく|えさを つかむ|水を のむ} ため/てきの 音が したら にげる','「ためです」の まえを よんで みて。','うさぎが 耳を パタパタ… とべなかった！',,'うさぎの 耳は、ながくて よく うごきます。とおくの 音を きく ためです。てきの 音が きこえると、うさぎは すぐに にげます。'],
+  ['おはなしを よんで、こたえてね。「ありがとう」と いったのは だれ？','＞ぼうしを おとしたのは きつね/ひろったのは りす/「ありがとう」と いったのは {りす=きつね|うさぎ|くま}','「ありがとう」の まえに、だれの 名まえが ある？','ひろった りすが、じぶんで じぶんに おれいを いってる！',,'きつねが ぼうしを おとしました。りすが ひろって、はしって おいかけました。「はい、どうぞ。」きつねは「ありがとう」と いいました。'],
+  ['せつめいを よんで、こたえてね。くじらは さかなの なかまかな？','＞くじらは うみに すむ/くじらは {さかなの なかま=さかなの なかまでは ない|とりの なかま|虫の なかま}/うみの 上で いきを する','「でも」の あとを よんで みて。','くじらに「ちがうよ〜！」って、水を ふきかけられた！',,'くじらは、うみに すんで います。でも、さかなの なかまでは ありません。ときどき、うみの 上に かおを 出して、いきを します。'],
+  ['おはなしを よんで、こたえてね。雨やどりを したのは どこ？','＞ポンは 山に のぼった/雨やどりを したのは {いえの 中=木の 下|山の 上|はしの 下}/そのあと にじが 出た','「雨やどりを しました」の まえを よんで みて。','いえまで かえっちゃって、にじを 見られなかった！',,'日よう日、ポンは 山に のぼりました。とちゅうで 雨が ふって きました。ポンは 大きな 木の 下で 雨やどりを しました。やがて、空に にじが 出ました。'],
+  ['せつめいを よんで、こたえてね。しょうぼう車は、なにを つんで いる？','＞しごとは 火を けす こと/そのために {大きな ベッド=ながい ホース|たくさんの 本|おもい 石}を つんで いる/ホースから 水を 出す','「つんで います」の まえを よんで みて。','火じの とちゅうで、ベッドで ねちゃった！',,'しょうぼう車は、火を けす 車です。そのために、ながい ホースを つんで います。火じの とき、ホースから 水を 出して、火を けします。'],
+  ['おはなしを よんで、じゅんばんに ならべてね。','＞たねを まいた/つぎに 出たのは {花=め|み|石}/なつに 花が さいた','「三日 たつと」の あとを よんで みて。','つぎの 日に 花が さくと おもって、花びんを もって まってる！',,'ポンは、たねを まきました。まい日 水を やりました。三日 たつと、小さな めが 出ました。めは ぐんぐん のびて、なつに きれいな 花が さきました。']],
+ // 3年生
+ okuri:[
+  ['朝の ことを 書いた 日記だよ。','毎朝、/パンを/二まい/{食る=食べる|食たべる|食べべる}。~たべる','「食べない・食べた」と 言って みて。かわらないのは どこまで？','「食る」が「たる」に 見えて、大きな たるが とどいた！'],
+  ['えんぴつの ことを 書いたよ。','{短かい=短い|短じかい|短みじかい}~みじかい/えんぴつでも、/まだ/使える。','「短くない・短かった」と 言って みて。かわらないのは どこまで？','「みじかかい」って 読まれて、早口言葉に なっちゃった！'],
+  ['先生の ことを 書いたよ。','先生が/計算の/しかたを/{教る=教える|教しえる|教おしえる}。~おしえる','「教えない・教えた」と 言って みて。漢字の 読みは どこまで？','「おしる」だと 思われて、おしるこが 出て きた！'],
+  ['算数の 時間の ことだよ。','むずかしい/問題を/みんなで/{考る=考える|考がえる|考んがえる}。~かんがえる','「考えない・考えた」と 言って みて。かわらないのは どこまで？','「かんがる」だと 思われて、カンガルーが とんで 来た！'],
+  ['秋の 日記だよ。','風で/木の葉が~このはが/{落る=落ちる|落おちる|落い}。~おちる','「落ちない・落ちた」と 言って みて。かわらないのは どこまで？','葉っぱが どう なるのか わからなくて、みんなで 木を 見上げてる！'],
+  ['庭の 花の ことだよ。','とても/{美くしい=美しい|美つくしい|美い}~うつくしい/花が/さいた。','「楽しい」「新しい」と 同じ なかまだよ。','「うつくくしい」って 読まれて、花が くすくす わらってる！','「しい」で 終わる 言葉は、「し」から ひらがなで 書くんだよ'],
+  ['遠足の ことを 書いたよ。','今日は/とても/{楽い=楽しい|楽のしい|楽たのしい}~たのしい/遠足だった。','「楽しい・楽しく・楽しかった」。いつも「し」が あるね。','「らくい」？ 楽を したと 思われて、荷物を 持たされた！','「しい」で 終わる 言葉は、「し」から ひらがなで 書くんだよ'],
+  ['くつの ことを 書いたよ。','{新らしい=新しい|新い|新たらしい}~あたらしい/くつを/はいて、/出かけた。','「楽しい」「美しい」と 同じ なかまだよ。','「あたらららしい」って 読まれて、歌に なっちゃった！','「しい」で 終わる 言葉は、「し」から ひらがなで 書くんだよ'],
+  ['時計の ことを 書いたよ。','時計の/はりが/カチカチと/{動ごく=動く|動うごく|動}。~うごく','「動かない・動いた」と 言って みて。かわらないのは どこまで？','「うごごく」って 読まれて、時計が ガタガタ ふるえ出した！'],
+  ['家族の ことを 書いたよ。','みんなで/ごはんを/食べると、/{幸わせ=幸せ|幸あわせ|幸しあわせ}だ。~しあわせだ','送りがなは 1文字だけだよ。','「しあわわせ」って 読まれて、あわが ぶくぶく 出て きた！','「幸せ」は、送りがなが「せ」だけの 言葉なんだよ']],
+ onkun:[
+  ['町の かん板を 読むよ。「書店」は 何と 読む？','＞「書」は 音読みで「ショ」/「店」は {くん読みで「みせ」=音読みで「テン」|音読みで「ダイ」|くん読みで「やね」}/だから「{しょみせ=しょてん}」','「店長」「売店」の「店」は 何と 読む？','「しょみせは どこですか？」って 聞いても、だれも 知らない！'],
+  ['メニューを 読むよ。「朝食」は 何と 読む？','＞「朝」は {くん読みで「あさ」=音読みで「チョウ」|音読みで「シン」|くん読みで「ひる」}/「食」は 音読みで「ショク」/だから「{あさしょく=ちょうしょく}」','「朝礼」の「朝」は 何と 読む？','「あさしょく」が 通じなくて、おなかが ぐぅ〜！'],
+  ['本の だい名を 読むよ。「海岸」は 何と 読む？','＞「海」は {くん読みで「うみ」=音読みで「カイ」|音読みで「スイ」|くん読みで「いけ」}/「岸」は 音読みで「ガン」/だから「{うみがん=かいがん}」','「海外」の「海」は 何と 読む？','「うみがん」と いう 鳥を さがして、図かんを ぜんぶ めくった！'],
+  ['えきの はり紙を 読むよ。「電車」は 何と 読む？','＞「電」は 音読みで「デン」/「車」は {くん読みで「くるま」=音読みで「シャ」|音読みで「キ」|くん読みで「ふね」}/だから「{でんくるま=でんしゃ}」','「自転車」の「車」は 何と 読む？','「でんくるま」を 待って いたら、終電が 行っちゃった！'],
+  ['ポスターを 読むよ。「水泳」は 何と 読む？','＞「水」は {くん読みで「みず」=音読みで「スイ」|音読みで「ヒョウ」|くん読みで「かわ」}/「泳」は 音読みで「エイ」/だから「{みずえい=すいえい}」','「水曜日」の「水」は 何と 読む？','「みずえい」って、エイが 泳いで くるのかと 思った！'],
+  ['天気よほうを 読むよ。「強風」は 何と 読む？','＞「強」は 音読みで「キョウ」/「風」は {くん読みで「かぜ」=音読みで「フウ」|音読みで「ウン」|くん読みで「あめ」}/だから「{きょうかぜ=きょうふう}」','「台風」の「風」は 何と 読む？','「今日、かぜ？」って、みんなに しんぱいされた！'],
+  ['夜空の ポスターを 読むよ。「花火」は 何と 読む？','＞「花」は くん読みで「はな」/「火」は {音読みで「カ」=くん読みで「ひ」|音読みで「スイ」|くん読みで「き」}/だから「{はなか=はなび}」','「火の 用心」の「火」は 何と 読む？','「はなかさん」が 来ると 思って、ざぶとんを 出しちゃった！','くん読みどうしの 言葉も あるんだよ。言葉ごとに おぼえるんだよ'],
+  ['カレンダーを 読むよ。「休日」は 何と 読む？','＞「休」は 音読みで「キュウ」/「日」は {くん読みで「ひ」=音読みで「ジツ」|音読みで「ゲツ」|くん読みで「つき」}/だから「{きゅうひ=きゅうじつ}」','「平日」の「日」は 何と 読む？','「きゅうひ〜ん！」って、馬の 鳴き声かと 思われた！']],
+ hen:[
+  ['バスていで 書いた 日記だよ。','バスを/二十分も~にじゅっぷんも/{持った=待った|時った|詩った}。~まった/やっと/来た。','バスを 持ち上げた わけじゃ ないよ。','ポンが バスを 持ち上げようと して、こしを いためた！','「待つ」は、道に かんけいが ある「ぎょうにんべん」だよ'],
+  ['おつかいの 日記だよ。','重い/かばんを/{待って=持って|時って|詩って}、~もって/歩いた。','手で する ことだよ。左がわの 形は？','かばんが 歩いて 来るのを、ずっと 待ってる！','手で する ことだから、「てへん」だよ'],
+  ['さん歩の 日記だよ。','長い/{板=坂|返|飲}を~さかを/のぼると、/海が/見えた。','土の 道だよ。左がわの 形は？','木の 板に のぼったら、ツルッと すべって ころんだ！','地面の ことだから、「つちへん」だよ'],
+  ['手紙の 出し方を 書いたよ。','ふうとうに/{注所=住所|柱所|主所}を~じゅうしょを/書いて、/切手を/はる。','人が すむ 所だよ。左がわの 形は？','水びたしの 手紙が 海に とどいちゃった！','人が すむ ことだから、「にんべん」だよ'],
+  ['おでこの たんこぶの 話だよ。','太い/{注=柱|住|主}に~はしらに/おでこを/ぶつけた。','木で できて いる ものだよ。左がわの 形は？','おでこが 水びたし！ …って、ちがーう！','木で できて いたから、「きへん」だよ'],
+  ['プールの 日記だよ。','二十五メートルを/{氷いだ=泳いだ|水いだ|海いだ}。~およいだ/すごく/つかれた。','水の 中で する ことだよ。左がわの 形は？','プールが カチカチの 氷に なっちゃった！','水の 中の ことだから、「さんずい」だよ'],
+  ['おふろの 日記だよ。','{陽=湯|場|油}が~ゆが/あつくて、/すぐに/とび出した。','あつい 水の ことだよ。左がわの 形は？','おふろに 太陽が うかんでる！ あちちちち！','水の なかまだから、「さんずい」だよ'],
+  ['国語の 時間の 日記だよ。','春の/{時=詩|持|待}を~しを/作って、/みんなの/前で/読んだ。','言葉で 作る ものだよ。左がわの 形は？','「春の 時」を 作ったら、時計が チクタク 鳴り出した！','言葉の ことだから、「ごんべん」だよ'],
+  ['ボール遊びの 日記だよ。','ボールを/遠くへ/{役げた=投げた|打げた|持げた}。~なげた','手で する ことだよ。右がわは そのままで いいよ。','ボールが 役を もらって、げきに 出ちゃった！','手で する ことだから、「てへん」だよ'],
+  ['畑の 日記だよ。','畑に/小さな/木を/{直えた=植えた|相えた|柱えた}。~うえた','木を そだてる ことだよ。左がわの 形は？','たおれた 木を まっすぐに 直してる！ …それは 直した！','木の ことだから、「きへん」だよ']],
+ doon:[
+  ['お手つだいの 日記だよ。','{火事=家事|火字|家字}を~かじを/手つだって、/おさらを/ふいた。','家の しごとの ことだよ。','「火事だって！？」と、しょうぼう車が 来ちゃった！'],
+  ['秋の 日記だよ。','木の/{歯=葉|羽|場}が~はが/赤く/なって、/地面に/落ちた。','木に ついて いて、秋に 色が かわる ものだよ。','木が「歯が ぬけた〜！」って ないてる！'],
+  ['日曜日の 日記だよ。','えきで/友だちに/{合った=会った|明った|開った}。~あった','人と 顔を 見る ことだよ。「合」は ぴったり なる こと。','友だちと せの 高さが ぴったり 合った！ …その 話じゃ ない！'],
+  ['朝の 日記だよ。','いつもより/{速く=早く|草く|朝く}~はやく/起きて、/花に/水を/やった。','スピードの こと？ 時間が 前の こと？','すごい スピードで 起きて、天じょうに 頭を ぶつけた！','時間が 前の ことは「早い」、スピードは「速い」だよ'],
+  ['運動会の 日記だよ。','アヒルは/走るのが/とても/{早い=速い|追い|送い}。~はやい','時間が 前の こと？ スピードの こと？','アヒルが 朝 五時から 走り出した！ 早すぎる！','時間が 前の ことは「早い」、スピードは「速い」だよ'],
+  ['庭の 日記だよ。','{鼻=花|化|葉}の~はなの/たねを/まいたら、/めが/出た。','春に さく ものだよ。','鼻の たね！？ くしゃみが 止まらなく なった！'],
+  ['朝の 日記だよ。','まどを/{空けて=開けて|明けて|門けて}、~あけて/朝の/空気を/すった。','しまって いる ものを ひらく ことだよ。','まどに 大きな あなが 空いて、風が ビュービュー！'],
+  ['買い物の 日記だよ。','本屋は/デパートの/四{回=階|会|開}に~よんかいに/ある。','たて物の 高さを 数える 字だよ。','デパートを ぐるぐる 四回も 回っちゃった！'],
+  ['家族で 出かけた 日記だよ。','海の/前で/{者真=写真|車真|社真}を~しゃしんを/とった。','そのまま うつしとる ことだよ。','だれか 知らない 者が、まん中に 立ってる！']],
+ jisho:[
+  ['国語じてんで「走った」を しらべたいよ。','＞じてんには 言い切りの 形で のって いる/だから「{走った=走る|走り|走ろう}」で 引く/「は」の ところを 開く','「今から 〜」に つなげると？ 「今から はし…」','さいごの ページまで めくっても「走った」が ない！','じてんは「走る」のような 言い切りの 形で 引くんだよ'],
+  ['国語じてんで「読んで」を しらべたいよ。','＞じてんには 言い切りの 形で のって いる/だから「{読んで=読む|読み|読もう}」で 引く/「よ」の ところを 開く','「毎日 本を 〜」に つなげると？','「読んで」が 見つからなくて、アヒルに 読んで もらった！','じてんは「読む」のような 言い切りの 形で 引くんだよ'],
+  ['国語じてんで「美しかった」を しらべたいよ。','＞じてんには 言い切りの 形で のって いる/だから「{美しかった=美しい|美しく|美しさ}」で 引く/「う」の ところを 開く','「〜 花」に つなげると？','「美しかった」を さがして、目が しょぼしょぼ！','ようすを 表す 言葉は、「〜い」の 形で 引くんだよ'],
+  ['国語じてんで「書かない」を しらべたいよ。','＞じてんには 言い切りの 形で のって いる/だから「{書かない=書く|書き|書こう}」で 引く/「か」の ところを 開く','「毎日 日記を 〜」に つなげると？','「書かない」が のって いないから、しゅくだいを 書かない ことに した！','じてんは「書く」のような 言い切りの 形で 引くんだよ'],
+  ['「かさ・かい・かめ・かく」。国語じてんで いちばん 先に 出るのは？','＞1文字目は どれも「か」~はじめの 文字は どれも「か」/2文字目を 五十音じゅんで くらべる~つぎの 文字を 五十音じゅんで くらべる/いちばん 先は「{かさ=かい|かめ|かく}」','「あ・い・う・え・お」の 中の 字は あるかな？','先に「かさ」を さがして、「かい」を 通りすぎちゃった！'],
+  ['「さる・さけ・さら・さい」。国語じてんで いちばん 後に 出るのは？','＞1文字目は どれも「さ」~はじめの 文字は どれも「さ」/2文字目を 五十音じゅんで くらべる~つぎの 文字を 五十音じゅんで くらべる/いちばん 後は「{さけ=さる|さら|さい}」~いちばん あとは「{さけ=さる}」','「ら・り・る・れ・ろ」の 中で、後ろの ほうは どっち？','「さけ」で おしまいだと 思って、じてんを とじちゃった！'],
+  ['「バス・はと・パス・はす」。国語じてんで いちばん 先に 出るのは？','＞1文字目は どれも「は」の なかま~はじめの 文字は どれも「は」の なかま/2文字目は「す」が「と」より 先~つぎの 文字は「す」が「と」より 先/いちばん 先は「{バス=はす|パス|はと}」','てんてん「゛」も まる「゜」も ない 字が 先だよ。','先に「バス」を さがして、バスに 乗りおくれた！','「は・ば・ぱ」の じゅんで、何も つかない 字が 先なんだよ'],
+  ['「いぬ・いす・いえ・いと」。国語じてんで いちばん 先に 出るのは？','＞1文字目は どれも「い」~はじめの 文字は どれも「い」/2文字目を 五十音じゅんで くらべる~つぎの 文字を 五十音じゅんで くらべる/いちばん 先は「{いぬ=いえ|いす|いと}」','「あ・い・う・え・お」の 中の 字は あるかな？','「いぬ」に むちゅうで、「いえ」に 帰れなく なった！']],
+ shugo:[
+  ['「弟が 庭で 花を 植えた。」主語と じゅつ語は どれ？','＞じゅつ語（どうした）は「植えた」~じゅつ語は「植えた」/「だれが 植えたの？」と 考える/主語（だれが）は「{庭で=弟が|花を|植えた}」~主語は「{庭で=弟が}」','「植えた」のは だれ？','庭が かってに 花を 植えたことに なっちゃった！'],
+  ['「夜空に 大きな 月が 出た。」主語と じゅつ語は どれ？','＞じゅつ語（どうした）は「出た」~じゅつ語は「出た」/「何が 出たの？」と 考える/主語（何が）は「{夜空に=月が|大きな|出た}」~主語は「{夜空に=月が}」','「出た」のは 何？','夜空が ひょっこり 出て きた！ どこから！？'],
+  ['「母の ケーキは とても おいしい。」主語と じゅつ語は どれ？','＞じゅつ語（どんなだ）は「おいしい」~じゅつ語は「おいしい」/「何が おいしいの？」と 考える/主語（何は）は「{母の=ケーキは|とても|おいしい}」~主語は「{母の=ケーキは}」','「おいしい」のは 何？','お母さんを 食べようと してる！？ だめ〜！'],
+  ['「ぼくも 兄と えきまで 走った。」主語と じゅつ語は どれ？','＞じゅつ語（どうした）は「走った」~じゅつ語は「走った」/「だれが 走ったの？」と 考える/主語（だれが）は「{兄と=ぼくも|えきまで|走った}」~主語は「{兄と=ぼくも}」','この 文を 書いて いる 人だよ。「が」や「は」じゃ なくても いいよ。','ぼくが きえて、お兄さんだけ 走って いっちゃった！','「は」「が」だけじゃ なくて、「も」が つく 主語も あるんだよ'],
+  ['「白い 犬が 公園を 走る。」主語と じゅつ語は どれ？','＞主語（何が）は「犬が」~主語は「犬が」/「犬が どうする？」と 考える/じゅつ語（どうする）は「{公園を=走る|白い|犬が}」~じゅつ語は「{公園を=走る}」','犬は 何を して いるの？ 文の おわりを 見て。','「犬が 公園を」… えっ、公園を どう したの！？','「どうする」「どんなだ」に あたる 言葉が、じゅつ語なんだよ'],
+  ['「わたしの 妹は 来年 一年生だ。」主語と じゅつ語は どれ？','＞主語（だれは）は「妹は」~主語は「妹は」/「妹は 何だ？」と 考える/じゅつ語（何だ）は「{来年=一年生だ|わたしの|妹は}」~じゅつ語は「{来年=一年生だ}」','「妹は 〜」に つなげて、文が おわるのは？','「妹は 来年」！？ 妹が 来年に なっちゃった！','「どうする」「どんなだ」「何だ」に あたる 言葉が、じゅつ語なんだよ'],
+  ['「きのう 雨が はげしく ふった。」主語と じゅつ語は どれ？','＞じゅつ語（どうした）は「ふった」~じゅつ語は「ふった」/「何が ふったの？」と 考える/主語（何が）は「{きのう=雨が|はげしく|ふった}」~主語は「{きのう=雨が}」','空から おちて きたのは 何？','空から「きのう」が ふって きた！ かさを さして〜！']],
+ kakari:[
+  ['「小さな 鳥が 元気に 鳴く。」の「元気に」は、どの 言葉を くわしく して いる？','＞「元気に」は ようすを 表す 言葉/「元気に どうする？」と 考える/くわしく して いるのは「{小さな=鳴く|鳥が|元気に}」','「元気に 〜」と つなげて、意味が 通るのは？','「元気に 小さな」！？ ポンの 頭が こんがらがった！'],
+  ['「兄は 赤い ボールを 遠くへ 投げた。」の「赤い」は、どの 言葉を くわしく して いる？','＞「赤い」は 色を 表す 言葉/「赤い 何？」と 考える/くわしく して いるのは「{兄は=ボールを|遠くへ|投げた}」','「赤い 〜」と つなげて、意味が 通るのは？','お兄さんが まっ赤に ぬられちゃった！'],
+  ['「兄は 赤い ボールを 遠くへ 投げた。」の「遠くへ」は、どの 言葉を くわしく して いる？','＞「遠くへ」は 場所を 表す 言葉/「遠くへ どうした？」と 考える/くわしく して いるのは「{ボールを=投げた|赤い|兄は}」','「遠くへ 〜」と つなげて、意味が 通るのは？','「遠くへ ボールを」… で、どうしたの！？ 気に なって ねむれない！'],
+  ['「妹が ゆっくり 階だんを のぼる。」の「ゆっくり」は、どの 言葉を くわしく して いる？','＞「ゆっくり」は ようすを 表す 言葉/「ゆっくり どうする？」と 考える/くわしく して いるのは「{階だんを=のぼる|妹が|ゆっくり}」','ゆっくり して いるのは、どんな 動き？','階だんが ゆ〜っくり 動き出した！'],
+  ['「ポンの くつが 雨で ぬれた。」の「ポンの」は、どの 言葉を くわしく して いる？','＞「ポンの」は 持ち主を 表す 言葉/「ポンの 何？」と 考える/くわしく して いるのは「{雨で=くつが|ぬれた|ポンの}」','ポンの 持ち物は どれ？','「ポンの 雨」！？ ポンの 上にだけ 雨が ふって きた！'],
+  ['「広い 公園で 子どもが 遊ぶ。」の「広い」は、どの 言葉を くわしく して いる？','＞「広い」は ようすを 表す 言葉/「広い 何？」と 考える/くわしく して いるのは「{子どもが=公園で|遊ぶ|広い}」','広いのは 何？','子どもが よこに ひろ〜く のびちゃった！'],
+  ['「きのう 図書館で 本を かりた。」の「図書館で」は、どの 言葉を くわしく して いる？','＞「図書館で」は 場所を 表す 言葉/「図書館で どうした？」と 考える/くわしく して いるのは「{きのう=かりた|本を|図書館で}」','図書館で 何を したの？','「図書館で きのう」を さがしても、本しか ない！']],
+ kosoado:[
+  ['「つくえの 上に 赤い 箱が ある。それを 開けると、手紙が 出て きた。」の「それ」は？','＞「それ」の 前の 文を 見る/前の 文には「つくえ」と「赤い 箱」/「それ」は {つくえ=赤い 箱|手紙|ふた}','「〜を 開けると」に 入れて 読んで みて。','つくえを むりやり こじ開けようと してる！'],
+  ['「えきの 前に 古い 店が ある。そこで、パンを 買った。」の「そこ」は？','＞「そこ」の 前の 文を 見る/前の 文には「えき」と「古い 店」/「そこ」は {えきの ホーム=古い 店|公園|パン工場}','「〜で、パンを 買った」に 入れて 読んで みて。','えきの ホームで「パン くださーい！」って さけんでる！'],
+  ['「姉が 絵本を くれた。これは、わたしの たから物だ。」の「これ」は？','＞「これ」の 前の 文を 見る/前の 文には「姉」と「絵本」/「これ」は {姉=絵本|手紙|おかし}','「〜は、わたしの たから物だ」。もらった 物は 何？','お姉さんを たから箱に しまおうと してる！'],
+  ['「ポンが ケーキを 作った。それを アヒルが 食べた。」の「それ」は？','＞「それ」の 前の 文を 見る/前の 文には「ポン」と「ケーキ」/「それ」は {ポン=ケーキ|アヒル|おさら}','「〜を アヒルが 食べた」に 入れて 読んで みて。','アヒルが ポンを ガブリ！ いたーい！'],
+  ['ずっと 遠くに 見える 山を、ゆびさして 話すよ。','{この=あの|どの|これ}/高い/山に/のぼろう。','話す 人からも、聞く 人からも、遠い ものだよ。','足もとの すな山に のぼって、つぶしちゃった！','話す 人からも 聞く 人からも 遠い ものは、「あ」で 始まるんだよ'],
+  ['手に 持って いる 本を、見せながら 話すよ。','{あの=この|どの|それ}/本は/とても/おもしろいよ。','自分の 手の 中に ある ものだよ。','みんなが 遠くを 見て、「どこ？ どこ？」って さがしてる！','話す 人の 近くに ある ものは、「こ」で 始まるんだよ']],
+ tsunagi:[
+  ['かさを さした わけが、よく わかるように 書くよ。','雨が/ふって/きた。/{しかし=だから|でも|けれども}、/かさを/さした。','雨が ふったら、かさを さすのは 当たり前？ 反対？','「しかし」の せいで、読んだ 人が 雨の 中で 首を ひねってる！','前の ことが 理由に なる ときは、「だから」で つなぐんだよ'],
+  ['間に 合わなくて ざんねんだった ことが、わかるように 書くよ。','いそいで/走った。/{だから=でも|それで|または}、/バスは/行って/しまった。','いそいで 走ったら、間に 合いそう なのに…？','「走った せいで バスが 行ったの！？」って、おどろかれた！','思った ことと 反対に なる ときは、「でも」で つなぐんだよ'],
+  ['朝に した ことを、じゅん番に 書くよ。','顔を/あらった。/{でも=それから|しかし|なぜなら}、/朝ごはんを/食べた。','つづけて した ことだよ。','「顔を あらったのに 食べたの！？」って、ふしぎがられた！','つづけて する ことは、「それから」で つなぐんだよ'],
+  ['外に 出られない わけを、後から 書くよ。','今日は/遊べない。/{だから=なぜなら|でも|それから}、/ねつが/あるからだ。','文の おわりが「〜からだ」に なって いるね。','遊べないから ねつが 出た ことに なっちゃった！','後から 理由を 言う ときは、「なぜなら」で つなぐんだよ'],
+  ['レストランで、どちらか 1つを えらんで もらうよ。','肉に/しますか。/{だから=それとも|なぜなら|すると}、/魚に/しますか。','どちらか 1つを えらぶ ときの 言葉だよ。','お客さんが えらべなくて、りょうりが さめちゃった！','どちらかを えらぶ ときは、「それとも」で つなぐんだよ'],
+  ['ドアを 開けた 後に おきた ことを 書くよ。','ドアを/開けた。/{なぜなら=すると|それとも|または}、/ネコが/とび出して/きた。','「そう したら」と 同じ 意味の 言葉だよ。','「ネコが 出て きたから 開けたの？」って、話が あべこべ！','つづいて おきた ことは、「すると」で つなぐんだよ']],
+ romaji:[
+  ['カードに ローマ字で「さかな」と 書くよ。','＝sa~さ/{k=ka|ke|ki}~{ク=か}/na~な','「か」は、「k」の 後に どの 文字が いる？','「さくな」！？ お花見は きんしだと 思われた！','「あ行」のほかは、「k」と「a」のように 2つの 音を 組み合わせるんだよ'],
+  ['カードに ローマ字で「ねこ」と 書くよ。','＝{ni=ne|na|nu}~{に=ね}/ko~こ','「え・け・せ・て・ね」の 音は、「e」で 終わるよ。','「にこ」！？ ネコが ニコニコ わらい出した！','「え」の 音が ある 字は、「e」で 終わるんだよ'],
+  ['カードに ローマ字で「きって」と 書くよ。','＝ki~き/{te=tte|tute|t}~{て=って}','つまる 音「っ」は、次の 文字を 2つ 重ねるよ。','「きて」って 書いた から、みんなが 集まって きた！','つまる 音は、次の 文字を 2つ 重ねるんだよ'],
+  ['カードに ローマ字で「ねっこ」と 書くよ。','＝ne~ね/{ko=kko|tuko|kk}~{こ=っこ}','つまる 音「っ」は、次の 文字を 2つ 重ねるよ。','「ねこ」に なって、土から ネコが 生えて きた！','つまる 音は、次の 文字を 2つ 重ねるんだよ'],
+  ['カードに ローマ字で「はな」と 書くよ。','＝ha~は/{ma=na|ni|nu}~{ま=な}','「な行」は 「n」で 始まるよ。','「はま」！？ 花屋さんが 海べに なっちゃった！','「な行」は「n」、「ま行」は「m」で 始まるんだよ'],
+  ['カードに ローマ字で「いぬ」と 書くよ。','＝i~い/{mu=nu|ne|no}~{む=ぬ}','「な・に・ぬ・ね・の」の 3つ目だよ。','「いむ」！？ よんでも、犬が ふり向いて くれない！','「な行」は「n」、「ま行」は「m」で 始まるんだよ'],
+  ['カードに ローマ字で「らっぱ」と 書くよ。','＝ra~ら/{pa=ppa|tupa|pp}~{ぱ=っぱ}','つまる 音「っ」は、次の 文字を 2つ 重ねるよ。','「らぱ」！？ 気の ぬけた 音しか 出ない！ ぷすぅ〜','つまる 音は、次の 文字を 2つ 重ねるんだよ'],
+  ['カードに ローマ字で「やま」と 書くよ。','＝ya~や/{me=ma|mi|mo}~{め=ま}','「あ・か・さ・た・な」の 音は、「a」で 終わるよ。','「やめ」！？ 山のぼりが 中止に なっちゃった！','「あ」の 音が ある 字は、「a」で 終わるんだよ']],
+ kotowaza:[
+  ['「ねこの 手も かりたい」って、どんな とき？','＞ネコの 手は あまり 役に 立たない/それでも かりたいと 思って いる/つまり {ネコと 遊びたい=とても いそがしい|手が いたい|ひまで こまる}','だれでも いいから 手つだって ほしい ときだよ。','いそがしいのに、ネコと 遊び始めちゃった！'],
+  ['「さるも 木から 落ちる」って、どんな 意味？','＞さるは 木のぼりが とくい/その さるでも 落ちる ことが ある/つまり {さるは 木が きらい=名人でも しっぱいする|木は あぶない|さるは おもい}','とくいな 人でも、たまには…？','さるに「木、きらいなの？」って 聞いて、おこられた！'],
+  ['「石の 上にも 三年」って、どんな 意味？','＞石の 上は つめたい/三年も すわれば あたたまる/つまり {石で ねると 楽だ=がまんして つづければ うまく いく|石は 三年で こわれる|三年 休むと よい}','すぐに あきらめないで…？','ポンが 石の 上で ひるね！ れんしゅうは どう したの！？'],
+  ['「ちりも つもれば 山と なる」って、どんな 意味？','＞ちりは とても 小さい/でも たくさん つもれば 山に なる/つまり {そうじは いらない=小さな ことも つづければ 大きく なる|山は ごみで できて いる|ちりは おいしい}','毎日 1つずつ 漢字を おぼえたら、1年で…？','そうじを さぼったら、へやが ほこりの 山！ くしゅん！'],
+  ['「いそがば 回れ」って、どんな 意味？','＞いそいで 近道を すると しっぱいしやすい/遠回りでも たしかな 道が ある/つまり {ぐるぐる 回ると 速い=いそぐ ときほど たしかな やり方が よい|走れば 間に 合う|近道が いちばん よい}','あわてると、かえって おそく なる ことが あるよね。','その場で ぐるぐる 回って、目が 回った！'],
+  ['「かたを 落とす」って、どんな ようす？','＞うまく いかなくて 元気が ない/すると かたが 下がる/つまり {かたが 外れる=がっかりする|かたが こる|荷物を おろす}','ほんとうに かたが 落ちる わけじゃ ないよ。','「かたを さがさなきゃ！」って、ゆかを 見て 回ってる！'],
+  ['「首を 長く する」って、どんな ようす？','＞だれかが 来るのを 待って いる/遠くを 見ようと 首を のばす/つまり {首が いたい=楽しみに して 待つ|せが 高く なる|おこって いる}','遠足の 前の 日の、ポンの 気持ちだよ。','ポンの 首が キリンみたいに のびた！ きぐるみが やぶれる！'],
+  ['「花より だんご」って、どんな 意味？','＞花は 見て 楽しむ もの/だんごは 食べて おいしい もの/つまり {花が いちばん=見た目より 役に 立つ ほうが よい|だんごは 花で できて いる|花見は つまらない}','きれいな 花と おいしい だんご。「より」は、どちらを えらぶ 言い方？','だんごを がまんして 花を 見てたら、アヒルに ぜんぶ 食べられた！']],
+ kimochi:[
+  ['お話を 読んで、ポンの 気持ちを 考えてね。','＞何度も 台本を 読み返した/手が 少し ふるえて いる/だから ポンは {ねむい=きんちょうして いる|おこって いる|たいくつして いる}','手が ふるえて、小さな 声で「だいじょうぶ」。どんな とき？','ぶたいの まん中で、おふとんを しかれちゃった！',,'発表会の 朝、ポンは 何度も 台本を 読み返した。手が 少し ふるえて いる。「だいじょうぶ。」小さな 声で 言って、ぶたいに 上がった。'],
+  ['お話を 読んで、アヒルの 気持ちの かわり方を 考えてね。','＞はじめは ずっと 下を 向いて いた/ポンの 言葉を 聞いて 顔を 上げた/アヒルの 気持ちは {もっと かなしく=明るく|つまらなく|ねむく} なった','顔を 上げた ときの、目の ようすを 読んで みて。','元気に なった アヒルに、ハンカチを 十まいも わたしちゃった！','はじめと 後の ようすを くらべると、気持ちの かわり方が わかるんだよ','アヒルは、かりた 本を なくして しまった。ずっと 下を 向いて いた。「いっしょに さがそう。」ポンが 言うと、アヒルは 顔を 上げた。目が かがやいて いた。'],
+  ['お話を 読んで、ポンの 気持ちを 考えてね。','＞まけた 帰り道に 石を けった/だれとも 話さなかった/すぐに ボールを 持ったのは {やめたい=もっと うまく なりたい|石が ほしい|早く ねたい} から','家に 着いて、すぐに 何を した？','「やめるの？」って ボールを かたづけられちゃった！',,'しあいに まけた 帰り道、ポンは 石を けった。だれとも 話さなかった。家に 着くと、すぐに ボールを 持って、庭で れんしゅうを 始めた。'],
+  ['お話を 読んで、ポンの せいかくを 考えてね。','＞おばあさんの 荷物を 持って あげた/電車では せきを ゆずる/ポンの せいかくは {なまけもの=やさしい|いじわる|わすれっぽい}','いろいろな 場面で、だれの ために 動いて いる？','なまけものだと 思われて、木に ぶら下げられた！','いくつかの 場面の 行動を つなげると、せいかくが わかるんだよ','重い 荷物を 持った おばあさんを 見ると、ポンは すぐに かけよった。「持ちます。」電車でも、お年よりが 乗って くると、さっと 立って せきを ゆずる。'],
+  ['お話を 読んで、ポンの 気持ちを 考えてね。','＞なかの よい 友だちが 引っこした/空は はい色の 雲で くらい/ポンは {わくわくして いる=さびしいと 思って いる|はらを 立てて いる|ほっとして いる}','空の ようすにも、気持ちが 表れて いるよ。','ひとりぼっちの ポンの 前で、パーティーが 始まっちゃった！','けしきの ようすにも、気持ちが 表れて いるんだよ','いちばん なかの よい 友だちが 引っこした。ポンは、だれも いない せきを 見つめた。まどの 外の 空は、はい色の 雲に おおわれて いた。'],
+  ['お話を 読んで、妹の 気持ちを 考えてね。','＞箱を 開けて とび上がった/「ずっと ほしかったの！」と 言った/妹の 気持ちは {こわい=うれしい|つまらない|はずかしい}','「ずっと ほしかった」ものを もらったら？','こわがって いると 思って、プレゼントを かくしちゃった！',,'箱を 開けた とたん、妹は とび上がった。「これ、ずっと ほしかったの！」妹は 箱を だきしめたまま、ねる 時間に なっても はなさなかった。']],
+ dan:[
+  ['せつ明文を 読んで、問いと 答えを 見つけてね。','＞問いは「なぜ まるく なるのか」/答えは「{ころがって 遊ぶ=体を 守る|ねむる|えさを 食べる} ため」/まるく なると おなかを かくせる','「なぜだろうか」の すぐ 後の 文を 読んで みて。','ダンゴムシで ボール遊びを しようと して、おこられた！','「なぜだろうか」が 問い。その 後の「〜ためだ」が 答えだよ','ダンゴムシは、つつくと まるく なる。なぜだろうか。それは、てきから 体を 守る ためだ。かたい せなかを 外に 向けると、やわらかい おなかを かくせるのだ。'],
+  ['せつ明文を 読んで、いちばん 言いたい ことを 見つけてね。','＞一つ目は ただで 本を かりられる こと/二つ目は しずかに 本を 読める こと/言いたいのは「{本は 重い=図書館が すきだ|町は 広い|本を 買いたい}」','「だから」の 後の 文を 読んで みて。','図書館の よさを 聞いた はずなのに、本の 重さを はかってる！','「だから」の 後に、いちばん 言いたい ことが あるんだよ','町の 図書館には、よい ところが 二つ ある。一つは、ただで 本を かりられる ことだ。もう 一つは、しずかに 本を 読める ことだ。だから、わたしは 図書館が すきだ。'],
+  ['せつ明文を 読んで、れいを 見つけてね。','＞言いたいのは「米は いろいろな 食べ物に なる」/れいは {いちごと りんご=もちと せんべい|肉と 魚|牛にゅうと たまご}/米は すがたを かえて 食べられて いる','「たとえば」の 後を 読んで みて。','米から いちごが できると 思って、田んぼで 待ってる！','「たとえば」の 後には、れいが 書いて あるんだよ','米は、ごはんの ほかにも いろいろな 食べ物に なる。たとえば、もちや せんべいだ。どちらも、米を むしたり、つぶしたり、やいたり して 作られて いる。'],
+  ['せつ明文を 読んで、きせつの じゅんに まとめてね。','＞春に 日本へ 来る/日本で 子どもを 育てる/秋に {北の つめたい 海=南の あたたかい 国|山の てっぺん|となりの 家}へ 行く','「秋に なると」の 後を 読んで みて。','つばめに マフラーを まいて あげちゃった！ それ、いらない！','「春に」「秋に なると」を 見つけると、じゅん番が わかるんだよ','つばめは、春に 日本へ やって 来る。家の のきの 下に すを 作り、子どもを 育てる。秋に なると、南の あたたかい 国へ とんで いく。'],
+  ['せつ明文を 読んで、ほんとうの ことを 見つけてね。','＞水が 入って いると 思う 人が 多い/ほんとうに 入って いるのは {水=しぼう|すな|空気}/食べ物が ない ときに 使う','「しかし」の 後を 読んで みて。','ラクダの こぶに ストローを さそうと して、にらまれた！','「しかし」の 後には、前と 反対の ことが 書いて あるんだよ','ラクダの こぶには、水が 入って いると 思って いる 人が 多い。しかし、ほんとうは しぼうが 入って いる。食べ物が ない とき、それを 使って 生きるのだ。']],
+ ten:[
+  ['げんかんに はる 紙だよ。くつを ぬいで ほしいよ。','{ここでは、きものを=ここで、はきものを|ここではき、ものを|ここではきもの、を}/ぬいで/ください。','ぬいで ほしいのは「はきもの」だよ。どこで 切る？','お客さんが、げんかんで 着物を ぬぎ始めた！'],
+  ['朝ごはんを 作った 日記だよ。','ポンは/{パンツ、くった=パン、つくった|パンツく、った|パ、ンツくった}。','作った ものは 何？ その 後で 切って みて。','ポンが パンツを 食べたと 思われた！ 食べて ないよ！'],
+  ['お姉さんと いっしょに 入った 日記だよ。','{ねえ、ちゃんと=ねえちゃんと、|ねえちゃ、んと|ね、えちゃんと}/おふろに/入った。','だれと 入ったの？ 名前を 切らないでね。','いつもは ちゃんと 入って いない みたいに なっちゃった！'],
+  ['ぼうけんの 本の だい名だよ。ポンは この 先も 生きて いくよ。','{この先生、きのこる=この先、生きのこる|この先生き、のこる|この、先生きのこる}/ぼうけん','「この先」と「生きのこる」の 2つに 分けて みて。','先生の 頭から きのこが 生えて きた！'],
+  ['にげた ネコの 話だよ。あわてて いたのは ポンだよ。','{ポンは、あわてて=ポンは あわてて、|ポンは あわ、てて|ポ、ンは あわてて}/にげた/ネコを/おいかけた。','「ポンは あわてて」を ひとまとまりに すると、どこで 切る？','ポンは おちついてて、ネコだけ あわてて いる 話に なった！'],
+  ['歯が いたい 日の 日記だよ。行くのは「はいしゃ」だよ。','{きょうは、いしゃに=きょう、はいしゃに|きょうはい、しゃに|きょ、うはいしゃに}/行く。~いく','歯を みて もらう ところは「はいしゃ」だよ。','おなかを ポンポンされて、歯を みて もらえなかった！']],
+ teinei:[
+  ['お話を しに 来て くれた 人に、おれいの 手紙を 書いたよ。','お話を/ありがとう/ございました。/{楽しかった=楽しかったです|楽しかっただ|楽しいだ}。/また/来て/ください。','ほかの 文の おわりは どう なって いる？','もらった 人が「きゅうに 友だち？」って、目を まるく した！'],
+  ['町の 人に くばる しょうたいじょうだよ。','来週、/発表会が/あります。/ぜひ/{来い=来て ください|来るんだ|来いよ}。~{こい=きて ください}/お待ちして/います。','はじめて 会う 人にも、うれしい 言い方は？','町の 人が「めいれい された！」って、にげちゃった！'],
+  ['新しい 先生に、自こしょうかいを 書いたよ。','わたしは/ポンです。/すきな/食べ物は/{ドーナツだぜ=ドーナツです|ドーナツだ|ドーナツなの}。/よろしく/おねがいします。','ほかの 文の おわりは どう なって いる？','先生が「きゅうに えらそう！」って、ずっこけた！'],
+  ['パン工場の 人に、おれいの 手紙を 書いたよ。','パンは/毎朝/四時から/{作るんだって=作るのですね|作るんだな|作るのか}。/とても/おどろきました。','工場の 人に、ていねいに 書く 言い方は？','工場の 人が「だれに 言ってるの？」って、後ろを 見た！'],
+  ['学級新聞だよ。「だ・た」の 言い方で そろえて 書くよ。','ポンの/チームが/かった。/さいごの/ゴールは/{みごとでした=みごとだった|みごとですね|みごとでしょう}。','「かった」に そろえると、どう なる？','とちゅうから べつの 人が 書いた 新聞みたいに なった！'],
+  ['先生に しつもんする 手紙だよ。','しつもんが/あります。/遠足の/おやつは/{いくらまで=いくらまでですか|いくらまでだ|いくらまでなの}。/教えて/ください。','ほかの 文の おわりは どう なって いる？','先生が「おやつの 話だけ なれなれしい！」って わらってる！']]};
+const cell=(c,g)=>{const [d,s]=c.replace(/\{([^=}]*)=([^|}]*)[^}]*\}/g,g?'$2':'$1').split('~');return{d,s:s||d}};
+function koku([story,text,hint,oops,ok,para],kind){const lay={'＞':'rows','＝':'yoko'}[text[0]]||'bun',cs=text.replace(/^[＞＝]/,'').split('/'),bad=cs.findIndex(c=>/\{[^}]*\|/.test(c)),b=cs[bad].split('~')[0];
+ return{kind,step:true,lay,bad,story,hint,oops,ok,fig:para&&['text',para],good:cs.map(c=>cell(c,1)),pon:cs.map(c=>cell(c)),opts:b.match(/\{([^}]*)\}/)[1].split(/[=|]/).map(x=>b.replace(/\{[^}]*\}/,x))}}
+// ---- 英語（3年生の外国語活動）。流れる英語はいつも正しく、まちがうのはポンのメモだけ。‹ › の中だけを英語の声で読む。| は声の切れ目
+const one=a=>a[R(0,a.length-1)], some=(a,n)=>{const b=[...a],o=[];while(o.length<n)o.push(b.splice(R(0,b.length-1),1)[0]);return o}, nu=t=>t.replace(/[‹›]/g,'').replace(/\|/g,' '), eng=t=>t.split('|').map(x=>`‹${x}›`).join(' ');
+const NUM=',one,two,three,four,five,six,seven,eight,nine,ten,eleven,twelve,thirteen,fourteen,fifteen,sixteen,seventeen,eighteen,nineteen,twenty'.split(',');
+// 言葉: 英語, 日本語, 絵, 音がにている言葉（ポンは先にこれと聞きまちがえる）
+const W=t=>t.trim().split('\n').map(l=>{const [en,ja,e,near='']=l.trim().split(/ *, */);return{en,s:ja,d:(e?`<i class="e">${e}</i>`:'')+ja,near:near.split(' ')}});
+const FOOD=W(`apples,りんご,🍎,oranges
+ strawberries,いちご,🍓
+ tomatoes,トマト,🍅,potatoes
+ potatoes,じゃがいも,🥔,tomatoes
+ bananas,バナナ,🍌
+ lemons,レモン,🍋,melons
+ melons,メロン,🍈,lemons
+ peaches,もも,🍑
+ oranges,オレンジ,🍊,onions
+ onions,たまねぎ,🧅,oranges
+ carrots,にんじん,🥕`);
+const COLOR=Object.entries({red:['赤','#e5484d','green'],blue:['青','#3b82f6','black brown'],green:['みどり','#36b35f','red'],yellow:['黄色','#ffd84d','white'],pink:['ピンク','#ff9cc7','purple'],black:['黒','#1f2328','blue brown'],white:['白','#fff','yellow'],orange:['オレンジ色','#ff9a3c','red'],purple:['むらさき','#9b6bdf','pink'],brown:['茶色','#8a5a33','black blue']}).map(([en,[s,c,near]])=>({en,s,c,d:`<i class="iro" style="background:${c}"></i>${s}`,near:near.split(' ')}));
+const SPORT=W(`soccer,サッカー,⚽
+ baseball,野球,⚾,basketball
+ basketball,バスケットボール,🏀,baseball volleyball
+ volleyball,バレーボール,🏐,basketball
+ tennis,テニス,🎾
+ swimming,水泳,🏊`);
+const NAME=W(`Emma,エマさん,,Anna
+ Anna,アンナさん,,Emma
+ Ben,ベンさん,,Jen
+ Jen,ジェンさん,,Ben
+ Lucy,ルーシーさん,,Lily
+ Lily,リリーさん,,Lucy`);
+const MOOD=W(`happy,うれしい,😊,hungry
+ hungry,おなかが すいた,🤤,happy
+ sleepy,ねむい,😴,sad
+ sad,かなしい,😢,sleepy
+ tired,つかれた,😩`);
+const BODY=W(`head,頭
+ eyes,目,,ears
+ ears,耳,,eyes
+ nose,鼻,,toes
+ mouth,口
+ shoulders,かた
+ knees,ひざ,,nose
+ toes,つま先,,nose knees`);
+const SH=(p,t='path')=>`<svg class="kt" viewBox="0 0 40 40" fill="#8bd6ff" stroke="#1f2328" stroke-width="2.500" stroke-linejoin="round"><path d="${p}"/></svg>`;
+const SHAPE=[['stars','星','M20 3l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z','squares'],['squares','正方形','M7 7h26v26H7z','stars circles'],['circles','丸','M20 5a15 15 0 1 1-.1 0z','squares'],['triangles','三角','M20 5l16 29H4z','rectangles'],['rectangles','長方形','M3 11h34v18H3z','triangles'],['hearts','ハート','M20 35C4 23 2 16 5 10s12-5 15 2c3-7 12-8 15-2s1 13-15 25z','stars']].map(([en,s,p,near])=>({en,s,d:SH(p)+s,near:near.split(' ')}));
+// アルファベット: 名前の音がにている組。A は「ア」と読む声があるので使わない
+const ABC=['BDPVTGECZ','MN','FSX','JKH','IY','QU','LORW'].flatMap(g=>[...g].map(c=>({en:c,s:`‹${c}›`,d:`<b class="abc">${c}</b>`,near:[...g].filter(x=>x!==c)})));
+const kazuE=n=>({en:NUM[n],s:n+'こ',d:n+'こ',near:(({2:[3,10],3:[13,2],4:[14,5],5:[9,15],6:[16,7],7:[11,6],8:[18,3],9:[5,19],10:[2,12],11:[7,12],12:[20,11],13:[3,14],14:[4,13],15:[5,16],16:[6,15],17:[7,18],18:[8,17],19:[9,18],20:[12,2]})[n]).map(x=>NUM[x])}), KAZU=[...Array(19)].map((_,i)=>kazuE(i+2)), FEW=KAZU.filter((_,i)=>i<9);
+// 手をたたく数: 英語の音のまとまりと、日本語（カタカナ）の拍
+const BEAT=`milk,ミルク,🥛,1,3
+ cake,ケーキ,🍰,1,3
+ ball,ボール,⚽,1,3
+ dog,ドッグ,🐶,1,3
+ lemon,レモン,🍋,2,3
+ melon,メロン,🍈,2,3
+ salad,サラダ,🥗,2,3
+ panda,パンダ,🐼,2,3
+ apple,アップル,🍎,2,4
+ soccer,サッカー,⚽,2,4
+ hamburger,ハンバーガー,🍔,3,6
+ strawberry,ストロベリー,🍓,3,6
+ banana,バナナ,🍌,3,3
+ tomato,トマト,🍅,3,3`.split('\n').map(l=>{const [en,s,e,n,m]=l.trim().split(',');return{en,s,e,n:+n,m:+m}});
+// なぞなぞ: ヒント（英語・ラベル・正しい・ポン・ほか2つ）のうち1つを聞きまちがえると、答えも変わる
+const NAZO=[
+ [[['It\'s a fruit.','なかま','くだもの'],['It\'s small.','大きさ','小さい'],['It\'s red.','色','赤','purple|むらさき','black|黒','white|白','red']],'🍓 いちご','🍇 ぶどう'],
+ [[['It\'s a fruit.','なかま','くだもの'],['It\'s yellow.','色','黄色'],['It\'s long.','形','長い','small|小さい','big|大きい','square|四角い','long']],'🍌 バナナ','🍋 レモン'],
+ [[['It\'s an animal.','なかま','動物'],['It has a long nose.','長い ところ','鼻','ears|耳','legs|足','tail|しっぽ','nose']],'🐘 ゾウ','🐰 ウサギ'],
+ [[['It\'s an animal.','なかま','動物'],['It\'s big.','大きさ','大きい'],['It\'s black and white.','色','黒と 白','black and orange|黒と オレンジ色','black and pink|黒と ピンク','blue and white|青と 白','black and white']],'🐼 パンダ','🐯 トラ'],
+ [[['It\'s an animal.','なかま','動物'],['It has long ears.','長い ところ','耳','legs|足','eyes|目','arms|手','ears']],'🐰 ウサギ','🦩 フラミンゴ'],
+ [[['It\'s a vegetable.','なかま','野さい'],['It\'s orange.','色','オレンジ色','green|みどり','white|白','blue|青','orange'],['It\'s long.','形','長い']],'🥕 にんじん','🥒 きゅうり'],
+ [[['It\'s a vegetable.','なかま','野さい'],['It\'s round.','形','丸い'],['It\'s brown.','色','茶色','green|みどり','black|黒','blue|青','brown']],'🧅 たまねぎ','🥬 キャベツ'],
+ [[['It\'s red.','色','赤'],['It\'s a fruit.','なかま','くだもの','flower|花','fish|魚','bird|鳥','fruit']],'🍎 りんご','🌹 バラ']];
+// slots: [ラベル, 正しい言葉, 言葉の集まり, その部分だけの英語]。まちがう行は毎回変える
+function kiki({en,slots,story,oops,ok}){const bad=R(0,slots.length-1),[,g,set,mane]=slots[bad],rest=set.filter(x=>x.en!==g.en&&!slots.some(s=>s[2]===set&&s[1].en===x.en)),near=rest.filter(x=>g.near?.includes(x.en)),p=near.length?one(near):one(rest),row=([k],v)=>({d:`<small>${k}</small>${v.d}`,s:v.s});
+ return{en,bad,story,mane:mane||en,w:g.en,oops:oops(p,bad),ok:ok?ok(g,p):`‹${g.en}› は ${g.s}、‹${p.en}› は ${p.s} だよ`,good:slots.map(s=>row(s,s[1])),pon:slots.map((s,i)=>row(s,i===bad?p:s[1])),wrong:some(rest.filter(x=>x!==p),2).map(v=>row(slots[bad],v).d)}}
+const EN={
+ enKazu(){const n=one(KAZU),f=one(FOOD),en=`${n.en} ${f.en}, please.`;return kiki({en:en[0].toUpperCase()+en.slice(1),slots:[['いくつ',n,KAZU],['何を',f,FOOD]],story:'外国から 来た お客さんの 注文だよ。何を いくつ ほしいのかな？',oops:(p,b)=>`${b?p.s+'を':`${f.s}を ${p.s}`} 出したら、お客さんが 首を ふってる！`})},
+ enSuki(){const c=one(COLOR),s=one(SPORT),a=`I like ${c.en}.`,b=`I like ${s.en}.`;return kiki({en:a+'|'+b,slots:[['すきな 色',c,COLOR,a],['すきな スポーツ',s,SPORT,b]],story:'新しい 友だちの じこしょうかいだよ。すきな ものは 何かな？',oops:p=>`プレゼントを ${p.s}に したら、友だちが きょとんと してる！`})},
+ enKirai(){const [x,y,z]=some(FOOD,3),M=(f,o)=>({d:`<small>${o?'すき':'すきじゃ ない'}</small>${o?'⭕':'❌'} ${f.d}`,s:`${f.s}は ${o?'すき':'すきじゃ ない'}`}),L=[[x,1],[y,0]];if(R(0,1))L.reverse();const bad=R(0,1),[f,o]=L[bad],sen=([f,o])=>`I ${o?'like':"don't like"} ${f.en}.`;
+  return{en:L.map(sen).join('|'),bad,mane:sen(L[bad]),w:sen(L[bad]),story:'お友だちが おひるごはんに 来るよ。すきな ものと、すきじゃ ない ものを 聞いたよ。',oops:o?`${f.s}を かくしたら、友だちが がっかりしてる！`:`${f.s}を 山もりに したら、友だちが なきそう！`,ok:"‹like› は すき、‹don't like› は すきじゃ ないよ",
+   good:L.map(a=>M(...a)),pon:L.map(([f,o],i)=>M(f,i===bad?!o:o)),wrong:[M(z,o).d,M(z,!o).d]}},
+ enKibun(){const n=one(NAME),m=one(MOOD),a=`I'm ${n.en}.`,b=`I'm ${m.en}.`;return kiki({en:`Hello!|${a}|${b}`,slots:[['名前',n,NAME,a],['ようす',m,MOOD,b]],story:'はじめて 会った 子が、あいさつを してくれたよ。',oops:(p,x)=>x?`「${p.s}んだね！」って 言ったら、ふしぎそうな 顔を された！`:`「${p.s}！」って よんだら、ちがう 子が ふりむいた！`})},
+ enAbc(){const L=some(ABC,3);return kiki({en:L.map(x=>x.en).join('|')+'|Please.',slots:L.map((x,i)=>[`${i+1}まい目`,x,ABC,x.en]),story:'アルファベットの カードを じゅん番に わたす お店だよ。',oops:p=>`‹${p.en}› の カードを わたしたら、「それじゃ ない」って！`,ok:(g,p)=>`‹${g.en}› と ‹${p.en}› は、名前の 音が ちがう 字だよ`})},
+ enKatachi(){const n=one(FEW),c=one(COLOR),s=one(SHAPE),en=`${n.en} ${c.en} ${s.en}, please.`;return kiki({en:en[0].toUpperCase()+en.slice(1),slots:[['いくつ',n,FEW],['色',c,COLOR],['形',s,SHAPE]],story:'カードに はる シールの 注文だよ。どんな シールかな？',oops:(p,b)=>`${b?p.s+'の シールを':'シールを '+p.s} はったら、「ちがうよ」って 言われた！`})},
+ enNazo(){const [L,g,p]=one(NAZO),bad=L.findIndex(h=>h[3]),b=L[bad],[pe,ps]=b[3].split('|'),e=t=>t.replace(/^\S+/,'<i class="e">$&</i>').replace('</i> ','</i>'),row=(k,t)=>({d:`<small>${k}</small>${t}`,s:t}),A=t=>({d:`<small>答え</small>${e(t)}`,s:`答えは ${t.split(' ')[1]}`}),R1=x=>row(b[1],x);
+  return{en:L.map(h=>h[0]).join('|')+"|What's this?",bad,mane:b[0],w:b[6],story:'えいごの なぞなぞだよ。ヒントを よく 聞いてね。',oops:`「${p.split(' ')[1]}！」って 答えたら、ブブーって 言われた！`,ok:`‹${b[6]}› は ${b[2]}、‹${pe}› は ${ps} だよ`,good:[...L.map(h=>row(h[1],h[2])),A(g)],pon:[...L.map((h,i)=>row(h[1],i===bad?ps:h[2])),A(p)],wrong:[b[4],b[5]].map(x=>R1(x.split('|')[1]).d)}},
+ enKarada(){const [x,y]=some(BODY,2),t=v=>`Touch your ${v.en}.`;return kiki({en:t(x)+'|'+t(y),slots:[['1番目',x,BODY,t(x)],['2番目',y,BODY,t(y)]],story:'先生が えいごで 言った ところを、じゅん番に さわる ゲームだよ。',oops:p=>`ポンだけ ${p.s}を さわってる！ みんなが わらってる！`})},
+ enHaku(){const x=one(BEAT.filter(b=>b.n!==b.m)),L=[x,...some(BEAT.filter(b=>b!==x),2)],bad=R(0,2);[L[0],L[bad]]=[L[bad],L[0]];const r=(b,n)=>({d:`<small>${b.s}</small><i class="e">${b.e}</i>👏 ${n}回`,s:`${b.s}は ${n}回`});
+  return{en:L.map(b=>b.en).join('|'),bad,mane:x.en,w:x.en,story:'えいごを 聞いて、音の まとまりの 数だけ 手を たたくよ。',oops:`${x.s}で ${x.m}回 たたいたら、ポンだけ あまっちゃった！`,ok:`日本語の「${x.s}」は ${x.m}回、えいごの ‹${x.en}› は ${x.n}回だよ`,good:L.map(b=>r(b,b.n)),pon:L.map((b,i)=>r(b,i===bad?b.m:b.n)),wrong:[1,2,3,4,5].filter(n=>n!==x.n&&n!==x.m).slice(0,2).map(n=>r(x,n).d)}}};
+// 始まりの場面で言うこと。何を聞きまちがえたかまで言うと、英語を聞かなくても当たるので、ぼかす
+const MAE={enKazu:'お客さんが、とどいた ものを 見て 首を ふってる！',enSuki:'プレゼントを わたしたら、友だちが きょとんと してる！',enKirai:'おひるごはんを 見て、友だちが こまってる！',enKibun:'へんじを したら、ふしぎそうな 顔を された！',enAbc:'カードを わたしたら、「それじゃ ない」って！',enKatachi:'シールを はったら、「ちがうよ」って 言われた！',enNazo:'答えを 言ったら、ブブーって 言われた！',enKarada:'ポンだけ ちがう ところを さわってる！',enHaku:'手を たたく 数が、ポンだけ みんなと ちがう！'};
+function eigo(kind){const q=EN[kind]();q.mae=MAE[kind];q.opts=[...new Set([q.good[q.bad].d,q.pon[q.bad].d,...q.wrong])];q.hint=`もう いちど 聞いて。${eng(q.mane)}`;q.fig=['kiku'];return Object.assign(q,{kind,step:true})}
+/*END*/
+const $=i=>document.getElementById(i), wait=ms=>new Promise(r=>setTimeout(r,ms)), pick=a=>a[R(0,a.length-1)], mix=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]), calm=matchMedia('(prefers-reduced-motion:reduce)');
+// 同じセリフが続かないように、全部出しきるまで同じものを引かない
+const bags=new Map(), deal=a=>{let b=bags.get(a);if(!b?.length){const last=b?.last;b=mix(a);if(b.length>1&&b[0]===last)b.push(b.shift());bags.set(a,b)}const x=b.shift();b.last=x;return x};
+const TEACH={
+ carry:{op:'＋',ok:'10 あつまったら、つぎの くらいに 1 くりあげて たすんだよ',ng:[['いちばん 左から たすんだよ','左から…？ よけい わからなく なったぞ'],['おなかが すいてた からだよ','それだ！！ …って、ちがーう！']],got:'くりあがり'},
+ flip:{op:'－',ok:'ひけない ときは、左の くらいから 1 くりさげて ひくんだよ',ng:[['大きいほうから 小さいほうを ひけば いいよ','ポンも そうしたんだけど…あれ？'],['さかだちして 計算してごらん','よいしょ…きぐるみ、おもい！']],got:'くりさがり'},
+ borrow:{op:'－',ok:'1 くりさげたら、その くらいは 1 へるんだよ',ng:[['くりさげたら 1 ふえるんだよ','あげたのに ふえるの？ ぎんこう みたい'],['へった ぶんは ないしょに しよう','しーっ… って、おきゃくさんに ばれた！']],got:'くりさげた あとの 1へらし'},
+ mul:{op:'×',ok:'くりあげた数を、つぎの かけ算の こたえに たすんだよ',ng:[['くりあげた数は すてて いいよ','ポイッ！ …あ、ひろって くる'],['九九を うたいながら やるんだよ','ろくしち しじゅうに〜♪ …なおらない！']],got:'かけ算の くりあがり'},
+ clock:{ok:'長い はりが ひとまわりして 12を とおったら、「時」が 1 ふえるんだよ',ng:[['75分まで ある とけいを かえば いいよ','どこに うってるの！？'],['100分で 1時間だよ','えっ、おやつまで とおく なる！ …へんだぞ']],got:'時こくの 計算'},
+ graph:{ok:'1めもりが いくつか、さきに たしかめるんだよ',ng:[['ぼうが 長ければ なんでも いいよ','ながーい！ …で、なんこ？'],['めもりは ただの かざりだよ','おしゃれ〜！ …ほんとに？']],got:'ぼうグラフ'},
+ boxes:{ok:'あまった ぶんを いれる はこが、もう 1つ いるんだよ',ng:[['あまりは ポンが たべて いいよ','やったー！ …って、おきゃくさんが ないてる！'],['ぎゅうぎゅうに おせば はいるよ','ぎゅう… あっ、つぶれた！']],got:'あまりの はこ'},
+ rest:{ok:'あまりは、わる数より 小さく なるまで わけるんだよ',ng:[['あまりは 多いほど おとくだよ','わーい、おとく！ …なのかな？'],['わりきれるまで いのるんだよ','むにゃむにゃ… だめだ、あまった！']],got:'あまりの ある わり算'},
+ length:{ok:'mに なおしたら、おなじ くらい どうしを たすんだよ',ng:[['数字を そのまま くっつければ いいよ','ポンも そうしたんだけど… あれ？'],['はしれば みじかく なるよ','はしったけど おなじ だった！']],got:'kmと m'},
+ weight:{ok:'1kgは 1000gだよ',ng:[['1kgは 100gだよ','ポンも そう おもってた… あれ？'],['おもさは きもちで きまるよ','きもちは おもい… はこは もっと おもい！']],got:'kgと g'},
+ fraction:{ok:'1つ分の 大きさは かわらないから、下の 数は そのまま だよ',ng:[['下の 数も たして いいよ','たしたら カステラが ちいさく なった！'],['上と 下を ひっくりかえすんだよ','ポンも ひっくりかえった！']],got:'分数の たし算'},
+ circle:{ok:'半径は まんなかまで。はしから はしまでは、その 2ばいだよ',ng:[['まるい ものは はかれないよ','ころころ… にげちゃった！'],['半径も 直径も おなじ いみだよ','名前が ちがうのに？ …あやしい！']],got:'半径と 直径'},
+ big:{ok:'1000が 10こで 10000。0の 数に 気をつけるんだよ',ng:[['0は なんこ つけても おなじだよ','じゃあ おこづかいに 0を つけてくる！'],['大きい 数は 見なかった ことに しよう','見てない… 見てない… 見えてる！']],got:'一万より 大きい 数'},
+ bai:{ok:'なんばいかは「いくつ分か」だから、わり算だよ',ng:[['大きく 見えれば 2ばいだよ','めがねを かけたら 3ばい！'],['ひいた のこりが なんばいかだよ','ポンも ひいたんだけど… あれ？']],got:'なんばいかの 計算'},
+ sankaku:{late:1,ok:'二等辺三角形は、2つの へんの 長さが おなじだよ',ng:[['三角形は おにぎりだよ','いただきまーす！ …かたい！'],['まわりは ながめれば いいよ','ながめた！ …いい けしき！']],got:'二等辺三角形'},
+ shosu:{late:1,ok:'0.1が 10こで 1。だから 12こなら 1.2だよ',ng:[['点は すきな ところに うつんだよ','ここ！ …ほくろ みたいに なった'],['0.1は 小さいから むしして いいよ','むしした！ ぎゅうにゅうが なくなった！']],got:'小数の たし算'},
+ mul2:{late:1,ok:'十の くらいは 10の あつまりだから、なん十を かけるんだよ',ng:[['左の 数は いばってる だけだよ','えらそう！ …ほんとに それだけ？'],['どっちも 1けただと おもえば いいよ','おもった！ …ぜんぜん たりない！']],got:'2けたの かけ算'},
+ shikaku:{late:1,ok:'ふえる まえの 数だから、ふえた ぶんを ひくんだよ',ng:[['□は まどだよ。のぞいてごらん','のぞいた！ …ポンが いた！'],['見えない 数は ないのと おなじだよ','0こ！？ さっきまで あったのに！']],got:'□を つかった しき'},
+ tasu:{g:1,ok:'あげた ぶんは もう ないから、のこりの ほうを たすんだよ',ng:[['あげても へらないよ。まほうだよ','まほう！？ ポンにも おしえて！ …あれ？'],['ゆびが たりないから むりだよ','足も つかえば いける！ …こんがらがった！']],got:'くりあがり'},
+ hiku:{g:1,ok:'10から ひいた のこりと、ばらを あわせるんだよ',ng:[['ばらは ポンが たべて いいよ','もぐもぐ… あっ、おきゃくさんの ぶん！'],['ひくのは あしたに しよう','おやすみ〜！ …って、まだ おわってない！']],got:'くりさがり'},
+ mittsu:{g:1,ok:'もらったら ふえるから、たすんだよ',ng:[['もらったら へるんだよ','えっ、もらうの こわい！'],['ぜんぶ たべちゃえば 0こだよ','いただきまーす！ …しかられた！']],got:'3つの かずの けいさん'},
+ keta:{g:1,ok:'ばらは、ばら どうしで たすんだよ',ng:[['すきな ほうに たして いいよ','じゃあ こっち！ …ふえすぎた！'],['大きい かずは みんな 100だよ','100こ！？ はこべない！']],got:'大きい かずの たしざん'},
+ juu:{g:1,ok:'10が 3つと、ばらが 4つなら、34って かくんだよ',ng:[['よんだ とおりに ならべて かくんだよ','さんじゅう、よん… 304！ …あれ？'],['0は まるくて かわいいよ','かわいい！ いっぱい かいちゃう！']],got:'大きい かず'},
+ tokei:{g:1,ok:'ながい はりは、すうじ 1つで 5ふん すすむんだよ',ng:[['とけいは かざりだよ','かべが おしゃれに なる！ …なんじ？'],['ながい はりも、すうじを そのまま よむんだよ','ポンも そうしたんだけど… あれ？']],got:'とけい'},
+ narabi:{g:1,ok:'まえから 3ばんめなら、ポンも いれて 3人だよ',ng:[['つかれるから すわって まとう','よいしょ… ぬかされた！'],['ポンは 2人ぶんだよ','ポン、ふたり いるの！？']],got:'なんばんめ'},
+ chigai:{g:1,ok:'おなじ かずだけ とった のこりが、ちがいだよ',ng:[['ぜんぶ たせば つよそうだよ','つよそう！ …でも ちがう きがする'],['おおい ほうが かちだよ','やったー！ …で、なんこ？']],got:'ちがいの かず'},
+ nagasa:{g:1,ok:'はじまりの せんから かぞえるんだよ',ng:[['ぼうを おれば いいよ','ポキッ！ …2本に なっちゃった！'],['おわりの すうじだけ 見れば いいよ','ポンも そうしたんだけど… あれ？']],got:'ながさくらべ'},
+ // 国語
+ nobasu:{g:'k1',ok:'のばす 音は、字を 1つ たして かくんだよ',ng:[['なみなみの せんを かけば いいよ','おば〜〜〜さん！ …うみに なっちゃった'],['ながい かみに かけば いいよ','ながーい かみに かいた！ …おなじ だった']],got:'のばす 音'},
+ chiisai:{g:'k1',ok:'小さい「っ」は、つまる 音の しるしだよ',ng:[['とおくから 見れば ぜんぶ 小さいよ','ほんとだ、小さい！ …よめない！'],['字は 大きい ほうが えらいよ','えらそうに かいた！ …いみが かわった！']],got:'小さい「っ・ゃ・ゅ・ょ」'},
+ kuttsuki:{g:'k1',ok:'くっつきの ことばは「は」「を」「へ」って かくんだよ',ng:[['のりで くっつければ いいよ','ぺたっ！ …手に くっついた！'],['いった とおりに かけば いいよ','ポンも そうしたんだけど… あれ？']],got:'「は・を・へ」'},
+ katakana:{g:'k1',ok:'がいこくから きた ことばは、カタカナで かくんだよ',ng:[['カクカクして かっこいいからだよ','かっこいい！ ポンも カクカクだよ！'],['ひらがなが つかれたからだよ','ひらがなさん、おやすみ〜！ …ちがう？']],got:'カタカナの ことば'},
+ katachi:{g:'k1',ok:'かたちが にて いても、いみは ちがう 字なんだよ',ng:[['目を ほそめれば おなじだよ','ほそーく… ねむく なっちゃった'],['かん字は えだから、てきとうで いいよ','えなら とくい！ …ワンワンって よめない！']],got:'にている かん字'},
+ nakama:{g:'k1',ok:'にた ものを あつめると、まとめて よぶ 名まえが あるんだよ',ng:[['となりに あれば みんな なかまだよ','じゃあ ポンも やさいの なかま！？'],['おいしければ くだものだよ','にくも くだもの！ …ちがう きが する']],got:'なかまの ことば'},
+ hizuke:{g:'k1',ok:'日にちには、とくべつな よみかたが あるんだよ',ng:[['すきに よんで いいよ','じゃあ「ポンの日」！ …だれも わからない！'],['カレンダーを かくせば いいよ','かくした！ …きょうは なん日！？']],got:'日にちと かぞえかた'},
+ yomu1:{g:'k1',ok:'おもいつきじゃ なくて、かいて ある ことを よむんだよ',ng:[['えだけ 見れば わかるよ','え、ないよ！？ …どうしよう！'],['ポンの かおを 見れば わかるよ','じーっ… かわいいだけ だった！']],got:'ぶんしょうを よむこと'},
+ okuri:{g:'k3',ok:'形が かわる ところから、ひらがなで 書くんだよ',ng:[['ひらがなは 多いほど おとくだよ','おとく！？ たべべべべる！ …あれ？'],['ゆうびんやさんに おくって もらうんだよ','はい、「がな」を おねがいします！ …ことわられた！']],got:'おくりがな'},
+ onkun:{g:'k3',ok:'漢字を 組み合わせた 言葉は、音読みどうしが 多いんだよ',ng:[['大きな 声で 読めば 通じるよ','しょみせーー！！ …にらまれた！'],['読めない ときは ハミングだよ','ふんふふ〜ん♪ …お店に つかない！']],got:'音読みと くん読み'},
+ hen:{g:'k3',ok:'左がわの「へん」は、何に かんけいが あるかを 表すんだよ',ng:[['右と 左を 入れかえれば いいよ','入れかえた！ …だれにも 読めない！'],['「へん」だから へんで いいんだよ','へんな かお なら とくい！ べろべろ〜']],got:'漢字の へん'},
+ doon:{g:'k3',ok:'読み方が 同じでも、意味に 合う 漢字を えらぶんだよ',ng:[['画数が 多い ほうが かっこいいよ','ごちゃごちゃで まっ黒に なった！'],['さいころで 決めれば いいよ','ころころ… 6！ …6って どの字！？']],got:'同じ 読み方の 漢字'},
+ jisho:{g:'k3',ok:'国語じてんは、五十音じゅんに ならんで いるんだよ',ng:[['じてんを まくらに すると わかるよ','ぐぅ… ぐぅ… かたかった！'],['さいごの ページから 読めば いいよ','「ん」から 始まる 言葉… ない！']],got:'国語じてんの 引き方'},
+ shugo:{g:'k3',ok:'「だれが」「何が」に あたる 言葉が、主語なんだよ',ng:[['いちばん 大きい ものが 主語だよ','じゃあ いつも ゾウが 主語！？'],['主語は かくれんぼして いるんだよ','もう いいかい！ …へんじが ない！']],got:'主語と じゅつ語'},
+ kakari:{g:'k3',ok:'つなげて 読んで、意味が 通る 言葉を さがすんだよ',ng:[['目を つぶって ゆびさすんだよ','ここ！ …つくえだった！'],['いちばん 長い 言葉だよ','ながーい！ …意味が わからない！']],got:'くわしくする 言葉'},
+ kosoado:{g:'k3',ok:'さして いる 言葉を 入れて 読んで、意味が 通るか たしかめるんだよ',ng:[['「それ」は ぜんぶ ポンの ことだよ','えへへ〜！ …えっ、食べられちゃう！'],['「あれ」って 言えば だれでも わかるよ','あれ！ あれだよ、あれ！ …どれ？']],got:'こそあど言葉'},
+ tsunagi:{g:'k3',ok:'前と 後ろの つながりに 合う 言葉を えらぶんだよ',ng:[['ひもで むすべば つながるよ','ぎゅっ！ …文が ほどけない！'],['ぜんぶ「そして」で いいよ','そして、そして、そして… いきが できない！']],got:'つなぎ言葉'},
+ romaji:{g:'k3',ok:'ローマ字は、音を 組み合わせて 書くんだよ',ng:[['ローマの 人に まかせよう','ボンジョルノ！ …つうじない！'],['かっこよく ななめに 書けば いいよ','サササッ！ …読めない！']],got:'ローマ字'},
+ kotowaza:{g:'k3',ok:'言葉どおりじゃ なくて、何を たとえて いるか 考えるんだよ',ng:[['ほんとうに やって みれば わかるよ','やって みた！ …たんこぶが できた！'],['むかしの 人の ひとりごとだよ','ずいぶん 長く のこったね！？']],got:'ことわざ・かんようく'},
+ kimochi:{g:'k3',ok:'行動や 会話、ようすを 表す 言葉から、気持ちが わかるんだよ',ng:[['みんな ポンと 同じ 気持ちだよ','みんな おなか すいてるの！？'],['さいごの ページだけ 読めば いいよ','「おわり」！ …気持ちが わからない！']],got:'気持ちを 読むこと'},
+ dan:{g:'k3',ok:'「なぜ」「しかし」「たとえば」などの 言葉に 気を つけて 読むんだよ',ng:[['むずかしい ところは とばして いいよ','ぴょーん！ …ぜんぶ とんじゃった！'],['知って いる ことを 書けば いいよ','ポンも そうしたんだけど… あれ？']],got:'せつ明文を 読むこと'},
+ ten:{g:'k3',ok:'点を 打つ 場所で、意味が かわるんだよ',ng:[['点は いきつぎの 数だけ 打つんだよ','は、あ、は、あ、…つ、か、れ、た！'],['見た目が かわいい 所に 打つんだよ','ほっぺに 打ったら ほくろに なった！']],got:'点の 打ち方'},
+ teinei:{g:'k3',ok:'読む 人に 合わせて、文の おわりを そろえるんだよ',ng:[['まぜた ほうが おいしいよ','まぜまぜ… りょうりじゃ なかった！'],['さいごに「なんちゃって」を つければ いいよ','ありがとう なんちゃって！ …おこられた！']],got:'文の おわりの 言い方'},
+ // 英語
+ enKazu:{g:'e3',ok:'えいごの 数は、にた 音に 気を つけて 聞くんだよ',ng:[['大きい 声の ほうが 多いんだよ','100こーー！！ …お店が からっぽに なった！'],['指が たりないから 10までで いいよ','足の 指も つかう！ …くつした ぬぐね']],got:'えいごの 数'},
+ enSuki:{g:'e3',ok:'「‹I like› …」の あとに、すきな ものが 来るんだよ',ng:[['かみの 色で 決まるんだよ','ぼうし かぶってる！ …見えない！'],['ポンの すきな ものを 書けば いいよ','おひるね！ …スポーツじゃ なかった！']],got:'色と スポーツ'},
+ enKirai:{g:'e3',ok:"‹don't like› は、すきじゃ ないって ことだよ",ng:[['わらって いたら すきなんだよ','にがい 顔で わらってる！ …どっち！？'],['きらいな ものは ポンが 食べて あげるよ','もぐもぐ… ポンも にがてだった！']],got:'すき・すきじゃ ない'},
+ enKibun:{g:'e3',ok:"「‹I'm› …」の あとに、名前や ようすが 来るんだよ",ng:[['おなかの 音を 聞けば わかるよ','ぐぅ〜… あっ、ポンの おなかだった！'],['みんな いつも ねむいんだよ','おやすみ… って、ポンが ねちゃった！']],got:'あいさつと 気持ち'},
+ enAbc:{g:'e3',ok:'にた 名前の 字は、よく 聞いて くらべるんだよ',ng:[['形が きれいな ほうで いいよ','どれも きれい！ …えらべない！'],['さかさに すれば ぜんぶ 同じだよ','さかだちした！ …目が まわった〜！']],got:'アルファベット'},
+ enKatachi:{g:'e3',ok:'数、色、形の じゅんに 言って いるんだよ',ng:[['かどを 食べれば 丸に なるよ','ガジガジ… かたい！ 紙だった！'],['目を つぶって えらぶんだよ','えいっ！ …それは ポンの しっぽ！']],got:'色と 形'},
+ enNazo:{g:'e3',ok:'ヒントを 1つずつ 聞いて、合う ものを さがすんだよ',ng:[['さいしょに うかんだ ものが 答えだよ','どらやき！ …いつも それに なっちゃう！'],['答えは かばんの 中に あるよ','ごそごそ… おにぎりしか ない！']],got:'えいごの なぞなぞ'},
+ enKarada:{g:'e3',ok:'「‹Touch your› …」の あとが、さわる ところだよ',ng:[['すきな ところを さわれば いいよ','しっぽ！ …ずるいって 言われた！'],['まわりの 人の まねを すれば いいよ','となりの 人も ポンの まね してた！']],got:'体の 言葉'},
+ enHaku:{g:'e3',ok:'えいごと 日本語では、音の まとまりの 数が ちがうんだよ',ng:[['つかれるまで たたくんだよ','パチパチパチパチ… 手が まっ赤！'],['大きい 音なら 1回で いいよ','バチーン！！ …ポンが びっくりした！']],got:'えいごの リズム'}};
+// コースごとに、問題・育っているポン・図鑑を分ける。late は3学期の単元で、ほかを教え終わってから出す
+const COURSE={1:{g:1,name:'1年生コース',sub:'1年生で ならう さんすう',first:'tasu'},3:{g:3,name:'3年生コース',sub:'3年生で ならう 算数',first:'carry'},
+ k1:{g:1,ko:1,name:'1年生コース',sub:'1年生で ならう こくご',first:'nobasu'},k3:{g:3,ko:1,name:'3年生コース',sub:'3年生で ならう 国語',first:'okuri'},
+ e3:{g:3,ko:2,name:'3年生コース',sub:'3年生で なれる えいご',first:'enKazu'}}, kinds=c=>Object.keys(TEACH).filter(k=>String(TEACH[k].g||3)===c);
+let course='3', KINDS=[], S; const ko=()=>COURSE[course].ko;
+// 1年生コースでは、1年生で習わない漢字をひらがなにする
+const HIRA={数字:'すうじ',計算:'けいさん',数:'かず',方:'かた',行:'ぎょう',顔:'かお',考:'かんが',者:'もの'};
+const Y=t=>COURSE[course].g===1?t.replace(/数字|計算|[数方行顔考者]/g,k=>HIRA[k]):t;
+const O='stroke="#1f2328" stroke-width="4" stroke-linejoin="round"', T=(n,g)=>({n,s:`<svg viewBox="0 0 64 64" fill="none">${g}</svg>`});
+const THINGS=[
+ T('ドーナツ',`<circle cx="32" cy="32" r="27" fill="#ff9cc7" ${O}/><circle cx="32" cy="32" r="9" fill="#fff" ${O}/><path d="M15 25l6 3M36 12l-2 6M51 30l-5 3M22 50l3-5M44 48l-3-4" stroke="#fff" stroke-width="4" stroke-linecap="round"/>`),
+ T('おにぎり',`<path d="M32 6q7 0 12 9l14 24q6 18-12 18H18Q0 57 6 39l14-24Q25 6 32 6z" fill="#fff" ${O}/><path d="M21 37h22v20H21z" fill="#1f2328"/>`),
+ T('たこやき',`<circle cx="32" cy="36" r="24" fill="#e8a552" ${O}/><path d="M11 30q21-26 42 0q-5 9-11 2-5 10-10 1-6 9-11-1-5 6-10-2z" fill="#8a4a22"/><path d="M24 24l6 4M38 22l-3 6" stroke="#53be70" stroke-width="4" stroke-linecap="round"/><path d="M44 20L56 4" ${O}/>`),
+ T('アヒルまんじゅう',`<path d="M8 40q0-26 24-26t24 26q0 16-24 16T8 40z" fill="#ffe680" ${O}/><path d="M25 38h14q3 9-7 9t-7-9z" fill="#ff9a3c" ${O}/><circle cx="21" cy="31" r="3" fill="#1f2328"/><circle cx="43" cy="31" r="3" fill="#1f2328"/>`)];
+// 育ち方。最初は遊び方、次はおやつで分かれ、最後は1つずつ先がある。正しく答えた割合では分けない（苦手な子だけ見劣りしないように）
+// ポンは、犬の きぐるみを 着た ネコ。最初は四足で犬の ふり。育つと、ぬいで二足で立つか、ちがう きぐるみに 着がえる
+// lv: 段 from: 前の姿 how: 図鑑のヒント c: きぐるみの色[体,耳としっぽ,おなか] up: 二足 hood: かぶり物(1 犬 2 ライオン 3 サメ 4 ゆるかわ) ex: 6しゅるいに 数えない、かくれた姿 cape: マント back/over: 頭の後ろ・顔の上 m: 体の上に描くもの
+const NEED=[2,8,15], I='stroke="#1f2328" stroke-width="2.75"', FISH='<svg viewBox="0 0 64 64" fill="none"><path d="M44 32l15-13v26zM5 32q9-17 24-17t20 17q-5 17-20 17T5 32z" fill="#8bd6ff" stroke="#1f2328" stroke-width="4" stroke-linejoin="round"/><circle cx="18" cy="28" r="3" fill="#1f2328"/><path d="M30 24q5 8 0 16" stroke="#1f2328" stroke-width="3" stroke-linecap="round"/></svg>';
+const GLASS=`<path d="M49 53h2M31 53l-9-3M69 53l9-3" ${I}/><circle cx="40" cy="54" r="9" fill="#8bd6ff55" ${I}/><circle cx="60" cy="54" r="9" fill="#8bd6ff55" ${I}/>`, HIGE='<path d="M50 63q-6-5-13 2q7 4 13 0q6 4 13 0q-7-7-13-2z" fill="#1f2328"/>',
+ NEKO=`<path d="M22 59l-13-3M22 65l-13 3M78 59l13-3M78 65l13 3" ${I}/>`, STAR=(x,y,r,f='#ffd84d')=>`<path d="M${[...Array(10)].map((_,i)=>{const a=i*Math.PI/5-Math.PI/2,q=i%2?r*.45:r;return (x+q*Math.cos(a)).toFixed(1)+' '+(y+q*Math.sin(a)).toFixed(1)}).join('L')}Z" fill="${f}" ${I}/>`,
+ CAPE=f=>`<path d="M48 60L20 100l13 6 13-5 13 6 13-6 13 6 13-6 13 5 13-6L96 60z" fill="${f}" ${I}/>`, RAYS=(n,a,b,f)=>`<path d="M${[...Array(n*2)].map((_,i)=>{const t=i*Math.PI/n,q=i%2?a:b;return (50+q*Math.cos(t)).toFixed(1)+' '+(54+q*Math.sin(t)).toFixed(1)}).join('L')}Z" fill="${f}" ${I}/>`;
+const PT=(d,f,w=2.75)=>`<path d="${d}" fill="${f}" stroke="#1f2328" stroke-width="${w}"/>`;
+const FORM={
+ chibi:{lv:0,name:'ちびポン',c:['#c98f58','#8f5f36','#f7e3c4'],hood:1,m:PT('M80 64h13v11H80z','#8bd6ff',2)},
+ megane:{lv:1,from:'chibi',name:'めがねポン',how:'じっくり 見る',line:'じっくり 見てくれたから、かしこく なった！',c:['#8fb3d9','#5277a6','#eaf4ff'],hood:1,over:GLASS},
+ hachi:{lv:1,from:'chibi',name:'はちまきポン',how:'かいている とちゅうで とめる',line:'すぐに とめてくれたから、びっくりして 立っちゃった！',c:['#f2c14e','#c98a1d','#fff4cf'],up:1,over:`<path d="M78 40l15-9-3 10 6 7-18-3" fill="#e5484d" ${I}/><path d="M20 37q30 9 60 0v8q-30 9-60 0z" fill="#e5484d" ${I}/><path d="M33 47l9 3M67 47l-9 3" ${I}/>`},
+ hoppe:{lv:1,from:'chibi',name:'ほっぺポン',how:'いっぱい つつく',line:'いっぱい つついたから、ほっぺが のびた！',c:['#f7a8c4','#d9698f','#ffe9f1'],hood:1,over:`<circle cx="23" cy="64" r="10" fill="#ff9cc7" ${I}/><circle cx="77" cy="64" r="10" fill="#ff9cc7" ${I}/><path d="M47 68h7v5q-3.500 5-7 0z" fill="#ff5c8a" ${I}/>`},
+ hakase:{lv:2,from:'megane',name:'はかせポン',line:'さかなを たべて、あたまが よく なった！',c:['#f4f7fb','#aebdce','#8bd6ff'],up:1,over:`<path d="M49 53h2M31 53l-9-3M69 53l9-3" ${I}/><circle cx="40" cy="54" r="9" fill="#8bd6ff55" ${I}/><circle cx="60" cy="54" r="9" fill="#8bd6ff55" ${I}/><path d="M22 59l-13-3M22 65l-13 3M78 59l13-3M78 65l13 3" ${I}/><path d="M30 28v10q20 8 40 0V28" fill="#2f63e1" ${I}/><path d="M50 10l38 15-38 15L12 25z" fill="#2f63e1" ${I}/><path d="M50 25l32 4v14" stroke="#ffd84d" stroke-width="4"/>`,m:PT('M60 62l12 14 12-14','none')},
+ tencho:{lv:2,from:'megane',name:'てんちょうポン',line:'たこやきを たべて、ひげが はえた！',c:['#c98f58','#8f5f36','#f7e3c4'],up:1,over:`<path d="M49 53h2M31 53l-9-3M69 53l9-3" ${I}/><circle cx="40" cy="54" r="9" fill="#8bd6ff55" ${I}/><circle cx="60" cy="54" r="9" fill="#8bd6ff55" ${I}/><path d="M50 63q-6-5-13 2q7 4 13 0q6 4 13 0q-7-7-13-2z" fill="#1f2328"/><path d="M20 70q30 9 60 0v7q-30 9-60 0z" fill="#53be70" ${I}/>`,m:PT('M56 62h32v28H56z','#53be70')+PT('M64 76h16v9H64z','#a8e6ba',2)},
+ ninja:{lv:2,from:'hachi',name:'にんじゃポン',line:'さかなを たべて、しのびあしに なった！',c:['#4b5a86','#323d60','#4b5a86'],up:1,hood:1,back:`<path d="M14 86L88 22M80 20l10 10" stroke="#1f2328" stroke-width="7"/><path d="M14 86L78 31" stroke="#c9d3df" stroke-width="2.500"/>`,over:`<path d="M21 34q29 8 58 0v7q-29 8-58 0z" fill="#e5484d" ${I}/><path d="M40 35h20v9H40z" fill="#dfe5ec" ${I}/>`,m:PT('M47 82h50v8H47z','#e5484d')},
+ kaizoku:{lv:2,from:'hachi',name:'かいぞくポン',line:'たこやきを たべて、うみに でたく なった！',c:['#fff','#e5484d','#fff'],up:1,over:`<path d="M27 42l46 18" ${I}/><circle cx="60" cy="54" r="8.500" fill="#1f2328"/><path d="M9 34Q18 4 50 5t41 29q-41-14-82 0z" fill="#3a3f4b" ${I}/><circle cx="50" cy="16" r="5.500" fill="#fff"/><path d="M43 26l14-5M43 21l14 5" stroke="#fff" stroke-width="3"/>`,m:PT('M50 68h44l1 7H49zM48 82h48l1 7H47z','#e5484d',2)},
+ idol:{lv:2,from:'hoppe',name:'アイドルポン',line:'さかなを たべて、キラキラに なった！',c:['#ffd3e4','#ff8fb8','#fff'],up:1,over:`<path d="M20 70q5 5 10 0 5 5 10 0 5 5 10 0 5 5 10 0 5 5 10 0 5 5 10 0l6 13q-36 11-72 0z" fill="#ff9cc7" ${I}/><path d="M74 27l-15-9v17zM74 27l16-9v17z" fill="#ff5c8a" ${I}/><circle cx="74" cy="27" r="4.500" fill="#ff5c8a" ${I}/><path d="M42 50v4M40 52h4M62 50v4M60 52h4" stroke="#fff" stroke-width="2"/><path d="M23.0 56.0L24.6 59.8L28.7 60.1L25.6 62.8L26.5 66.9L23.0 64.7L19.5 66.9L20.4 62.8L17.3 60.1L21.4 59.8Z" fill="#ffd84d" ${I}/><path d="M77.0 56.0L78.6 59.8L82.7 60.1L79.6 62.8L80.5 66.9L77.0 64.7L73.5 66.9L74.4 62.8L71.3 60.1L75.4 59.8Z" fill="#ffd84d" ${I}/>`,m:PT('M50 78L36 97l9 5 9-5 9 5 9-5 9 5 9-5 9 5 9-5L94 78z','#ff9cc7')},
+ yude:{lv:2,from:'hoppe',name:'おふろポン',line:'たこやきを たべて、ぽっかぽかに なった！',c:['#ff9a80','#d9604a','#ffe3da'],hood:1,back:`<path d="M20 14q-6-6 0-12t0-12M80 14q-6-6 0-12t0-12" stroke="#c5c9d0" stroke-width="4"/>`,over:`<path d="M30 25q20-7 40 0v13q-20 6-40 0z" fill="#fff" ${I}/><path d="M38 24v14M62 24v14" stroke="#4cc3ff" stroke-width="4"/><path d="M72 45q5 7 0 9-5-2 0-9z" fill="#8bd6ff" stroke="#1f2328" stroke-width="1.500"/>`},
+ maho:{lv:3,from:'hakase',name:'まほうつかいポン',line:'まほうが つかえるように なった！',c:['#b9a2f2','#7a5bd0','#efe8ff'],up:1,cape:'#8b6be0',back:`<path d="M99 124L95 66" stroke="#1f2328" stroke-width="7"/><path d="M99 124L95 66" stroke="#e8a552" stroke-width="2.500"/>`+STAR(95,56,11),over:`<path d="M49 53h2M31 53l-9-3M69 53l9-3" ${I}/><circle cx="40" cy="54" r="9" fill="#8bd6ff55" ${I}/><circle cx="60" cy="54" r="9" fill="#8bd6ff55" ${I}/><path d="M22 59l-13-3M22 65l-13 3M78 59l13-3M78 65l13 3" ${I}/><path d="M24 36Q44 22 48-6q14-9 24 4-12 0-10 8 3 20 14 30-26 9-52 0z" fill="#8b6be0" ${I}/><path d="M12 36q38-13 76 0-38 14-76 0z" fill="#8b6be0" ${I}/><path d="M50.0 14.0L51.6 17.8L55.7 18.1L52.6 20.8L53.5 24.9L50.0 22.7L46.5 24.9L47.4 20.8L44.3 18.1L48.4 17.8Z" fill="#ffd84d" ${I}/>`},
+ osama:{lv:3,from:'tencho',name:'おうさまポン',line:'おみせの おうさまに なった！',c:['#c98f58','#8f5f36','#fff'],up:1,cape:'#e5484d',over:`<path d="M49 53h2M31 53l-9-3M69 53l9-3" ${I}/><circle cx="40" cy="54" r="9" fill="#8bd6ff55" ${I}/><circle cx="60" cy="54" r="9" fill="#8bd6ff55" ${I}/><path d="M50 63q-6-5-13 2q7 4 13 0q6 4 13 0q-7-7-13-2z" fill="#1f2328"/><path d="M27 37L22 9l15 12L50 3l13 18L78 9l-5 28q-23 7-46 0z" fill="#ffd84d" ${I}/><circle cx="50" cy="29" r="4" fill="#e5484d" ${I}/><circle cx="36" cy="30" r="2.500" fill="#2f63e1"/><circle cx="64" cy="30" r="2.500" fill="#2f63e1"/><path d="M20 71q30 9 60 0v8q-30 9-60 0z" fill="#fff" ${I}/><path d="M31 76v2M44 78v2M57 78v2M69 76v2" ${I}/>`},
+ lion:{lv:3,from:'ninja',name:'ライオンポン',line:'ライオンの きぐるみに きがえた！ ガオーッ！',c:['#ffc65c','#d9702b','#fff1c9'],hood:2,back:RAYS(16,40,54,'#f28a3c'),over:NEKO},
+ kraken:{lv:3,from:'kaizoku',name:'サメポン',line:'サメの きぐるみに きがえた！ うみの ぬしだ！',c:['#7fa6c9','#4f7698','#fff'],hood:3,m:PT('M84 62L105 40V66z','#7fa6c9')},
+ niji:{lv:3,from:'idol',name:'にじいろポン',line:'そらを とべるように なった！',c:['#fff','#ffb3d1','#fff6c9'],hood:1,back:['#ff5c8a','#ffd84d','#53be70','#4cc3ff'].map((c,i)=>`<path d="M${-8+i*6} 64a${58-i*6} ${58-i*6} 0 0 1 ${116-i*12} 0" stroke="${c}" stroke-width="6.500"/>`).join(''),over:STAR(24,63,6)+STAR(76,63,6)+STAR(50,31,9),m:PT('M82 74L86 50 106 34 105 46 119 45 111 55 121 61 104 74z','#e9f7ff')},
+ taiyo:{lv:3,from:'yude',name:'たいようポン',line:'まちじゅうを あっためるよ！',c:['#ffb53d','#ff6b3d','#fff1c9'],up:1,back:RAYS(12,42,60,'#ff6b3d'),over:`<path d="M22 49h56" ${I}/><path d="M28 48h20v7q-10 11-20 0zM52 48h20v7q-10 11-20 0z" fill="#1f2328" ${I}/><path d="M33 52l5-2M57 52l5-2" stroke="#fff" stroke-width="2.500"/>`},
+ // はやりの かわいい キャラクターに 便乗する きぐるみ。実在の キャラクターの 名前・色・形は まねない
+ yurukawa:{lv:2,ex:1,name:'ゆるかわポン',how:'おやつより きぐるみを えらぶ',line:'はやりの かわいい きぐるみに きがえた！ こどもに もてもての はず！',c:['#a9e5cf','#5fb894','#effcf6'],hood:4,over:PT('M80 24L86 12','none')+PT('M86 12L74 9L73 -3L84 0ZM86 12L89 -3L101 -5L98 7Z','#53be70')+PT('M88 60L97 66V84H82V68z','#ffe680',2)+'<circle cx="89" cy="67" r="1.800" fill="#1f2328"/><path d="M86 74h7M86 79h7" stroke="#1f2328" stroke-width="2"/>'},
+ dekakawa:{lv:3,ex:1,from:'yurukawa',name:'でかかわポン',line:'ふくらみすぎた！ ふうせんで、こどもが いっぱい あつまった！',c:['#a9e5cf','#5fb894','#effcf6'],up:1,hood:4,back:[[-10,9,'#8bd6ff'],[11,12,'#ffd84d'],[-3,30,'#ff9cc7']].map(([x,y,c])=>`<path d="M${x} ${y+11}L8 100" stroke="#1f2328" stroke-width="1.600"/><circle cx="${x}" cy="${y}" r="11" fill="${c}" stroke="#1f2328" stroke-width="2.750"/><path d="M${x-5} ${y-3}q1-4 5-4" stroke="#fff" stroke-width="2.500"/>`).join(''),
+  over:PT('M80 24L87 13','none')+[0,72,144,216,288].map(d=>`<circle cx="87" cy="3" r="5" transform="rotate(${d} 87 10)" fill="#ff9cc7" stroke="#1f2328" stroke-width="2"/>`).join('')+'<circle cx="87" cy="10" r="4.500" fill="#ffd84d" stroke="#1f2328" stroke-width="2"/>',m:PT('M46 62L34 74V92L46 104H98L110 92V74L98 62Z','#a9e5cf')+PT('M58 72H86L94 80V90L86 98H58L50 90V80Z','#effcf6',2)},
+ uchu:{lv:3,ex:1,name:'うちゅうポン',line:'ほしから やってきた！',c:['#e6d9ff','#a78be0','#fff'],up:1,over:`<path d="M50 35V20" ${I}/><path d="M50.0 6.0L52.1 11.1L57.6 11.5L53.4 15.1L54.7 20.5L50.0 17.6L45.3 20.5L46.6 15.1L42.4 11.5L47.9 11.1Z" fill="#ffd84d" ${I}/><circle cx="50" cy="46" r="46" fill="#8bd6ff33" ${I}/><path d="M20 27q7-13 19-17" stroke="#fff" stroke-width="5"/><path d="M6.0 8.0L7.6 11.8L11.7 12.1L8.6 14.8L9.5 18.9L6.0 16.7L2.5 18.9L3.4 14.8L0.3 12.1L4.4 11.8Z" fill="#ff9cc7" ${I}/><path d="M96.0 78.0L97.6 81.8L101.7 82.1L98.6 84.8L99.5 88.9L96.0 86.7L92.5 88.9L93.4 84.8L90.3 82.1L94.4 81.8Z" fill="#8bd6ff" ${I}/>`,m:PT('M60 70h24v14H60z','#8bd6ff')+PT('M64 77h5M74 77h5','none',3)}};
+const LAST=Object.keys(FORM).filter(k=>FORM[k].lv===3&&!FORM[k].ex), child=(k,i=0)=>i>1?'yurukawa':Object.keys(FORM).filter(x=>FORM[x].from===k)[i];
+const EGG=`<svg viewBox="0 0 100 112" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M50 18c20 0 32 30 32 50S68 102 50 102 18 88 18 68s12-50 32-50z" fill="#fff" ${I}/><path d="M19 62l12-9 13 11 13-11 13 11 11-8" ${I}/><circle cx="38" cy="80" r="5" fill="#ff9cc7"/><circle cx="60" cy="86" r="6" fill="#8bd6ff"/><circle cx="54" cy="38" r="5" fill="#ffd84d"/><path class="mouth" d=""/></svg>`;
+// 顔は どの姿も同じ。体は 顔と同じ 直線だけで描く。.tail は取れる しっぽ、.nyan は 中から出る ネコの しっぽ
+const FACE=`<circle cx="30" cy="62" r="4.5" fill="#ff9cc7"/><circle cx="70" cy="62" r="4.5" fill="#ff9cc7"/><g class="eyes" fill="#1f2328"><ellipse cx="40" cy="54" rx="4.2" ry="5.6"/><ellipse cx="60" cy="54" rx="4.2" ry="5.6"/></g><path class="mouth" d="M45 64q5 4 10 0" stroke="#1f2328" stroke-width="3"/>`;
+const HOOD=(k,[a,b])=>PT('M25 24l2-17 15 16zM75 24l-2-17-15 16z','#fff')+PT('M13 80V38L21 23H79L87 38V80Z',a)+(k===1?PT('M15 32L3 38L-2 62L7 71L18 58ZM85 32L97 38L102 62L93 71L82 58Z',b):'')
+ +(k===4?[32,68].map(x=>`<circle cx="${x}" cy="32" r="5" fill="#1f2328"/><circle cx="${x+1.6}" cy="30" r="1.800" fill="#fff"/><circle cx="${x<50?22:78}" cy="37" r="2.800" fill="#ff9cc7"/>`).join('')+'<path d="M45 32q2.500 4 5 0q2.500 4 5 0" stroke="#1f2328" stroke-width="2"/>':(k===3?'<path d="M17 47h4M15 53h5M80 53h5M79 47h4" stroke="#1f2328" stroke-width="2"/>':PT('M45 28h10l-2 6h-6z','#1f2328'))+`<circle cx="${k===3?28:34}" cy="31" r="3.400" fill="#1f2328"/>`+(k===1?'<path d="M63 28l6 6M69 28l-6 6" stroke="#1f2328" stroke-width="2.750"/>':`<circle cx="${k===3?72:66}" cy="31" r="3.400" fill="#1f2328"/>`))
+ +PT('M21 73V48L28 41H72L79 48V73L74 77H26Z','#fff')+(k===3?PT('M28 41l5 7 6-7 6 7 5-7 5 7 6-7 6 7 5-7z','#fff',2):'');
+const TAIL=(d,n,c)=>`<g class="nyan">${PT(n,'#fff')}</g><g class="tail">${PT(d,c)}</g>`, LEG=(f,s,c)=>`<g class="leg"><path d="${f}" fill="${c}"/>${PT(s,'none')}</g>`;
+// 頭の荷物は、いま届ける品物。四足は頭に のせ、二足は 両手で 持つ
+const PON=(st=look,box=1)=>{if(st==='egg')return EGG;const f=FORM[st],[a,b,c]=f.c,z=f.lv?.86:.74,hold=(x,y)=>box?`<g class="box">${thing.s.replace('<svg',`<svg x="${x}" y="${y}" width="30" height="30"`)}</g>`:'';
+ const hd=(f.hood?HOOD(f.hood,f.c):PT('M20 76V44l4-20 14 11h24l14-11 4 20v32Z','#fff'))+FACE+(f.over||'');
+ const x=f.up?(f.cape?CAPE(f.cape):'')+`<g transform="translate(22 -16)">${f.back||''}</g>`+TAIL('M91.5 99.5L114.0 101.0L125.1 86.6L118.9 81.4L110.0 91.0L92.5 88.5Z','M94.0 96.5L125.5 96.2L131.0 72.7L122.3 54.9L117.7 57.1L125.0 73.3L120.5 89.8L94.0 89.5Z',b)+(f.hood?'':PT('M40 58L26 64L22 84L31 91L42 78ZM104 58L118 64L122 84L113 91L102 78Z',b))+(box?'':PT('M51.3 69.2L31.8 80.1L25.0 94.7L35.0 99.3L40.2 87.9L56.7 78.8ZM91.1 77.4L113.9 72.8L123.0 52.2L113.0 47.8L106.1 63.2L88.9 66.6Z',a))
+  +PT('M50 62H94L98 92V99H46V92Z',a)+`<path d="M60 64H84V84L78 90H66L60 84z" fill="${c}"/><path d="M72 66V88" stroke="#1f2328" stroke-width="2.750"/>`+`<g>${LEG('M47 90H64V110H43V97L46 92Z','M64 99V110H43V97L46 92',a)}${LEG('M97 90H80V110H101V97L98 92Z','M80 99V110H101V97L98 92',a)}</g>`+(f.m||'')+PT('M36 56H108L100 70H44Z',a)+`<g transform="translate(22 -16)"><g class="body">${hd}</g></g>`+hold(57,66)+(box?PT('M45.3 70.3L39.6 86.0L58.3 92.7L61.7 83.3L52.4 80.0L54.7 73.7ZM89.3 73.7L91.6 80.0L82.3 83.3L85.7 92.7L104.4 86.0L98.7 70.3Z',a):'')
+ :`<g transform="translate(130 0) scale(-1 1)">${TAIL('M102.3 80.0L115.2 80.8L120.8 93.6L129.2 90.4L122.8 71.2L103.7 68.0Z','M100.8 74.1L115.5 54.6L109.2 36.6L117.9 25.6L114.1 22.4L102.8 35.4L108.5 53.4L95.2 69.9Z',b)}<g>${LEG('M58 86h9v20h-9z','M58 86h9v20h-9z',b)}${LEG('M73 86h9v20h-9z','M73 86h9v20h-9z',b)}</g>${PT('M34 62H100L108 70V92H34Z',a)}<path d="M56 91V86L62 82H80L86 86V91z" fill="${c}"/>${f.m||''}<path d="M99 72v14" stroke="#1f2328" stroke-width="2" stroke-dasharray="3 4"/><g>${LEG('M34 82H52V108H29V102L34 98Z','M52 92V108H29V102L34 98V82',a)}${LEG('M108 80V108H85V102L90 98V82Z','M108 80V108H85V102L90 98V92',a)}</g></g><g transform="translate(34 -10)">${f.back||''}<g class="body">${hd}</g>${hold(35,f.hood===2?-10:-7)}</g>`;
+ return `<svg class="${f.up?'two':f.lv?'four':'four baby'}" viewBox="0 0 120 112" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(${f.up?60-72*z:60-65*z} ${109-110*z}) scale(${z})">${x}</g></svg>`};
+
+const HEAD={jiken:['じけんです。はんにんは ポン','そくほう：ポンが また やった','ポンです。いつもの'],write:['ポンが かいてる。しんぱい','いやな よかんが する'],ask:['ポンは じしん まんまん','ほんとに あってる？'],fix:['そこだー！','みつかっちゃった'],teach:['せんせいの じかん'],ok:['へいわに なった','てんさいが いる'],end:['きょうの しごと、おわり','ポンは もう あそんでる'],grow:['ポンの ようすが おかしい！','なにかが おきる…！'],snack:['ごほうびの じかん'],kami:['しゅくだいの かみ'],kiku:['ポンが きいてる。耳は 大きい']};
+const LINE={
+ hi:['たすけて〜！','たいへん！','うわああ！','じけんだ！','ポン、ピンチ！','やっちゃった！'],
+ why:['どうして こうなった！？','ポンは なにを したの！？','だれの せい！？ …ポン？','なんで〜！？'],
+ quick:['「@」は もう ばっちり！ …の はず！','「@」、こんどこそ！','せんせい、見てて！ 「@」だよ！','ねてても できるよ、「@」！','「@」？ よゆう よゆう！'],
+ ask:['できた！','かんぺき！','よーし！','ポン、てんさい！','はやい！ うまい！'],
+ found:['わわっ、ばれた！','ギクッ！','えっ、そこ！？','にゃんと！','しっぽ、とれてる！？'],
+ why2:['でも、どうして？ ポンに おしえて！','なんで そうなるの？','わけを おしえて、せんせい！','ポンにも わかるように おねがい！'],
+ got:['そっか！！ あたまに かみなりが おちた！','なるほど！ ネコの しっぽが ピンと した！','おおお！ あたまが ぴかっと した！','わかった！ 足の さきまで わかった！','せんせい、てんさい？'],
+ done:['たすかったー！','おみせが つぶれずに すんだ！','おきゃくさんも ニコニコ！','ごほうびの おどり！','ポン、ないちゃう！','これで きょうも ねむれる！'],
+ fail:['ぼくは わるくない！','だれが やったの！ …ポンか','しっぽが とれた〜！','えんぴつの せいだ！'],
+ fine:['そこは あってると おもうなあ。','そこは じしん あるよ？','そこは へいき だよ。'],
+ bye:['ありがとう、せんせい！ つぎも ぜったい やらかす！','きょうは たすかったよ。またね、せんせい！','ポン、もう ねる！ またね、せんせい！']};
+const MUR=['ネコじゃないよ。ワン。','せなかの チャックは、ないしょ','ぼくは わるくない','計算は にがてだけど 顔は いい','9は さかさまの 6','おなか すいた','ゆるくて かわいいのが、いま はやってる らしい','ポンの 字は、げいじゅつ','しりとりしよ。ポン！ …あっ','0って おいしいの？','まんじゅうは のみもの','ここから だしてよ','きぐるみの 中は、ちょっと あつい','くりあがりは、たましいの さけび','10を かりた日は、わすれない','むかし、＝を とびこえた者が いた'];
+const POKE=['くすぐったい！','そこは おなか','にゃ… ワン！','おさないで〜','いま いいとこ なのに','もっと そだつかな？'];
+let voice=true, ac, bus, hiss, tense=[], q, thing=THINGS[0], shown=0, phase='', run=0, hit=0, combo=0, plays=0, murT, deck=[], lastKind, acted=false, fast=false, hurry, begun=false, base='', look='chibi';
+// 音はその場で合成する。鳴らせない間に鳴らすと溜まって一度に鳴るので、running のときだけ
+const live=()=>voice&&ac?.state==='running';
+const env=(at,len,v,n,o=bus)=>{const t=ac.currentTime+at,g=ac.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+len);n.connect(g).connect(o);return t};
+const tone=(hz,at=0,type='triangle',len=.2,v=.14,to,out)=>{if(!live())return;const o=ac.createOscillator(),t=env(at,len,v,o,out);o.type=type;o.frequency.setValueAtTime(hz,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+len);o.start(t);o.stop(t+len+.02)};
+const noise=(hz,at,len,v,to)=>{if(!live())return;const n=ac.createBufferSource(),f=ac.createBiquadFilter();n.buffer=hiss;n.connect(f);const t=env(at,len,v,f);f.type='bandpass';f.frequency.setValueAtTime(hz,t);if(to)f.frequency.exponentialRampToValueAtTime(to,t+len);n.start(t,Math.random()*.4,len+.02)};
+const SE={
+ pencil(){[0,.08,.15].forEach(t=>noise(3200+R(0,900),t,.06,.35))},
+ trip(){tone(190,0,'sine',.3,.3,620);tone(620,.3,'sine',.25,.25,120);tone(130,.55,'sine',.3,.5,42);noise(260,.55,.16,.6)},
+ boing(){tone(230,0,'sine',.16,.28,640);tone(600,.15,'sine',.18,.16,330)},
+ swipe(){noise(400,0,.28,.4,3000)},
+ stamp(){tone(110,0,'sine',.22,.5,45);noise(900,0,.07,.4)},
+ oops(){[392,370,349].forEach((f,i)=>tone(f,i*.2,'sawtooth',.18,.06));tone(330,.6,'sawtooth',.7,.07,290)},
+ rain(){for(let i=0;i<16;i++)tone(R(420,900),.2+Math.random()*1.7,'sine',.09,.09,R(900,1500))}};
+// 音楽: 見ている間だけ。考えている間（fix・teach）は止める。注文ボタンに指が近づくと、だんだん速くなる
+const MEL=[523,0,659,0,784,0,659,587,523,0,440,0,523,0,0,0,587,0,698,0,880,0,698,659,587,0,494,0,392,0,0,0],LUL=[392,330,392,0,440,392,330,0,349,294,349,0,392,330,262,0];
+let beat=0;setInterval(()=>{const i=beat++;if(!live()||document.hidden)return;
+  if(phase==='ask'&&tense[0]===run){if(i%(4-tense[1])===0)tone(beat%2?98:104,0,'sawtooth',.16,.1);return}
+  if(phase==='write'||phase==='done'){const m=MEL[i%32],d=i%32>15;if(m)tone(m,0,'triangle',.16,.045);if(i%4===0)tone(i%8?98:d?147:131,0,'triangle',.2,.09);if(i%4===2)[d?349:330,d?494:392].forEach(f=>tone(f,0,'square',.05,.012))}
+  if(phase==='end'&&i%3===0){const m=LUL[(i/3)%16];if(m)tone(m,0,'sine',.9,.06)}},180);
+const tune=(a,gap=.1,type)=>a.forEach((f,i)=>tone(f,i*gap,type)), LADDER=[1046.5,1174.7,1318.5,1568,1760,2093];
+const fanfare=()=>{tune([523,659,784,1047],.09,'square');[523,659,784,1047].forEach(f=>tone(f,.42,'triangle',.9,.08))};
+function pose(c){const p=$('pon');p.className='pon';p.innerHTML=PON();void p.offsetWidth;p.classList.add(c);p.querySelector('.mouth').setAttribute('d',c==='shock'||c==='trip'?'M46 65q4-6 8 0q-4 6-8 0':c==='think'?'M46 65h8':'M44 63q6 6 12 0')}
+const head=k=>$('head').textContent=Y(deal(HEAD[k]));
+// 声は1つだけ。前の声と鳴き声を消してから話し、言い終わると talk が終わる
+let talk=Promise.resolve(), mouth=0, chirpBus, utt;
+function hush(){mouth++;chirpBus?.disconnect();chirpBus=null;try{speechSynthesis.cancel()}catch{}}
+// 英語の声。かざりの声（Mac の Albert など）を引かないように、きれいな声から順に選ぶ
+const enV=()=>{try{return speechSynthesis.getVoices().map(v=>[v,v.lang.replace('_','-')]).filter(([,l])=>/^en\b/.test(l)).map(([v,l])=>[v,/Samantha|Google US|Ava|Allison|Natural/.test(v.name)*4+(l==='en-US')*2+v.localService]).sort((a,b)=>b[1]-a[1])[0]?.[0]}catch{}};
+function speak(t,slow){hush();if(!live()){talk=Promise.resolve();return}const me=mouth;
+  talk=new Promise(end=>{setTimeout(end,t.length*(slow?400:210)+1500);
+    const chirp=()=>{const s=[...t.replace(/[^ぁ-んァ-ヶ0-9]/g,'')].slice(0,26);chirpBus=ac.createGain();chirpBus.connect(bus);s.forEach((c,i)=>tone(520+c.charCodeAt(0)%9*45,i*.075,'square',.06,.03,0,chirpBus));setTimeout(end,s.length*75+100)};
+    let v;try{v=speechSynthesis.getVoices().find(v=>v.lang.replace('_','-').startsWith('ja'))}catch{}
+    // ‹ › の中は英語の声、ほかは日本語の声。声が無い所は飛ばす
+    const e=enV(),ps=t.split(/[‹›]/).map((x,i)=>[i%2?x:yomi(x),i%2?e:v,i%2]).filter(([x,v])=>v&&/[ぁ-んァ-ヶ一-龥A-Za-z]/.test(x));
+    if(!ps.length)return chirp();
+    // cancel の直後に speak すると、Android で前の声と混ざったり消えたりするので少し空ける
+    setTimeout(()=>{if(me!==mouth)return end();utt=ps.map(([x,v,en],i)=>{const u=new SpeechSynthesisUtterance(x);u.voice=v;u.lang=en?v.lang.replace('_','-'):'ja-JP';u.pitch=en?1:slow?1.3:1.6;u.rate=en?slow?.6:.85:slow?.8:1.1;if(i===ps.length-1)u.onend=end;u.onerror=e=>me===mouth&&e.error==='not-allowed'?chirp():end();return u});utt.forEach(u=>speechSynthesis.speak(u))},60)})}
+// 声が終わり、かつ決めた時間がたつまで待つ。「はやく」で飛ばせる
+const rest=ms=>Promise.race([Promise.all([wait(ms),talk]),new Promise(r=>hurry=r)]);
+function say(t,c='stand',quiet){mark([]);t=Y(t);$('say').textContent=base=nu(t);pose(c);if(c==='trip')SE.trip();if(c==='shock')SE.boing();quiet?hush():speak(t)}
+let bits=[],going=false;
+function confetti(n=50){if(calm.matches)return;const c=$('fx'),g=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;
+  for(let i=0;i<n;i++){const a=-Math.PI/2+(Math.random()-.5)*2.6,s=5+Math.random()*9;bits.push({x:innerWidth/2,y:innerHeight*.45,vx:Math.cos(a)*s,vy:Math.sin(a)*s,r:Math.random()*3,w:7+Math.random()*6,c:pick(['#2f63e1','#1aa0e6','#53be70','#ffc83d','#ff5c8a','#a970ff']),l:0})}
+  const step=()=>{g.clearRect(0,0,c.width,c.height);bits=bits.filter(p=>p.l++<150&&p.y<c.height+20);for(const p of bits){p.vy+=.22;p.vx*=.985;p.x+=p.vx;p.y+=p.vy;p.r+=.15;g.save();g.translate(p.x,p.y);g.rotate(p.r);g.globalAlpha=Math.min(1,(150-p.l)/30);g.fillStyle=p.c;g.fillRect(-p.w/2,-p.w/4,p.w,p.w/2);g.restore()}going=bits.length>0;if(going)requestAnimationFrame(step)};
+  if(!going){going=true;requestAnimationFrame(step)}}
+// 札は問題の紙の上に出す。吹き出しには重ねない
+function pop(html,hold,all){document.querySelectorAll('.stamp').forEach(e=>e.remove());const n=document.createElement('div'),r=$('book').getBoundingClientRect();n.className='stamp'+(all?' all':'');n.innerHTML=Y(html);n.style.left=r.left+r.width/2+'px';n.style.top=Math.max(r.top+60,Math.min(r.top+r.height/2,innerHeight-80))+'px';document.body.append(n);
+  if(!calm.matches)n.animate([{scale:.4,opacity:0},{scale:1.18,opacity:1,offset:.15},{scale:1,opacity:1,offset:.28},{scale:1,opacity:1,offset:.85},{scale:.9,opacity:0}],{duration:hold});setTimeout(()=>n.remove(),hold-20)}
+const stamp=(a,b,all)=>SE.stamp()||pop(`<b>${a}</b>${b}`,all?2600:1500,all);
+function rain(){SE.rain();$('rain').innerHTML=Array.from({length:26},()=>thing.s.replace('<svg',`<svg style="left:${R(-2,94)}%;animation-delay:${R(0,700)}ms"`)).join('');setTimeout(()=>$('rain').innerHTML='',2600)}
+function gauge(){const lv=FORM[S.form].lv,a=lv?NEED[lv-1]:0,n=NEED[lv],m=Math.max(1,n-S.n);$('grow').innerHTML=`<i style="--p:${n?Math.min(1,(S.n-a)/(n-a))*100:100}%"></i>${n?'あと'+m:'MAX'}`;$('grow').setAttribute('aria-label',n?`あと ${m}かい たすけると ポンが そだつ`:'ポンは さいごまで そだった')}
+// 図鑑は育ち方の木。まだ会っていない姿は影と、育て方のヒントだけ見せる。タッチすると大きく見られる
+const SUIT=`<svg viewBox="-4 -8 112 90" aria-hidden="true" fill="none" stroke-linejoin="round">${HOOD(4,FORM.yurukawa.c)+FORM.yurukawa.over}</svg>`, ALL=Object.keys(FORM).length, snackOf=k=>child(FORM[k].from)===k?0:1;
+const zukan=(s,on=s.form)=>`<p class="tip">ポンずかん ${s.got.length}/${ALL}</p><div class="zukan">${Object.entries(FORM).map(([k,f])=>{const ok=s.got.includes(k);
+  return `<button data-z="${k}" class="z${f.ex||f.lv} ${ok?'':'yet'} ${k===on?'now':''}"${ok?'':' aria-label="まだ あって いない ポン"'}>${PON(k,0)}<span>${ok?f.name.replace('ポン','<wbr>ポン'):f.how||(k==='uchu'?`${LAST.length}しゅるい そろうと…？`:f.lv===2?`<em>${[FISH,THINGS[2].s][snackOf(k)]}</em>`:'？？？')}</span></button>`}).join('')}</div>`;
+const tip=(k,s)=>{const f=FORM[k],p=FORM[f.from];return k==='uchu'?'さいごの ポンを ぜんぶ そろえると、あえるかも…？':f.how?`ヒント：${f.how}と、あえるよ！`:!s.got.includes(f.from)?'まだ あって いない ポンから そだつよ。':f.lv===2?`${p.name}に、${['さかな','たこやき'][snackOf(k)]}を あげると…？`:`${p.name}が もっと そだつと…？`};
+let zs;
+async function album(s,k=s.form){zs=s;const d=$('zk'),f=FORM[k],ok=s.got.includes(k),t=ok?f.line||'たまごから うまれたよ！':tip(k,s),top=d.scrollTop;
+  d.innerHTML=`<section class="${ok?'':'yet'}"><div class="${ok?'dance':''}">${PON(k,0)}</div><p aria-live="polite"><b>${ok?f.name:'？？？'}</b>${t}</p></section>${zukan(s,k)}<button class="big" data-shut>とじる</button>`;
+  if(!d.open)d.showModal();d.scrollTop=top;if(ok)SE.boing();try{await Promise.race([ac?.resume(),wait(400)])}catch{}if(d.open&&zs===s)speak(ok?`${f.name}！ ${t}`:t)}
+const FIG={
+ kiku(){return '<button id="kiku" data-do="kiku"><b>🔊 もう いちど きく</b><small lang="en"></small></button>'},
+ text(p){return `<p class="para">${p.match(/[^。？！]+[。？！]*」?/g).map(t=>`<span>${t}</span>`).join('')}</p>`},
+ dots(rows,two){return `<svg viewBox="0 0 236 ${rows.length*26}" style="height:auto;width:min(100%,340px)" aria-label="${rows.join('こと ')}こ">${rows.map((n,j)=>[...Array(n)].map((_,i)=>(two&&j?`<rect x="${i*22+(i>4)*6+1}" y="${j*26+1}" width="22" height="24" rx="6" fill="#ffe680"/>`:'')+thing.s.replace('<svg',`<svg x="${i*22+(i>4)*6+2}" y="${j*26+3}" width="20" height="20"`)).join('')).join('')}</svg>`.replace('viewBox="0 0 236',`viewBox="0 0 ${Math.max(236,Math.max(...rows)*22+8)}`)},
+ tens(x,y,b){const w=x*20+8,col=(n,at,f)=>[...Array(n)].map((_,i)=>`<circle cx="${at+(i/5|0)*13}" cy="${7+i%5*12}" r="5" fill="${f}"/>`).join('');return `<svg viewBox="0 0 ${w+68} 62" style="height:auto;width:min(100%,${(w+68)*1.5}px)" stroke="#1f2328" stroke-width="1.8" aria-label="10の はこが ${x}つと ばら">${[...Array(x)].map((_,i)=>`<rect x="${1+i*20}" y="1" width="16" height="60" rx="3" fill="#8bd6ff"/><path d="M${9+i*20} 1v60${[13,25,37,49].map(h=>`M${1+i*20} ${h}h16`).join('')}"/>`).join('')}${col(y,w+4,'#ffe680')}${col(b,w+38,'#ff9cc7')}</svg>`},
+ line(m){return `<svg viewBox="0 0 ${m*26+52} 40" style="height:auto;width:min(100%,360px)" stroke="#1f2328" stroke-width="2" aria-label="${m}人の れつ"><text x="2" y="26" font-size="13" font-weight="900" fill="#1f2328" stroke="none">まえ</text>${[...Array(m)].map((_,i)=>`<g transform="translate(${46+i*26} 0)"><path d="M0 38q0-14 9-14t9 14z" fill="${['#8bd6ff','#ffe680','#ff9cc7'][i%3]}"/><circle cx="9" cy="14" r="8.500" fill="#fff"/><path d="M5 13v2M10 13v2" stroke-linecap="round"/></g>`).join('')}</svg>`},
+ ruler(s,e){return `<svg viewBox="0 0 252 58" style="height:auto;width:min(100%,380px)" fill="none" stroke="#1f2328" stroke-width="2" aria-label="ますの 上に おいた ぼう"><rect x="${16+s*22}" y="4" width="${(e-s)*22}" height="13" rx="4" fill="#ff9cc7"/>${[...Array(11)].map((_,i)=>`<path d="M${16+i*22} 21v20"/><text x="${16+i*22}" y="54" font-size="12" font-weight="700" text-anchor="middle" fill="#1f2328" stroke="none">${i}</text>`).join('')}<path d="M16 21h220M16 41h220"/></svg>`},
+ tri(a,b){const h=Math.sqrt(a*a-b*b/4),k=82/Math.max(h,b),x=70,w=b*k/2,y=8+h*k,t=(p,q,s,c='')=>`<text x="${p}" y="${q}" font-size="13" font-weight="900" text-anchor="middle" fill="${c||'#1f2328'}" stroke="none">${s}</text>`;return `<svg viewBox="0 0 140 ${y+20}" style="height:128px" stroke="#1f2328" stroke-width="2.500" stroke-linejoin="round" aria-label="二等辺三角形"><path d="M${x} 8L${x+w} ${y}H${x-w}z" fill="#ffe680"/><path d="M${x-w/2-5} ${8+h*k/2-3}l10 6M${x+w/2+5} ${8+h*k/2-3}l-10 6" stroke="#e5484d"/>${t(x-w/2-22,8+h*k/2+4,a+'cm')}${t(x,y+16,b+'cm')}</svg>`},
+ clock(h,m){const p=(d,r)=>`${60+r*Math.sin(d*Math.PI/180)} ${60-r*Math.cos(d*Math.PI/180)}`;
+  return `<svg viewBox="0 0 120 120" fill="none" stroke="#1f2328" stroke-linecap="round" aria-label="${h}時${m}分の とけい"><circle cx="60" cy="60" r="56" fill="#fff" stroke-width="4"/>${[...Array(60)].map((_,i)=>`<path d="M${p(i*6,53)}L${p(i*6,i%5?51:47)}" stroke-width="${i%5?1:2.5}"/>`).join('')}${[...Array(12)].map((_,i)=>{const[x,y]=p(i*30+30,38).split(' ');return `<text x="${x}" y="${+y+4.5}" font-size="13" font-weight="900" text-anchor="middle" fill="#1f2328" stroke="none">${i+1}</text>`}).join('')}<path d="M60 60L${p(h*30+m/2,24)}" stroke-width="6"/><path d="M60 60L${p(m*6,45)}" stroke="#ff5c8a" stroke-width="4"/><circle cx="60" cy="60" r="3.5" fill="#1f2328"/></svg>`},
+ graph(u,k){return `<svg viewBox="0 0 200 128" style="height:116px" fill="none" stroke="#1f2328" aria-label="ぼうグラフ">${[...Array(11)].map((_,i)=>`<path d="M34 ${108-i*10}H190" stroke-width="${i%5?.8:2}" opacity="${i%5?.45:1}"/>`+(i%5?'':`<text x="29" y="${112-i*10}" font-size="12" font-weight="700" text-anchor="end" fill="#1f2328" stroke="none">${i*u}</text>`)).join('')}<path d="M34 8V108" stroke-width="2"/>${k.map((n,i)=>`<rect x="${50+i*48}" y="${108-n*10}" width="26" height="${n*10}" fill="${['#ff9cc7','#8bd6ff','#ffe680'][i]}" stroke-width="2"/>`+(i?`<circle cx="${63+i*48}" cy="118" r="5" fill="#d5d2c8" stroke="none"/>`:thing.s.replace('<svg','<svg x="54" y="110" width="18" height="18"'))).join('')}</svg>`},
+ cake(a,b,c){const w=240/c;return `<svg viewBox="0 0 248 52" style="height:auto;width:min(100%,320px)" stroke="#1f2328" stroke-width="2.5" aria-label="${c}つに わけた カステラ">${[...Array(c)].map((_,i)=>`<rect x="${4+i*w}" y="4" width="${w}" height="44" fill="${i<a?'#ff9cc7':i<a+b?'#ffd84d':'#fff'}"/>`).join('')}</svg>`},
+ balls(r,k){return `<svg viewBox="0 0 ${k*50+8} 62" style="height:auto;width:min(100%,${k*62}px)" fill="none" stroke="#1f2328" stroke-width="2.5" aria-label="はこに ならんだ まる">${[...Array(k)].map((_,i)=>`<circle cx="${29+i*50}" cy="29" r="25" fill="#ffe680"/>`).join('')}<rect x="4" y="4" width="${k*50}" height="50"/><path d="M29 29H54" stroke="#e5484d" stroke-width="3.5"/><circle cx="29" cy="29" r="2.5" fill="#1f2328"/><text x="41" y="24" font-size="11" font-weight="900" text-anchor="middle" fill="#e5484d" stroke="none">${r}cm</text></svg>`}};
+// cells: 書いた分（筆算は右の位から、ほかは上から）。ポンの考えは、答えの選択肢に見えないようにメモの形で並べ、「へん？」だけを押せる形にする
+function draw(cells,o={}){cur=cells;
+  const cls=i=>`ans ${o.bad===i?'bad':''} ${o.fix?.includes(i)?'fix':''} ${o.fresh===i?'new':''}`,still=!['cold','write','ask'].includes(phase)||o.fix;
+  $('book').className=still?'still':'';
+  $('think').className=q.lay||'';$('think').innerHTML=q.good.map((_,i)=>{const c=cells[i];if(q.lay&&q.lay!=='rows')return c?`<button class="${cls(i)}" data-i="${i}"><span>${c.d}</span></button>`:`<div><span>${q.pon[i].d}</span></div>`;const n=`<em>${q.step?i+1:'一十百千'[i]}</em>`;return c?`<button class="${cls(i)}" data-i="${i}">${n}<span>${q.step?c.d:c.s}</span><u>へん？</u></button>`:`<div>${n}<span>${q.step?q.pon[i].d:q.pon[i].s}</span></div>`}).join('');
+  if(q.step)return $('calc').innerHTML='';
+  const row=(n,s)=>[s,...Array(4-len(n)).fill(''),...String(n)].map(x=>`<div>${x}</div>`).join('');
+  $('calc').innerHTML=row(q.a,'')+row(q.b,q.op)+[4,3,2,1,0].map(i=>{const c=cells[i],k=i&&cells[i-1]?.k&&i<=len(q.a)-1?`<small>${cells[i-1].k}</small>`:'';
+    return c?`<button class="${cls(i)}" data-i="${i}" aria-label="右から${i+1}ばんめ、${c.d}">${k}${c.d}</button>`:`<div class="ans">${k}</div>`}).join('')}
+// いま何をする時か。3つのうちの今の所を光らせる
+const STEPS=['まちがいを さがす','なおす','わけを おしえる'], bar=n=>`<ol class="steps">${STEPS.map((t,i)=>`<li class="${i+1===n?'on':i+1<n?'past':''}"${i+1===n?' aria-current="step"':''}>${t}</li>`).join('')}</ol>`;
+// 英語の つづりは、声が出せない時と、答えが分かった後だけ見せる
+const cap=()=>{const e=$('kiku')?.querySelector('small');if(e)e.textContent=!voice||!enV()||['teach','fixing','done'].includes(phase)?nu(q.en):''};
+const CAN=['ask','fix','teach'], ctl=h=>{cap();$('yomu').hidden=!CAN.includes(phase);$('ctl').innerHTML=Y(h);$('skip').hidden=phase==='fix'||phase==='teach'||/do="(clip|bye)"|ようすが|data-s/.test(h)}, todo=()=>mix(KINDS.filter(k=>!S.known.includes(k))).sort((a,b)=>(TEACH[a].late||0)-(TEACH[b].late||0));
+const STORY={'＋':[(a,b,n)=>`きのう ${n}が ${a}こ、きょうは ${b}こ うれたよ。あわせて なんこ ちゅうもんする？`,(a,b,n)=>`${n}を 東の まちへ ${a}こ、西の まちへ ${b}こ とどけるよ。あわせて なんこ？`],'－':[(a,b,n)=>`${n}が ${a}こ あったけど、ポンが ${b}こ つまみぐい。のこりは なんこ？`,(a,b,n)=>`${n}を ${a}こ つくるよ。もう ${b}こ できた。あと なんこ？`],'×':[(a,b,n)=>`1はこに ${n}が ${a}こ。${b}はこ とどけるよ。ぜんぶで なんこ？`,(a,b,n)=>`${n}は 1こ ${a}円。${b}こ かうと なん円？`]};
+const PICK=i=>bar(2)+(q.step?`<p class="tip">${q.en?'ほんとうは、どう 言って いた？':paper()?'ここ、ほんとうは どう かく？':'ここの かんがえ、ほんとうは どれ？'}</p><div class="pick">${q.opts.map((t,n)=>t===q.pon[i].d?'':`<button class="opt" data-n="${n}">${t}</button>`).join('')}</div>`:`<p class="tip">赤まるの 数字、ほんとうは なに？</p><div class="pad">${q.opts.map((v,n)=>`<button data-n="${n}"${v===q.pon[i].d?' disabled':''}>${v}</button>`).join('')}</div>`),
+ WHY=t=>bar(3)+'<p class="tip">どうして そうなるか、ポンに おしえて！</p>'+mix([[q.ok||t.ok,1],...t.ng]).map(([t,r])=>`<button class="opt" data-r="${r===1?'':r}">${nu(t)}</button>`).join('');
+const paper=()=>q.lay&&q.lay!=='rows', WO=()=>paper()?'ところ':q.en?'メモ':'かんがえ', HURRY='<button id="fast" data-do="hurry">▶▶ はやく</button>', TIP=()=>bar(1)+`<p class="tip">${q.en?'声と ちがう メモ':'へんな '+WO()}を 見つけたら、タッチ！</p>`, OK=(w='')=>`<button class="big" data-do="order">○ ぜんぶ あってる！</button>${w}`;
+async function write(cells,from=0,o={}){const me=++run; phase='write';
+  for(shown=from;shown<cells.length;){shown++;draw(cells.slice(0,shown),{...o,fresh:shown-1});say(cells[shown-1].s,'think',fast);SE.pencil();
+    await rest(fast?260:cells[shown-1].s.length*80+700); if(me!==run)return false;}
+  return true}
+// まだ教えていない種類を先に、そのあとは全部をまぜて1周ずつ
+function nextKind(){if(!deck.length){const n=todo();f=COURSE[course].first;deck=[...(S.known.length?n:[f,...n.filter(k=>k!==f)]),...mix(S.known)];if(deck[0]===lastKind)deck.push(deck.shift())}return lastKind=deck.shift()}
+function setup(kind,right){run++;phase='cold';lost=slip=false;wrote=null;since=Date.now();look=S.form;fast=acted=false;gauge();thing=deal(THINGS);const T=TEACH[kind];
+  if(T.op){q=make(T.op,right?undefined:kind);q.opts=[1,2,3,4,5,6,7,8,9,0];q.yen=T.op==='×'&&Math.random()<.5;q.story=STORY[q.op][q.yen||T.op!=='×'&&Math.random()<.5?1:0](q.a,q.b,thing.n)}
+  else{q=EN[kind]?eigo(kind):BANK[kind]?koku(deal(BANK[kind]),kind):step(kind,thing.n);q.opts=mix(q.opts);if(right)q.pon=q.good}
+  q.kind=kind;shown=0;$('story').innerHTML=(T.late?'<small>3学期に ならうよ</small>':'')+q.story.match(/[^。？]+[。？]*/g).map(t=>`<span>${Y(t)}</span>`).join('');$('fig').innerHTML=q.fig?FIG[q.fig[0]](...q.fig.slice(1)):'';
+  $('yomu').textContent=q.en?'🔊 ゆっくり きく':'🔊 ゆっくり よむ';$('what').innerHTML=q.en?'ポンの メモ<small>声と くらべてね</small>':paper()?`ポンが かいた もの<small>${q.lay==='bun'?'右から':'左から'} よんでね</small>`:`ポンの かんがえ<small>上から よんでね</small>`}
+// まちがえた後と「ゆっくり よむ」で、問題と考えを1つずつ、色をつけながら ゆっくり読む。途中で何か押したら、そこでやめる
+let lost=false, cur=[];
+const mark=els=>{document.querySelectorAll('.read').forEach(e=>e.classList.remove('read'));els.forEach(e=>e.classList.add('read'));els[0]?.scrollIntoView({block:'nearest'})};
+async function reread(){if(phase==='ask'&&!lost)hold();say(q.en?'ゆっくり 聞くね。メモと くらべてね':'ゆっくり よむね。いっしょに 見てね','think',1);const me=++run;
+  for(const [els,t] of [...q.en?[[[$('kiku')],eng(q.en)]]:[...document.querySelectorAll('#story>span,#fig .para>span')].map(e=>[[e],koe(e.innerHTML)]),...cur.map((c,i)=>[document.querySelectorAll(`#book [data-i="${i}"]`),c.s])]){
+    await wait(300);if(me!==run)return;mark(els);speak(t,1);await Promise.all([wait(t.length*130+500),talk]);if(me!==run)return}
+  say(phase==='fix'?`ここが へん。${hint()}`:phase==='teach'?'どうして そうなるのか、おしえて！':'どこが へんかな？ タッチして おしえて！','think');
+  if(phase!=='ask'||!lost)return;
+  // 見ているだけの子にも、どこが変だったかは伝わるように
+  await Promise.all([wait(6000),talk]);if(me===run){draw(q.pon,{bad:q.pon.findIndex((c,i)=>c.d!==q.good[i].d)});say('もしかして… ここ？ ほんとうは なんだろう？','think')}}
+const isRight=()=>q.pon.every((c,i)=>c.d===q.good[i].d);
+const oops=()=>{if(q.step)return q.oops;const n=num(q.pon),d=n-q.ans;return q.yen?`${n}円 はらったら ${Math.abs(d)}円 ${d>0?'はらいすぎ':'たりない'}！`:`${thing.n}が ${n}こ とどいた！ ${Math.abs(d)}こ ${d>0?'おおい':'たりない'}！`};
+// 1本: 初めての種類は けつまつを先に見せて、巻き戻して、書く。教えた種類は すぐ書く（半分は正しい）
+const sweep=()=>{stopWalk();document.querySelectorAll('.stamp').forEach(e=>e.remove());$('rain').innerHTML='';};
+async function clip(){sweep();document.body.classList.remove('over');const kind=nextKind(),quick=plays++&&S.known.includes(kind)&&Math.random()<.7;
+  setup(kind,quick&&Math.random()<.5);draw([]);phase='cold';SE.swipe();scrollTo(0,0);
+  if(!calm.matches)document.querySelector('main').animate([{transform:'translateY(60vh)',opacity:0},{transform:'none',opacity:1}],{duration:320,easing:'cubic-bezier(.25,1,.5,1)'});
+  const me=run;ctl(HURRY);head('write');
+  if(quick)say(deal(LINE.quick).replace('@',TEACH[kind].got));
+  else{rain();head('jiken');say(`${deal(LINE.hi)} ${q.mae||oops()}${q.step?'':' '+deal(LINE.why)}`,'trip');
+    await rest(3000);if(me!==run)return;hush();tune([900,760,640,520,420],.06,'square');stamp('◀◀','3びょう まえ…');head('write')}
+  await rest(1500);if(me!==run)return;
+  if(q.en){head('kiku');say('しーっ… いま きいてる','think',1);await wait(500);if(me!==run)return;speak(eng(q.en));ring();await rest(1200);if(me!==run)return}
+  ctl(TIP()+HURRY);if(await write(q.pon))ask()}
+// 英語をもう一度聞く。聞いている間は、ポンも書いたり渡したりしないで待つ
+const ring=()=>{const k=$('kiku');k?.classList.add('on');talk.then(()=>k?.classList.remove('on'))};
+async function kiku(){if(phase==='cold'||phase==='grow'||acted&&['write','fixing'].includes(phase))return;const w=phase==='write',n=shown,me=w?++run:0;if(phase==='ask'){if(lost)run++;else hold()}
+  speak(eng(q.en));ring();if(!w)return;await Promise.all([wait(900),talk]);if(me===run&&await write(q.pon,n))ask()}
+async function ask(){phase='ask';head('ask');const me=++run;say(`${deal(LINE.ask)} ${q.en?'こう 聞こえたよ':paper()?'こう かいたよ':q.step?'こう かんがえたよ':`こたえは ${num(q.pon)}${q.yen?'円':'こ'}`}。あってる？`);
+  for(const [i,w] of (ko()===2?['うごきだした…','行っちゃいそう……','行く、行くよ………']:ko()?['わたそうと してる…','わたしちゃいそう……','わたす、わたすよ………']:['おそうと してる…','おしちゃいそう……','おす、おすよ………']).entries()){tense=[me,i];ctl(bar(1)+`<p class="tip">${q.en?'ポンの メモ、':paper()?'':'ポンの かんがえ、'}どこが へん？ タッチしてね</p>${OK(`<p class="push"><span>ポンが ${ko()===2?'メモを 見て':ko()?'この かみを':'ちゅうもんボタンを'} ${w}</span><button class="mini" data-do="hold">まって！</button></p>`)}`);await Promise.all([wait(4500),talk]);if(me!==run)return}
+  order()}
+function order(){run++;if(isRight())return done();
+  lost=true;if(acted)slip=true;phase='ask';rain();SE.oops();head('jiken');say(`${oops()} ${deal(LINE.fail)}`,'trip');
+  ctl(bar(1)+`<p class="tip">${paper()?'どこの せい？':`どの ${WO()}の せい？`} へんな ところを タッチ！</p>`);
+  const me=run;Promise.all([wait(3000),talk]).then(()=>me===run&&reread())}
+const NEXT=()=>'<button class="big" data-do="clip">つぎの やらかしを 見る ↑</button>'+(FORM[S.form].lv>2?'<button class="opt" data-do="egg">🥚 あたらしい たまごへ（ポンは ずかんへ）</button>':'')+'<button class="opt" data-do="zukan">ポンずかんを 見る</button><button class="opt" data-do="bye">きょうは ここまで（えらい）</button>';
+async function done(){phase='done';$('book').className='still';const me=run;if(acted){S.saved++;S.n++;jot();save()}combo=acted?combo+1:0;const l=LADDER[Math.min(Math.max(combo,1),6)-1];gauge();rain();confetti(50);tone(l,0);tone(l*1.5,.11);
+  head('ok');stamp(combo<2?(acted?'+1 えらい！':'ぴったり！'):combo+' COMBO!',combo<2?'ポンが すくわれた':'とまらない');say(`ぴったり！ ${S.saved&&S.saved%10===0&&acted?`これで ${S.saved}かいめ！ すごい せんせいだ！`:deal(LINE.done)}`,'dance');
+  const lv=FORM[S.form].lv;if(!acted||lv>2||S.n<NEED[lv]){ctl(NEXT());if(q.en){await Promise.all([wait(1900),talk]);if(me===run&&phase==='done'){say('いっしょに 言って みよう！ '+eng(q.mane),'dance');ring()}}return}
+  ctl('<button class="big" disabled>ポンの ようすが…</button>');await Promise.all([wait(1900),talk]);if(me!==run)return;
+  if(lv!==1)return grow(lv?child(S.form):S.p>4?'hoppe':S.f?'hachi':'megane');
+  phase='snack';head('snack');say('ぐぅ〜。おなか すいた！ ごほうびは どれが いい？','shock');
+  ctl(`<p class="tip">どれを あげる？ そだち方が かわるよ！</p><div class="two snack">${[FISH+'さかな',THINGS[2].s+'たこやき',SUIT+'きぐるみ'].map((h,i)=>`<button class="opt" data-s="${i}">${h}</button>`).join('')}</div>`)}
+async function flick(a,b,me){for(let i=0;i<(calm.matches?0:9);i++){look=i%2?a:b;pose('grow');tone(330*1.12**i,0,'square',.14,.08);await wait(300-i*22);if(me!==run)return false}return me===run}
+function born(k,word,line){look=k;phase='done';gauge();confetti(140);fanfare();stamp(FORM[k].name,word,1);say(line,'dance');ctl(NEXT())}
+const become=(k,o)=>{const from=S.form;Object.assign(S,{form:k},o);if(!S.got.includes(k))S.got.push(k);save();return from};
+async function grow(k){const me=++run,from=become(k);phase='grow';head('grow');ctl('<button class="big" disabled>ポンの ようすが…</button>');say('あれ？ からだが… ムズムズ する！','shock');await Promise.all([wait(1500),talk]);
+  if(me===run&&await flick(from,k,me))born(k,'に そだった！',FORM[k].line+' せんせいの おかげだよ！')}
+// さいごまで育ったら、たまごからもう一度。6しゅるいの さいごが そろうと、とくべつなポンが生まれる
+async function egg(){const me=++run,all=LAST.every(k=>S.got.includes(k))&&!S.got.includes('uchu'),k=all?'uchu':'chibi',old=become(k,{n:all?NEED[2]:0,f:0,p:0});document.querySelectorAll('.stamp').forEach(e=>e.remove());phase='grow';head('grow');look='egg';ctl('<button class="big" disabled>たまごの ようすが…</button>');
+  say(`${FORM[old].name}は ずかんへ おひっこし！ あたらしい たまごが きたよ！`);await Promise.all([wait(1500),talk]);if(me!==run)return;say('コツ… コツコツ… うまれる！','shock');await Promise.all([wait(1200),talk]);
+  if(me===run&&await flick('egg',k,me))born(k,'が うまれた！',(FORM[k].line||'')+' はじめまして、せんせい！')}
+// ゆっくり考えたい時は、ポンを待たせておける
+function hold(){run++;ctl(bar(1)+`<p class="tip">${q.en?'声と ちがう メモ':'へんな '+WO()}を タッチ。ぜんぶ あってたら 下の ボタン</p>`+OK())}
+function touch(i){
+  if(phase!=='write'&&phase!=='ask')return;const same=q.pon[i].d===q.good[i].d,late=q.step&&i!==q.bad;
+  if(same||late){tone(240);if(phase==='write')return;slip=true;hold();return say(!same?'そこも へん！ でも、もっと 上から おかしいかも？':q.pon[i].s!==q.good[i].s?'かいた 数字は あってるよ。でも、なにか わすれた かも…？ つぎの くらいを 見て！':`${deal(LINE.fine)} ほかも 見てくれる？`,'think')}
+  run++;acted=true;wrote={n:thing.n,...Object.fromEntries(['story','fig','lay','op','a','b','good','pon','ok','en'].map(k=>[k,q[k]])),bad:i};S.f+=phase==='write';phase='fix';hit=i;tune([880,660]);draw(q.pon.slice(0,Math.max(shown,i+1)),{bad:i});head('fix');
+  say(`${deal(LINE.found)} ほんとうは なんだろう？`,'shock');
+  // ポンのまちがえた答えは、もう変だと分かっているので選ばせない
+  ctl(PICK(i))}
+function hint(){if(q.step)return q.hint;const i=hit,x=dg(q.a,i),y=dg(q.b,i);
+  return q.op==='×'?(i<len(q.a)?`${x}かける${q.b}に、右から くりあげた数は あるかな？`:'その 右の 計算から、くりあがって くる数だよ'):q.op==='＋'?`${x}たす${y}に、右からの くりあがりは あるかな？`:`${x}ひく${y}。ひけるかな？ 右の くらいに 1 くりさげて いないかな？`}
+function digit(n){const v=q.opts[n];if(v!==q.good[hit].d){slip=true;tone(200,0,'triangle',.3);document.querySelector(`#ctl [data-n="${n}"]`).disabled=true;return say(`${q.step?'うーん、ちがうかも。':v+'？ うーん、いっしょに 考えて。'} ${hint()}`,'think')}
+  tune([660,880]);draw(q.pon.slice(0,Math.max(shown,hit+1)).map((c,i)=>i===hit?q.good[i]:c),{fix:[hit]});phase='teach';head('teach');const t=TEACH[q.kind];say(`${q.en?`それか！ ‹${q.w}›！`:q.step?'それか！':v+'か！'} ${deal(LINE.why2)}`);
+  ctl(WHY(t))}
+async function teach(r){if(phase!=='teach')return;if(r){slip=true;tone(260);return say(r,'shock')}
+  phase='fixing';if(!S.known.includes(q.kind)){S.known.push(q.kind);save()}tune([523,659,784]);say(`${deal(LINE.got)} かきなおす！`,'shock');ctl('<p class="tip">ポンが なおしているよ…</p>'+HURRY);
+  const fix=q.good.map((c,i)=>c.d!==q.pon[i].d?i:-1).filter(i=>i>=0),me=++run;fast=false;await rest(1500);if(me!==run)return;
+  if(!await write(q.good,fix[0],{fix}))return;
+  q.pon=q.good;order()}
+// 終わったら、ポンが下を歩いて話す。ここでは上の吹き出しは出さない
+function bye(){sweep();run++;phase='end';look=S.form;head('end');gauge();document.body.classList.add('over');const t=Y(deal(LINE.bye)),lv=FORM[S.form].lv;
+  const l=DB.log,ok=l?.d===today()&&picks().length;ctl(`${ok?`<div class="kazu"><span>きょう<b>${l.q.length}</b>もん おしえた！</span>${paws(l)}${total()>l.q.length?`<small>いままでに ぜんぶで ${total()}もん</small>`:''}</div>`:''}<p class="tip">きょうは おしまい。${lv<3?`あと ${Math.max(1,NEED[lv]-S.n)}かいで、また そだつよ。`:'さいごまで そだった！ たまごを むかえられるよ。'}</p>${ok?'<button class="big go" data-do="kami">しゅくだいの かみを つくる</button>':''}<button class="big" data-do="clip">もっと やる！</button><button class="opt" data-do="home">コースを えらびなおす</button>${zukan(S)}`);scrollTo(0,0);walk(t);speak(t)}
+function walk(t){stopWalk();const w=document.createElement('div');w.id='walk';w.innerHTML=`<button class="pon walk" aria-label="ポンを つつく">${PON()}</button><span>${t}</span>`;document.body.append(w);
+  const a=70,b=Math.max(a+20,innerWidth-172),ms=(b-a)*2/38*1000;
+  if(calm.matches)w.style.left=b+'px';else{w.animate([{transform:`translateX(${b}px)`},{transform:`translateX(${a}px)`,offset:.5},{transform:`translateX(${b}px)`}],{duration:ms,iterations:Infinity});w.firstChild.animate([{transform:'scaleX(-1)'},{transform:'scaleX(-1)',offset:.499},{transform:'none',offset:.5},{transform:'none'}],{duration:ms,iterations:Infinity})}
+  murT=setInterval(()=>mur(deal(MUR)),6500)}
+function mur(t){const s=$('walk')?.querySelector('span');if(!s)return;const n=s.cloneNode();n.textContent=Y(t);s.replaceWith(n)}
+function stopWalk(){clearInterval(murT);$('walk')?.remove()}
+// つつくと、吹き出しの中身を少しの間だけ入れ替える（別の吹き出しは出さない）
+function poke(){SE.boing();S.p++;const t=deal(POKE);if(phase==='end')return hush(),mur(t);if(phase!=='ask'&&phase!=='done')return;$('say').textContent=t;pose('shock');setTimeout(()=>{if($('say').textContent===t)$('say').textContent=base},1200)}
+function save(){try{localStorage.setItem('pon',JSON.stringify(DB))}catch{}}
+// 保存は {1:…, 3:…}。前の版の {known, saved} は3年生コースの記録として、助けた数に近い姿で引き継ぐ
+const fresh=()=>({known:[],saved:0,n:0,f:0,p:0,form:'chibi',got:['chibi']}), num0=x=>Number.isInteger(x)&&x>=0?x:0;
+function load(c,o){const s=fresh();if(!o||typeof o!=='object')return s;s.known=[...new Set(Array.isArray(o.known)?o.known:[])].filter(k=>kinds(c).includes(k));
+  if(!o.got){s.saved=s.n=Number.isInteger(o.saved)?num0(o.saved):s.known.length;const w=['chibi','megane','tencho','osama','uchu'],i=[2,8,15,45].filter(n=>s.n>=n).length;s.form=w[i];s.got=w.slice(0,i+1);return s}
+  for(const k of ['saved','n','f','p'])s[k]=num0(o[k]);if(FORM[o.form])s.form=o.form;s.got=Object.keys(FORM).filter(k=>k==='chibi'||k===s.form||(Array.isArray(o.got)&&o.got.includes(k)));return s}
+// ---- 自由宿題の紙。数えるのは、子どもが自分で決めて助けた問題だけ。最後に遊んだ日の分を端末の中に残す
+let slip=false, wrote=null, since=0, sheet=null;
+const today=()=>new Date().toLocaleDateString('sv'), KAMI=`.k{position:relative;width:210mm;height:297mm;background:#fff;color:#1f2328;font:700 10.5pt/1.5 'Zen Maru Gothic',sans-serif;overflow:hidden;word-break:keep-all;overflow-wrap:anywhere}
+.k *{box-sizing:border-box;margin:0;padding:0;min-width:0}.k small{font-size:9pt;color:#4a4f57}.k h1{font-size:20pt;line-height:1.2;font-weight:900}.k h2{font-size:12pt;font-weight:900;margin-bottom:1mm}.k h2 small{margin-left:2mm}
+.k .cm{position:absolute;left:19mm;top:6mm}.k .cut{position:absolute;left:19mm;top:12mm;width:172mm;height:246mm;border:1px dashed #8a8f98;padding:5mm 8mm;display:grid;grid-template-rows:16mm 10mm 33mm 65mm 58mm 1fr;row-gap:3.5mm}
+.k .cut>*{min-height:0;overflow:hidden}.k .ft{position:absolute;left:19mm;right:19mm;top:261mm;font-size:8.5pt;color:#4a4f57;word-break:normal}
+.k .top{display:grid;grid-template-columns:1fr 60mm;align-items:end}.k .na{border-bottom:1.2px solid;height:9mm;align-self:start;display:flex;align-items:flex-end}
+.k .me{border:1.5px solid;border-radius:2mm;padding:0 3mm;display:flex;align-items:center;gap:3mm}.k .me b,.k .why b{font-weight:900}
+.k .cnt{display:grid;grid-template:20mm 12mm/auto minmax(0,1fr);column-gap:5mm;border:1.5px solid;border-radius:3mm;padding:0 3mm;align-items:center}.k .cnt p:first-child{font-size:13pt;font-weight:900;white-space:nowrap}.k .cnt p:first-child b{font-size:38pt;line-height:1;font-weight:900;margin:0 1mm}.k .paws{display:flex;flex-wrap:wrap;gap:1mm;align-content:center}.k .paws svg{width:var(--p);height:var(--p)}.k .cnt .l{grid-column:1/-1;font-size:9.5pt;line-height:1.35;border-top:1px dotted #8a8f98;height:100%;display:flex;gap:4mm;align-items:center;justify-content:space-between}.k .cnt .l span span{display:inline-block;margin-right:3.5mm}.k .cnt .l b{white-space:nowrap;font-weight:900;font-size:12.5pt;flex:none}
+.k .q{display:flex;flex-direction:column}.k .bd{flex:1;min-height:0;display:flex;gap:5mm;align-items:center;padding-top:1mm}.k .bd>svg{flex:none;width:auto!important;height:auto!important;max-width:58mm;max-height:100%}.k .bd>svg[viewBox="0 0 120 120"]{height:29mm!important}.k .why{background:#eef0f2;border-radius:2mm;padding:1mm 3mm;margin-top:1mm;display:flex;gap:3mm}
+.k ol{list-style:none;flex:1;display:grid;gap:.6mm;font-size:11.5pt;line-height:1.35}.k li{display:grid;grid-template-columns:6mm 1fr}.k li em,.k .no{font-style:normal}.k s{color:#4a4f57;text-decoration-thickness:1.6px}.k .tg{font-size:8.5pt;font-weight:900;color:#1f2328;border:1.2px solid;border-radius:9mm;padding:0 1.6mm;margin:0 1.5mm 0 0;white-space:nowrap}.k li b{font-weight:900}
+.k .fr{display:inline-grid;vertical-align:middle;text-align:center;line-height:1;margin:0 1mm;font-size:.8em}.k .fr i{font-style:normal;padding:0 1mm}.k .fr i+i{border-top:1.5px solid}
+.k .cmp{flex:1;display:flex;gap:6mm;align-items:center;justify-content:center}.k .cmp>div{text-align:center}.k .cmp>i{font-style:normal;font-size:18pt}
+.k .hs{display:grid;grid-template-columns:repeat(5,var(--c,9.5mm));font:400 21pt/var(--c,9.5mm) 'Yusei Magic','Zen Maru Gothic',sans-serif;text-align:center;margin-top:1mm}.k .hs i{font-style:normal;height:var(--c,9.5mm);position:relative}.k .hs .a{border-top:1.8px solid}.k .hs .x::after{content:'';position:absolute;inset:.4mm;border:1.6px solid;border-radius:50%}
+.k .gr{border:solid #8a8f98;border-width:1px 0 0 1px}.k .gr i{border:solid #8a8f98;border-width:0 1px 1px 0}
+.k .tx{margin:1mm auto 0;font:400 15pt/1.45 'Yusei Magic','Zen Maru Gothic',sans-serif;text-align:left}.k .bun{writing-mode:vertical-rl;height:34mm;word-break:normal;line-break:strict}.k .tx b{font-weight:400;border-right:2px solid}.k .yoko{font-size:21pt}.k .yoko b{border-right:0;border-bottom:2px solid}
+.k .para{writing-mode:vertical-rl;flex:none;height:100%;max-height:38mm;font-size:9.5pt;line-height:1.55;border:1px solid #8a8f98;border-radius:2mm;padding:1.5mm;word-break:normal;line-break:strict}
+.k .wr{border:1px solid #8a8f98;border-radius:2mm;flex:none}.k .an{display:flex;gap:4mm;align-items:flex-end;height:9.5mm;flex:none}.k .an span{border-bottom:1px solid #8a8f98;height:8mm;flex:1}.k .an span:first-of-type{flex:0 0 12mm}
+.k .me2{width:32mm;text-align:center;font-size:9.5pt;line-height:1.4;flex:none}.k .me2 svg{width:20mm;height:21mm;display:block;margin:0 auto 1mm}
+.k .li{border-bottom:1px solid #8a8f98;height:9mm;display:flex;align-items:flex-end;color:#4a4f57}
+.en{font-weight:900;font-size:1.12em}.k ol small{font-size:.78em;color:#4a4f57;margin-right:2mm;font-weight:700}.e{font-style:normal;margin-right:1mm}.iro{display:inline-block;width:1em;height:1em;border:.4mm solid #1f2328;border-radius:50%;vertical-align:-.12em;margin-right:1.2mm}.kt{width:1.2em;height:1.2em;vertical-align:-.25em;margin-right:1.2mm}.abc{font-weight:900;font-size:1.15em}
+`;
+function jot(){const d=today();if(DB.log?.d!==d)DB.log={d,t:since,ms:0,q:[]};const l=DB.log;
+  l.ms+=Math.min(Date.now()-since,3e5); // 途中で席を立っても、1問は5分まで
+  l.q.push({k:q.kind,c:course,r:+slip,...(wrote&&{q:wrote})})}
+const loadLog=l=>l&&typeof l.d==='string'&&Array.isArray(l.q)?{d:l.d,t:num0(l.t),ms:num0(l.ms),q:l.q.filter(e=>e&&TEACH[e.k]&&COURSE[e.c]&&(!e.q||Array.isArray(e.q.good)&&Array.isArray(e.q.pon)))}:undefined;
+const total=()=>Object.keys(COURSE).reduce((n,c)=>n+DB[c].saved,0);
+// 1問に1つの足あと。ぬってあるのは1回で、線だけのは考えなおして
+const PAW=r=>`<svg viewBox="0 0 24 24" fill="${r?'#fff':'#1f2328'}" stroke="#1f2328" stroke-width="1.6"><ellipse cx="4.500" cy="11" rx="2.400" ry="3.200"/><ellipse cx="9.300" cy="5.600" rx="2.500" ry="3.400"/><ellipse cx="14.700" cy="5.600" rx="2.500" ry="3.400"/><ellipse cx="19.500" cy="11" rx="2.400" ry="3.200"/><path d="M12 11.500c3.500 0 6.500 3.800 6.500 6.800 0 2.300-1.700 3.200-3.300 3.200-1.300 0-2-.6-3.200-.6s-1.900.6-3.200.6c-1.600 0-3.300-.9-3.300-3.200 0-3 3-6.800 6.500-6.800z"/></svg>`;
+const paws=l=>`<div class="paws" style="--p:${[[7,10],[16,8.4],[30,5.5],[60,3.9]].find(([n])=>l.q.length<=n)?.[1]??2.5}mm">${l.q.slice(0,99).map(e=>PAW(e.r)).join('')}</div>`;
+// 先生に見せる1問の候補: 種類ごとに1つ。考えなおした問題を先に選ぶ
+const picks=()=>{const m=new Map();for(const e of DB.log?.q||[])if(e.q&&(!m.has(e.k)||e.r>=m.get(e.k).r))m.set(e.k,e);return [...m.values()].slice(-4)};
+const hs=(p,cells,o={})=>`<div class="hs">${[[p.a,''],[p.b,p.op]].map(([n,s])=>[s,...Array(4-len(n)).fill(''),...String(n)].map(x=>`<i>${x}</i>`).join('')).join('')}${[4,3,2,1,0].map(i=>`<i class="a ${o.bad===i?'x':''}">${cells[i]?.d??''}</i>`).join('')}</div>`;
+const koku1=(p,cells,t)=>`<div class="tx ${p.lay}">${cells.map((c,i)=>i===p.bad&&t?`<${t}>${c.d}</${t}>`:c.d).join('')}</div>`, isKaki=p=>p.lay&&p.lay!=='rows', tag=t=>`<span class="tg">${t}</span>`;
+function taught(p,T){const g=T('おしえた','教えた');
+  if(p.op||isKaki(p)){const f=(c,o)=>p.op?hs(p,c,o):koku1(p,c,o.t);return `<div class="cmp"><div>${tag('ポン')}${f(p.pon,{bad:p.bad,t:'s'})}</div><i>→</i><div>${tag(g)}${f(p.good,{t:'b'})}</div></div>`}
+  return `<ol>${p.good.map((c,i)=>`<li><em>${i+1}</em><span>${i===p.bad?`${tag('ポン')}<s>${p.pon[i].d}</s></span></li><li><em></em><span>${tag(g)}<b>${c.d}</b>`:c.d}</span></li>`).join('')}</ol>`}
+// 紙の上でも先生役を続ける: ポンがもう1問といて、子どもが丸つけをする。長い文章の種類は、紙に入る種類に替える
+function extra(e){const k=e.q.fig?.[0]==='text'?COURSE[e.c].first:e.k,T=TEACH[k];let p,i=0;thing=pick(THINGS);
+  do p=T.op?make(T.op,k):EN[k]?eigo(k):BANK[k]?koku(pick(BANK[k]),k):step(k,thing.n);while(p.story&&(p.en||p.story)===(e.q.en||e.q.story)&&i++<50);
+  if(T.op)p.bad=p.good.findIndex((c,i)=>c.d!==p.pon[i].d);return p}
+const kotae=p=>p.op?`正しい答えは ${p.good.map(c=>c.d).reverse().join('')}`:isKaki(p)?`「${koe(p.pon[p.bad].d)}」を「${koe(p.good[p.bad].d)}」に直します`:`${p.bad+1}番${p.en&&p.good.filter((c,i)=>c.d!==p.pon[i].d).length<2?'':'から'}がまちがいで、正しくは「${p.en?nu(p.good[p.bad].s):koe(p.good[p.bad].d)}」`;
+function kamiHtml(e,x){const l=DB.log,p=e.q,T=(a,b)=>COURSE[e.c].g===1?a:b,Z=t=>COURSE[e.c].g===1?t.replace(/数字|計算|[数方行顔考者]/g,k=>HIRA[k]):t,d=new Date(l.t),n=l.q.length,sum=total(),mon=d.getMonth()+1,h=d.getHours(),th=thing;
+  // 紙からは声が出ないので、英文をのせて、おうちの人に読んでもらう
+  const eb=(p,t)=>p.en?`<br><span class="en">${nu(p.en)}</span>${t}`:'';
+  const cs=[...new Set(l.q.map(e=>e.c))],names=[...new Set(cs.map(c=>`${COURSE[c].g}年生 ${[T('さんすう','算数'),T('こくご','国語'),'外国語活動'][COURSE[c].ko||0]}`))].join('・');
+  const m=new Map();for(const e of l.q)m.set(e.k,(m.get(e.k)||0)+1);const ks=[...m].sort((a,b)=>b[1]-a[1]).slice(0,5).map(([k,n])=>`<span>${TEACH[k].got}<small>×${n}</small></span>`).join(' ')+(m.size>5?` <span>ほか ${m.size-5}しゅるい</span>`:'');
+  const fig=(p,t)=>{thing=THINGS.find(x=>x.n===t)||THINGS[0];return p.fig&&!p.en?FIG[p.fig[0]](...p.fig.slice(1)):''};
+  const body=`<div class="k"><small class="cm">✂ ノートに はる ときは、点線で 切ってね（B5の ノートに 入る 大きさ）</small><div class="cut">
+<div class="top"><h1>${T('ポンに おしえた きろく','ポンに 教えた きろく')}</h1><p class="na">${T('なまえ','名前')}</p><p>${mon}月${d.getDate()}日（${'日月火水木金土'[d.getDay()]}）　${h<12?T('ごぜん','午前'):T('ごご','午後')}${h%12||12}${T('じ','時')}${d.getMinutes()}${T(pun(d.getMinutes()).replace(/\d+/,''),'分')}から ${Math.max(1,Math.round(l.ms/6e4))}${T(pun(Math.max(1,Math.round(l.ms/6e4))).replace(/\d+/,''),'分')}</p><p>${names}</p></div>
+<p class="me"><b>めあて</b>${T('ポンの まちがいを 見つけて、わけを おしえる。','ポンの まちがいを 見つけて、どうして そうなるか せつ明する。')}</p>
+<div class="cnt"><p>${T('きょう','今日')}<b>${n}</b>${T('もん おしえた！','問 教えた！')}</p>${paws(l)}<p class="l"><span>${Z(ks)}</span>${sum>n?`<b>${T('いままでに ぜんぶで','今までに 全部で')} ${sum}${T('もん','問')}</b>`:''}</p></div>
+<div class="q"><h2>${T('いちばん 見せたい もんだい','いちばん 見せたい 問題')}</h2><p>${Z(p.story)}${eb(p,'')}</p><div class="bd">${fig(p,p.n)}${Z(taught(p,T))}</div><p class="why"><b>わけ</b>${Z(nu(p.ok||TEACH[e.k].ok))}</p></div>
+<div class="q"><h2>${T('ポンが もう 1もん といたよ。まるつけを してね','ポンが もう1問 といたよ。赤ペンで 丸つけを してね')}</h2>${x.op?'':`<p>${Z(x.story)}${eb(x,'（おうちの人に 読んで もらってね）')}</p>`}<div class="bd">${x.op?hs(x,x.pon):fig(x,th.n)+(isKaki(x)?koku1(x,x.pon):`<ol>${x.pon.map((c,i)=>`<li><em>${i+1}</em><span>${Z(c.d)}</span></li>`).join('')}</ol>`)}
+${x.op||isKaki(x)?`<div class="me2">${PON(S.form,0)}${T('あってる？ ちがったら ただしく かいてね','あってる？ ちがったら 正しく 書いてね')}</div>${x.op?`<div class="hs gr">${'<i></i>'.repeat(15)}</div>`:`<div class="wr" style="${x.lay==='bun'?'width:30mm;height:36mm':'width:55mm;height:18mm'}"></div>`}`:''}</div>${x.op||isKaki(x)?'':`<p class="an">${T('へんな ばんごう','へんな 番号')}<span></span>${T('ただしくは','正しくは')}<span></span></p>`}</div>
+<div><h2>ふりかえり<small>${T('わかった ことを、ポンに ひとこと','今日 分かった ことを、ポンに ひとこと')}</small></h2><p class="li">ポンへ</p><p class="li"></p><p class="li"></p></div></div>
+<p class="ft">おうちの方へ　丸つけの答え：${kotae(x)}。足あとは1問に1つで、ぬってあるのは1回で教えられた問題、線だけのは考えなおして教えられた問題です。<br>「ポンの やらかし」で遊んだ記録から作りました。めあてと記録はアプリが、名前・丸つけ・ふりかえりはお子さんが書きます。</p></div>`;thing=th;return body}
+// 紙を絵にして、A4・1枚の PDF に包む。外の部品は使わない。字の形は、遊ぶ時に取ってあるものを使うので電波が無くても作れる
+const b64=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)});
+async function kamiFont(t){const css=await(await fetch(document.querySelector('link[href*="css2"]').href)).text(),cs=[...new Set(t)].map(c=>c.codePointAt(0));
+  return(await Promise.all(css.match(/@font-face\s*{[^}]+}/g).filter(f=>!/weight: 500/.test(f)&&(f.match(/unicode-range:([^;]+)/)?.[1].split(',')||['U+0-10FFFF']).some(x=>{const[a,b=a]=x.trim().slice(2).split('-').map(h=>parseInt(h,16));return cs.some(c=>c>=a&&c<=b)})).map(async f=>{const u=f.match(/https:[^)]+/)[0];try{return f.replace(u,await b64(await(await fetch(u)).blob()))}catch{return ''}}))).join('')}
+function pdf(j,w,h){const out=[],at=[];let n=0;const add=s=>{const b=typeof s==='string'?new TextEncoder().encode(s):s;out.push(b);n+=b.length},ob=s=>{at.push(n);add(`${at.length} 0 obj\n${s}`)},d='q 595.28 0 0 841.89 0 0 cm /I Do Q';
+  add('%PDF-1.4\n');ob('<</Type/Catalog/Pages 2 0 R>>\nendobj\n');ob('<</Type/Pages/Kids[3 0 R]/Count 1>>\nendobj\n');ob('<</Type/Page/Parent 2 0 R/MediaBox[0 0 595.28 841.89]/Resources<</XObject<</I 5 0 R>>>>/Contents 4 0 R>>\nendobj\n');ob(`<</Length ${d.length}>>stream\n${d}\nendstream\nendobj\n`);
+  ob(`<</Type/XObject/Subtype/Image/Width ${w}/Height ${h}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${j.length}>>stream\n`);add(j);add('\nendstream\nendobj\n');const x=n;
+  add(`xref\n0 6\n0000000000 65535 f \n${at.map(a=>String(a).padStart(10,'0')+' 00000 n \n').join('')}trailer<</Size 6/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`);return new Blob(out,{type:'application/pdf'})}
+async function kamiMake(e){const el=document.createElement('div');el.innerHTML=kamiHtml(e,extra(e));const W=2480,H=3508,css=(await kamiFont(el.textContent).catch(()=>''))+KAMI;
+  const im=new Image;im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 793.7 1122.5"><foreignObject width="794" height="1123"><style xmlns="http://www.w3.org/1999/xhtml">${css.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</style>${new XMLSerializer().serializeToString(el.firstChild)}</foreignObject></svg>`);
+  await im.decode();await wait(300); // 埋め込んだ字が使えるようになるまで
+  const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,H);g.drawImage(im,0,0,W,H);
+  const jpg=await new Promise(r=>c.toBlob(r,'image/jpeg',.9));return{jpg,pdf:pdf(new Uint8Array(await jpg.arrayBuffer()),W,H)}}
+// 画面: 見せたい1問を選ぶ → できた紙を見る → PDF を送る・保存する
+const iu=t=>`<div class="iu">${PON(S.form,0)}<p aria-live="polite">${Y(t)}</p></div>`, saki=(p,c)=>p.op?p[c].map(x=>x.d).reverse().join(''):p[c][p.bad].d;
+function kami(){stopWalk();const l=DB.log,ps=picks();if(!ps.length)return;if(!begun){begun=true;course=l.q.at(-1).c;S=DB[course];KINDS=kinds(course);$('cover').hidden=true;gauge()}
+  run++;phase='end';document.body.classList.add('over');head('kami');const t='どれを いちばん 先生に 見せたい？ ポンは ぜんぶ じまんしたい！';
+  ctl(`${iu(t)}<p class="tip">えらんだ もんだいが、かみの まん中に 大きく のるよ</p>${ps.map((e,i)=>`<button class="opt kq" data-k="${i}"><b>${TEACH[e.k].got}</b><span><s>${saki(e.q,'pon')}</s> → ${saki(e.q,'good')}</span></button>`).join('')}<button class="opt" data-do="bye">もどる</button>`);scrollTo(0,0);speak(t)}
+async function kamiPick(i){const e=picks()[i],me=++run;if(!e)return;ctl(iu('かみに かいて いるよ… まってね！'));SE.pencil();
+  try{sheet=await kamiMake(e)}catch{if(me===run)ctl(iu('あれれ、かみが やぶけちゃった。もう いちど やってみて！')+'<button class="big" data-do="kami">もう いちど</button>');return}
+  if(me!==run)return;const t='できた！ つづきは、かみに かいてね。せんせい！',u=URL.createObjectURL(sheet.jpg);
+  ctl(`${iu(t)}<img class="kami" alt="できあがった かみ" src="${u}"><button class="big go" data-do="send">PDFを おくる・ほぞんする</button><button class="opt" data-do="kami">ほかの もんだいに かえる</button><button class="opt" data-do="bye">もどる</button><p class="oya">おうちの方へ：コンビニのコピー機では「A4・普通紙・白黒」を選んでください。</p>`);scrollTo(0,0);confetti(50);speak(t)}
+async function send(){if(!sheet)return;const f=new File([sheet.pdf],`pon-${DB.log.d}.pdf`,{type:'application/pdf'});
+  if(navigator.canShare?.({files:[f]}))try{return await navigator.share({files:[f]})}catch(e){if(e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click()}
+
+let DB={1:fresh(),3:fresh(),k1:fresh(),k3:fresh(),e3:fresh()};try{const o=JSON.parse(localStorage.getItem('pon'));if(o)DB=o.known?{...DB,3:load('3',o)}:{...Object.fromEntries(Object.keys(COURSE).map(c=>[c,load(c,o[c])])),ko:[0,1,2].includes(o.ko)?o.ko:0,log:loadLog(o.log)}}catch{}
+const mute=()=>{const on=voice&&ac?.state==='running';$('snd').textContent=!voice?'おと なし':on?'おと あり':'タッチで おと';$('snd').setAttribute('aria-pressed',on);cap()};
+try{ac=new AudioContext();bus=ac.createDynamicsCompressor();bus.connect(ac.destination);hiss=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=hiss.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;ac.onstatechange=mute}catch{}
+try{speechSynthesis.getVoices()}catch{}
+const wake=e=>{if(voice&&!document.hidden&&!e?.target?.closest?.('#snd'))ac?.resume()};
+document.addEventListener('touchend',wake,{passive:true});document.addEventListener('click',wake);
+// 遊ぶ画面は、基準の大きさ（css の --w・--t）を端末に合わせて丸ごと拡大・縮小する。問題の中身では変えない
+const size=()=>{const m=document.querySelector('main'),c=getComputedStyle(m),h=innerHeight-document.querySelector('header').offsetHeight-4,z=Math.min(document.documentElement.clientWidth/c.getPropertyValue('--w'),h/c.getPropertyValue('--t'));m.style.setProperty('--z',z);m.style.setProperty('--h',h/z+'px')};size();addEventListener('resize',size);
+// 字の形は小分けに届く。遊んでいる途中で届くと行の折れ方が変わるので、使う字を表紙の間に全部もらっておく
+const moji=[...new Set(document.body.textContent)].join('');for(const f of ['700 9px Zen Maru Gothic','900 9px Zen Maru Gothic','9px Yusei Magic'])document.fonts?.load(f,moji).catch(()=>{});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){ac?.suspend();hush()}else wake()});mute();
+// 始めにコースを選ぶ。このタッチで音も出せるようになる
+async function start(c){if(begun)return;begun=true;course=c;S=DB[c];KINDS=kinds(c);deck=[];lastKind=null;combo=plays=0;try{await Promise.race([ac?.resume(),wait(400)])}catch{}
+  // 声の一覧は開いた少し後に届く。待たないと最初のセリフだけ声が出ない
+  try{if(!speechSynthesis.getVoices().length)await Promise.race([new Promise(r=>speechSynthesis.addEventListener('voiceschanged',r,{once:true})),wait(1000)])}catch{}
+ $('cover').hidden=true;mute();clip()}
+// アプリとして入れる。入れられる端末の時だけボタンを出す
+let inst;const offer=e=>{inst=e;if(!$('cover').hidden)cover()};
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();offer(e)});addEventListener('appinstalled',()=>offer(null));
+// 電波が無くても遊べるように、中身と、もう使った字の形を端末に取っておく
+try{navigator.serviceWorker?.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>caches.open('pon')).then(c=>{const did=new Set();new PerformanceObserver(l=>l.getEntries().map(r=>r.name).filter(u=>u.startsWith('https://fonts.')&&!did.has(u)&&did.add(u)).forEach(u=>c.add(u).catch(()=>{}))).observe({type:'resource',buffered:true})}).catch(()=>{})}catch{}
+// ask: 「さいしょから」を押されて、消してよいか聞いているコース
+function cover(ask){document.body.classList.toggle('ko',DB.ko===1);document.body.classList.toggle('en',DB.ko===2);$('cover').innerHTML=`<b>ポンの やらかし</b><nav aria-label="きょうか">${['さんすう','こくご','えいご'].map((t,i)=>`<button data-sub="${i}" aria-pressed="${i===(DB.ko||0)}">${t}</button>`).join('')}</nav><p id="doko">${DB.ko===2?'声を 聞いて あそぶよ。音を 出してね':'どっちの コースで あそぶ？'}</p><div>${[['1','3'],['k1','k3'],['e3']][DB.ko||0].map(c=>{const s=DB[c],lv=FORM[s.form].lv;return `<article><button data-c="${c}">${PON(s.form,0)}<b>${COURSE[c].name}</b><span>${COURSE[c].sub}</span><i>${lv<3?`あと ${Math.max(1,NEED[lv]-s.n)}かいで そだつ`:'さいごまで そだった'}</i></button>${ask===c?'':`<button class="mini" data-book="${c}" aria-label="${COURSE[c].name}の ポンずかん ${s.got.length}/${ALL}">ずかん ${s.got.length}/${ALL}</button>`}${ask===c?`<p role="alert">ポンも ずかんも きえるよ。いい？</p><button class="mini" data-keep>やめる</button><button class="mini wipe" data-wipe="${c}">けす</button>`:s.saved||s.known.length||s.p?`<button class="mini" data-reset="${c}" aria-label="${COURSE[c].name}を さいしょから">さいしょから</button>`:''}</article>`}).join('')}</div>${DB.ko===2?'<button class="mini" data-do="tameshi">🔊 えいごの 声を ためす</button>':''}${picks().length?`<button class="mini" data-do="kami">しゅくだいの かみ（${DB.log.d.slice(5).replace(/^0|(-)0?/g,(_,m)=>m?'/':'')}）</button>`:''}${inst?'<button class="mini" data-install>アプリとして いれる</button>':''}`;$('cover').hidden=false}
+// 英語の声が出る端末か、始める前に確かめる
+async function tameshi(){try{await Promise.race([ac?.resume(),wait(400)]);if(!enV())await wait(1000)}catch{}
+  $('doko').textContent=enV()?'きこえたかな？ きこえない ときは、音の 大きさを 見てね':'えいごの 声が ないみたい。おうちの人に、「文字読み上げ」の せっていで えいごを 入れて もらってね';speak("‹Hello! Let's play!›")}
+function home(){sweep();hush();run++;phase='';begun=false;ctl('');$('skip').hidden=true;cover()}
+$('skip').hidden=true;cover();$('zk').addEventListener('close',hush);
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.sub){DB.ko=+b.dataset.sub;save();return cover()}if(b.dataset.c)return start(b.dataset.c);if(b.dataset.book)return album(DB[b.dataset.book]);if(b.dataset.z)return album($('zk').open?zs:S,b.dataset.z);if('shut' in b.dataset)return $('zk').close();if(b.dataset.reset)return cover(b.dataset.reset);if('keep' in b.dataset)return cover();if('install' in b.dataset){inst?.prompt();return offer(null)}if(b.dataset.wipe){DB[b.dataset.wipe]=fresh();save();return cover()}
+  if(b.id==='snd'){if(voice&&ac?.state!=='running')return ac?.resume();voice=!voice;if(voice)ac?.resume();else hush();return mute()}
+  if(b.classList.contains('pon'))return poke();const d=b.dataset;if(!begun)return d.do==='kami'?kami():d.do==='tameshi'&&tameshi();
+  if(d.k!=null)kamiPick(+d.k);else if(d.s!=null)grow(child(S.form,+d.s));else if(d.i!=null)touch(+d.i);else if(d.n!=null)digit(+d.n);else if(d.r!=null)teach(d.r);
+  else if(d.do)({order(){acted=true;order()},clip,bye,home,egg,hold,reread,kiku,kami,send,zukan(){album(S)},hurry(){fast=true;hush();hurry?.()}})[d.do]()});
+// 上にスワイプで次の1本。ページの下まで見えているときに始めた動きだけ
+let y0,x0,low;addEventListener('touchstart',e=>{low=scrollY+innerHeight>=document.documentElement.scrollHeight-4;y0=e.touches[0].clientY;x0=e.touches[0].clientX},{passive:true});
+addEventListener('touchend',e=>{const t=e.changedTouches[0];if(begun&&!$('zk').open&&phase!=='end'&&y0-t.clientY>70&&Math.abs(x0-t.clientX)<60&&low&&document.querySelector('[data-do=clip]:not([hidden])'))clip()},{passive:true});
+}
+</script></body></html>

@@ -1,0 +1,19 @@
+@import 'tailwindcss';
+
+/* 値の正本。色・字・角・影の名前はここだけで決める。
+   今の値は仮。「ポンらしさ」が決まったら、名前はそのままで値を入れ替える */
+@theme {
+  --color-*: initial;
+  --text-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+
+  --color-ink: #1f2328;
+  --color-paper: #ffffff;
+  --color-main: #ffd84d;
+
+  --text-body: 1.125rem;
+  --text-title: 1.75rem;
+
+  --radius-patch: 1.125rem;
+}
