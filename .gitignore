@@ -4,3 +4,7 @@ storybook-static/
 *.log
 __screenshots__/
 .guards/
+
+# 手元の全体設定で外されているので、ここで戻す
+!AGENTS.md
+!DESIGN.md
