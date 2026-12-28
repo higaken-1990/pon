@@ -43,7 +43,6 @@ main{max-width:1000px;margin:auto;padding:14px 16px 20px;display:grid;gap:12px}
 .big:disabled{background:#eceae4;box-shadow:none;color:#5d6169;cursor:default}
 body:has(#walk) main{padding-bottom:170px}
 #skip{justify-self:center;background:none;min-height:48px;padding:8px 20px;color:#4a4f57;text-decoration:underline;text-underline-offset:5px}#skip[hidden]{display:none}
-@media(min-width:760px) and (orientation:landscape){#skip{grid-column:2}}
 .tip{margin:2px 0;text-align:center;font-weight:900}
 #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:10}
 #rain{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:9}#rain svg{position:absolute;top:-90px;width:64px;animation:fall 1.7s ease-in forwards}
@@ -70,7 +69,6 @@ body:has(#walk) main{padding-bottom:170px}
 @keyframes flyoff{0%,12%{transform:none}32%{transform:translate(30px,-34px) rotate(160deg)}50%,64%{transform:translate(44px,-4px) rotate(270deg)}82%{transform:translate(0,-26px) rotate(360deg)}100%{transform:rotate(360deg)}}
 @keyframes fall{to{transform:translateY(calc(100vh + 120px)) rotate(300deg)}}
 @keyframes pop{from{scale:.3;opacity:0}}
-@media(min-width:760px) and (orientation:landscape){main{grid-template-columns:1fr 1.15fr;column-gap:28px;padding-top:30px;align-items:start}#scene{grid-template-columns:1fr;justify-items:center;grid-row:1/3;gap:22px}#scene .pon{width:230px;height:258px}#say{width:100%;font-size:20px}#say::before,#say::after{left:50%;top:-20px;margin:0 0 0 -9px;border-color:transparent;border-bottom-color:var(--ink)}#say::after{top:-16px;border-bottom-color:#fff}}
 /* タブレット: 腕の長さで見て、指で押せる大きさに */
 @media(min-width:560px) and (min-height:880px) and (orientation:portrait){main{zoom:1.25}}
 @media(min-width:760px) and (min-height:1100px) and (orientation:portrait){main{zoom:1.55}}
@@ -91,7 +89,7 @@ body.over #scene,body.over #book{display:none}body.over #ctl{grid-column:1/-1;wi
 #book h2{display:flex;align-items:baseline;gap:10px;margin:12px 0 6px;font-size:16px;font-weight:900}#book h2 small{font-size:13px;color:#4a4f57}#calc:empty{display:none}
 #think{position:relative;background:#eef8ff;border:2px solid #8bd6ff;border-radius:18px;padding:4px 12px}
 #think>*{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:center;width:100%;min-height:50px;padding:5px 0;background:none;text-align:left;position:relative;border-top:2px dashed #b9e2f8}#think>:first-child{border-top:0}
-#think em{font:900 14px/1 'Zen Maru Gothic',sans-serif;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#8bd6ff}#think>div em{opacity:.35}#think button>span{font:400 clamp(19px,5.2vw,25px)/1.25 'Yusei Magic','Zen Maru Gothic',sans-serif}#calc:not(:empty)~#think button>span{font-size:clamp(16px,4.4vw,19px)}
+#think em{font:900 14px/1 'Zen Maru Gothic',sans-serif;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#8bd6ff}#think>div em{opacity:.35}#think>*>span{font:400 clamp(19px,5.2vw,25px)/1.25 'Yusei Magic','Zen Maru Gothic',sans-serif}#calc:not(:empty)~#think>*>span{font-size:clamp(16px,4.4vw,19px)}
 #think u{text-decoration:none;font-size:14px;font-weight:900;border:2px solid var(--ink);border-radius:99px;background:var(--pink);box-shadow:0 3px 0 var(--ink);padding:4px 12px;white-space:nowrap}#think button:active u{transform:translateY(3px);box-shadow:none}
 #think .fix span,#calc .fix{color:#b8232b}#calc small{color:#0a5f93}#think .new{animation:pop .3s var(--pop)}#think .bad{background:#ffe9ea;border-radius:8px;outline:4px solid var(--red);z-index:1}#think .bad,#think .bad+*{border-color:transparent}.still #think u{display:none}.still #think .bad span{text-decoration:line-through 3px var(--red)}.still #think button,.still #calc button{cursor:default}.still #calc button.ans{box-shadow:none}
 .steps{list-style:none;display:grid;grid-template-columns:1.25fr .8fr 1.15fr;gap:14px;margin:0;padding:0;counter-reset:s}.steps li{counter-increment:s;position:relative;text-align:center;font-size:13.5px;line-height:1.25;padding:6px 4px;border-radius:12px;background:#eceae4;color:#5d6169;display:grid;place-content:center}.steps li::before{content:counter(s)'. '}.steps li{display:block}.steps li+li::after{content:'▶';position:absolute;left:-13px;top:50%;transform:translateY(-50%);font-size:11px;color:#5d6169}.steps .on{background:#ffd84d;color:var(--ink);font-weight:900;outline:2px solid var(--ink)}.steps .past{background:#c8efd3;color:var(--ink)}.steps .past::before{content:'✓ '}
@@ -109,7 +107,6 @@ body.over #scene,body.over #book{display:none}body.over #ctl{grid-column:1/-1;wi
 /* 考えのメモ・今の手順・答えるボタンを、タブレットの1画面に収める */
 #calc{--c:clamp(46px,12.5vw,56px)}#think>*{min-height:46px;padding:3px 0}#book h2{margin:8px 0 5px}
 @media(min-width:760px) and (min-height:1100px) and (orientation:portrait){main{zoom:1.45}}
-@media(min-width:760px) and (orientation:landscape){body:not(.over) #scene{grid-row:1;gap:18px}#scene .pon{width:140px;height:157px}body:not(.over) #book{grid-column:2;grid-row:1/4}body:not(.over) #ctl{grid-column:1;grid-row:2}body:not(.over) main{grid-template-rows:auto auto 1fr;padding-top:18px}body:not(.over) #skip{grid-column:1;grid-row:3;align-self:start}}
 
 /* 読み直し: いま読んでいる所を黄色にする */
 #book h2{align-items:center}#book h2{white-space:nowrap}@media(max-width:480px){#book h2 small{display:none}}#yomu{flex:none;margin-left:auto;min-height:44px;padding:4px 14px;border:2px solid var(--ink);border-radius:99px;background:#fff;font-size:14px;font-weight:900;white-space:nowrap}#yomu:active{background:#ffe680}#yomu[hidden]{display:block;visibility:hidden}
@@ -117,7 +114,6 @@ body.over #scene,body.over #book{display:none}body.over #ctl{grid-column:1/-1;wi
 /* きぐるみの ポンは 横に長いので、絵の枠を広げる */
 .pon svg [transform]{transform-box:view-box}.pon{width:134px;height:125px}.pon::after{left:14%;right:14%}#scene{grid-template-columns:134px 1fr;gap:16px}#walk .pon{width:101px;height:94px}
 .zukan button>svg{width:62px}#zk section svg{width:124px}#zk section{grid-template-columns:124px 1fr}#cover svg{width:min(32vw,24vh,170px)}
-@media(min-width:760px) and (orientation:landscape){#scene{grid-template-columns:1fr}#scene .pon{width:246px;height:230px}body:not(.over) #scene .pon{width:168px;height:157px}}
 @media(min-width:560px) and (min-height:880px){#zk .zukan button>svg{width:89px}#zk section svg{width:180px}#zk section{grid-template-columns:180px 1fr}}
 @media(max-width:480px){.pon{width:112px;height:105px}#scene{grid-template-columns:112px 1fr}#zk section svg{width:94px}#zk section{grid-template-columns:94px 1fr}.zukan button>svg{width:50px}}
 /* やらかすと、吹き出しと反対の左へ ひっくり返って背中が地面につく。起きると きぐるみの しっぽが取れて、中から ネコの しっぽが出る */
@@ -147,11 +143,22 @@ body.over #scene,body.over #book{display:none}body.over #ctl{grid-column:1/-1;wi
 #think.bun button>span,#think.bun div>span{font:400 26px/1.2 'Yusei Magic','Zen Maru Gothic',sans-serif;white-space:nowrap}#think.yoko button>span,#think.yoko div>span{font:700 clamp(38px,11vw,54px)/1.2 'Zen Maru Gothic',sans-serif;padding:0 10px}
 #think.bun .bad,#think.yoko .bad{background:#ffe9ea;border-color:transparent}#think.bun .fix,#think.yoko .fix{background:#fff0f1;border-color:var(--red)}.still #think.bun>button:not(.bad,.fix),.still #think.yoko>button:not(.bad,.fix){background:none;border-color:transparent}
 .para{writing-mode:vertical-rl;margin:0;height:240px;max-width:100%;overflow-x:auto;background:#fffdf5;border:2px solid #d8d2c0;border-radius:14px;padding:12px clamp(4px,1.2vw,10px);font-size:18px;line-height:1.7;text-align:left}.para .read{background:#ffe680}
-/* 1画面に収める: 終わりの目印・文章と考えを横に・スマホは詰める */
-#end{display:block}
-@media(min-width:560px) and (orientation:portrait){#book:has(.para){display:grid;grid-template-columns:auto 1fr;column-gap:16px;align-content:start}#book:has(.para) #story{grid-column:1/-1}#book:has(.para) #fig{grid-row:2/4;margin:0;align-content:start}#book:has(.para) #calc{display:none}.para{height:264px}#book:has(.para) h2 small{display:none}}
-@media(max-width:480px){header{padding:7px 14px}main{padding:8px 10px 12px;gap:9px}#scene{grid-template-columns:78px 1fr;gap:14px}#scene .pon{width:78px;height:73px}#say{min-height:64px;padding:7px 12px;font-size:16px;line-height:1.4}#book{padding:9px 10px 11px}#story{margin:0 0 6px;font-size:15px;line-height:1.4}#book h2{margin:4px 0}#yomu{min-height:40px}.para{height:178px;font-size:15.5px;line-height:1.6;padding:9px 4px}#think>*{min-height:40px}#ctl{gap:9px}.pick{gap:9px}.opt{min-height:48px;padding:7px 13px;line-height:1.35}.steps li:not(.on){position:absolute;visibility:hidden}.steps{grid-template-columns:1fr;position:relative}.steps li.on::after{display:none}}
-@media(min-width:760px) and (orientation:landscape){main{max-width:1200px}header{padding-inline:max(18px,calc(50vw - 590px))}}
+/* 遊ぶ画面: せりふ・問題・押す所の3つの枠を、いつも同じ場所・同じ大きさで置く。--w・--t は基準の画面（横・縦）、--s・--c1 は せりふ・押す所の枠の高さ */
+main{--w:600;--t:920;--s:125px;--b:286px;--o:60px}
+header{height:70px;padding-block:0}
+body:not(.over){overflow:hidden}
+body:not(.over) main{zoom:var(--z,1);height:var(--h);max-width:none;padding:12px 16px 14px;gap:12px;grid-template:var(--s) minmax(0,1fr) var(--b)/minmax(0,1fr);align-items:stretch}
+body:not(.over) #scene{grid-area:1/1}body:not(.over) #book{grid-area:2/1}body:not(.over) #ctl,body:not(.over) #skip{grid-area:3/1}
+#say{height:100%;min-height:0;padding:8px 16px;font-size:19px;line-height:1.35}#calc{--c:48px}#calc>*{font-size:41px}#book h2{margin:3px 0 4px}#story{margin-bottom:6px}
+#book{display:flex;flex-direction:column;overflow-y:auto}#story,#book h2,#fig,#calc{flex:none}
+#think{flex:1 1 auto;max-height:350px}#think:not(.bun,.yoko){display:grid;grid-auto-rows:minmax(min-content,1fr)}#think>*{min-height:44px}#think>div>span{visibility:hidden}
+#think.bun{height:auto;min-height:250px}#think.yoko{align-items:center;max-height:180px}
+#ctl{gap:10px;align-content:start}#skip{align-self:end;min-height:44px}
+.pick{gap:10px}#ctl [data-r],.pick .opt{height:var(--o);min-height:0;padding:4px 16px;line-height:1.35}
+.pad button{height:88px}
+@media(min-width:560px){#book:has(.para){display:grid;grid-template:auto auto minmax(0,1fr)/auto 1fr;column-gap:16px}#book:has(.para) #story{grid-column:1/-1}#book:has(.para) #fig{grid-row:2/4;margin:0;align-content:start}#book:has(.para) #calc{display:none}.para{height:100%;max-height:330px}#book:has(.para) h2 small{display:none}}
+@media(min-width:560px) and (orientation:landscape){main{--w:960;--t:490;--s:158px}body:not(.over) main{max-width:1100px;width:100%;column-gap:24px;grid-template:var(--s) minmax(0,1fr)/minmax(0,1fr) minmax(0,1.2fr)}#say{font-size:17px}#fig svg{max-height:96px}#calc{--c:47px}#calc>*{font-size:40px}#book:has(.para) #think>*>span{font-size:21px}#think{padding-block:2px}body:not(.over) #book{grid-area:1/2/3/3}body:not(.over) #ctl,body:not(.over) #skip{grid-area:2/1}header{padding-inline:max(18px,calc(50vw - 590px))}}
+@media(max-width:559px){main{--w:360;--t:800;--s:92px;--b:246px;--o:51px}#calc{--c:42px}#calc>*{font-size:35px}#think u{font-size:12px;padding:3px 8px}#book:has(.para) #think>*>span{font-size:17px}#think>*{gap:8px;grid-template-columns:26px 1fr auto}header{height:62px;padding-inline:14px}h1{font-size:15.5px;line-height:1.15}body:not(.over) main{padding:8px 10px 10px;gap:8px}#scene{grid-template-columns:78px 1fr;gap:14px}#scene .pon{width:78px;height:73px}#say{padding:4px 12px;font-size:15px;line-height:1.3}#book{padding:9px 10px 11px}#story{margin:0 0 6px;font-size:15px;line-height:1.4}#book h2{margin:4px 0}#yomu{min-height:40px}.para{height:138px;font-size:15.5px;line-height:1.55;padding:8px 4px}#fig svg{max-height:100px}#fig{margin-bottom:4px}#think>*{min-height:40px}#ctl,.pick{gap:8px}#ctl [data-r],.pick .opt{padding:3px 13px;font-size:15.5px;line-height:1.25}.big{min-height:54px}#fast,.push .mini,#skip{min-height:42px}.steps li:not(.on){position:absolute;visibility:hidden}.steps{grid-template-columns:1fr;position:relative}.steps li.on::after{display:none}.tip{margin:0}.pad button{height:76px}}
 </style></head><body>
 <header><h1 id="head">ポンの やらかし</h1><div id="grow" role="img"></div><button id="snd" aria-pressed="true">おと あり</button></header>
 <main>
@@ -159,7 +166,7 @@ body.over #scene,body.over #book{display:none}body.over #ctl{grid-column:1/-1;wi
 <section id="book"><p id="story"></p><div id="fig"></div><div id="calc"></div><h2><span id="what"></span><button id="yomu" data-do="reread" hidden>🔊 ゆっくり よむ</button></h2><div id="think"></div></section>
 <section id="ctl"></section>
 <button id="skip" data-do="clip">つぎの やらかしへ ↑</button>
-</main><i id="end"></i>
+</main>
 <div id="rain" aria-hidden="true"></div><canvas id="fx" aria-hidden="true"></canvas>
 <section id="cover" aria-label="コースを えらぶ"></section><dialog id="zk" aria-label="ポンずかん"></dialog>
 <script>
@@ -655,7 +662,7 @@ const LINE={
  why2:['でも、どうして？ ポンに おしえて！','なんで そうなるの？','わけを おしえて、せんせい！','ポンにも わかるように おねがい！'],
  got:['そっか！！ あたまに かみなりが おちた！','なるほど！ ネコの しっぽが ピンと した！','おおお！ あたまが ぴかっと した！','わかった！ 足の さきまで わかった！','せんせい、てんさい？'],
  done:['たすかったー！','おみせが つぶれずに すんだ！','おきゃくさんも ニコニコ！','ごほうびの おどり！','ポン、ないちゃう！','これで きょうも ねむれる！'],
- fail:['ぼくは わるくない！','だれが やったの！ …ポンか','しまった、しっぽが とれた〜！','えんぴつの せいだ！'],
+ fail:['ぼくは わるくない！','だれが やったの！ …ポンか','しっぽが とれた〜！','えんぴつの せいだ！'],
  fine:['そこは あってると おもうなあ。','そこは じしん あるよ？','そこは へいき だよ。'],
  bye:['ありがとう、せんせい！ つぎも ぜったい やらかす！','きょうは たすかったよ。またね、せんせい！','ポン、もう ねる！ またね、せんせい！']};
 const MUR=['ネコじゃないよ。ワン。','せなかの チャックは、ないしょ','ぼくは わるくない','計算は にがてだけど 顔は いい','9は さかさまの 6','おなか すいた','ゆるくて かわいいのが、いま はやってる らしい','ポンの 字は、げいじゅつ','しりとりしよ。ポン！ …あっ','0って おいしいの？','まんじゅうは のみもの','ここから だしてよ','きぐるみの 中は、ちょっと あつい','くりあがりは、たましいの さけび','10を かりた日は、わすれない','むかし、＝を とびこえた者が いた'];
@@ -733,7 +740,7 @@ const FIG={
 function draw(cells,o={}){cur=cells;
   const cls=i=>`ans ${o.bad===i?'bad':''} ${o.fix?.includes(i)?'fix':''} ${o.fresh===i?'new':''}`,still=!['cold','write','ask'].includes(phase)||o.fix;
   $('book').className=still?'still':'';
-  $('think').className=q.lay||'';$('think').innerHTML=q.good.map((_,i)=>{const c=cells[i];if(q.lay&&q.lay!=='rows')return c?`<button class="${cls(i)}" data-i="${i}"><span>${c.d}</span></button>`:`<div><span>${q.pon[i].d}</span></div>`;const n=`<em>${q.step?i+1:'一十百千'[i]}</em>`;return c?`<button class="${cls(i)}" data-i="${i}">${n}<span>${q.step?c.d:c.s}</span><u>へん？</u></button>`:`<div>${n}</div>`}).join('');
+  $('think').className=q.lay||'';$('think').innerHTML=q.good.map((_,i)=>{const c=cells[i];if(q.lay&&q.lay!=='rows')return c?`<button class="${cls(i)}" data-i="${i}"><span>${c.d}</span></button>`:`<div><span>${q.pon[i].d}</span></div>`;const n=`<em>${q.step?i+1:'一十百千'[i]}</em>`;return c?`<button class="${cls(i)}" data-i="${i}">${n}<span>${q.step?c.d:c.s}</span><u>へん？</u></button>`:`<div>${n}<span>${q.step?q.pon[i].d:q.pon[i].s}</span></div>`}).join('');
   if(q.step)return $('calc').innerHTML='';
   const row=(n,s)=>[s,...Array(4-len(n)).fill(''),...String(n)].map(x=>`<div>${x}</div>`).join('');
   $('calc').innerHTML=row(q.a,'')+row(q.b,q.op)+[4,3,2,1,0].map(i=>{const c=cells[i],k=i&&cells[i-1]?.k&&i<=len(q.a)-1?`<small>${cells[i-1].k}</small>`:'';
@@ -744,13 +751,6 @@ const CAN=['ask','fix','teach'], ctl=h=>{$('yomu').hidden=!CAN.includes(phase);$
 const STORY={'＋':[(a,b,n)=>`きのう ${n}が ${a}こ、きょうは ${b}こ うれたよ。あわせて なんこ ちゅうもんする？`,(a,b,n)=>`${n}を 東の まちへ ${a}こ、西の まちへ ${b}こ とどけるよ。あわせて なんこ？`],'－':[(a,b,n)=>`${n}が ${a}こ あったけど、ポンが ${b}こ つまみぐい。のこりは なんこ？`,(a,b,n)=>`${n}を ${a}こ つくるよ。もう ${b}こ できた。あと なんこ？`],'×':[(a,b,n)=>`1はこに ${n}が ${a}こ。${b}はこ とどけるよ。ぜんぶで なんこ？`,(a,b,n)=>`${n}は 1こ ${a}円。${b}こ かうと なん円？`]};
 const PICK=i=>bar(2)+(q.step?`<p class="tip">${paper()?'ここ、ほんとうは どう かく？':'ここの かんがえ、ほんとうは どれ？'}</p><div class="pick">${q.opts.map((t,n)=>t===q.pon[i].d?'':`<button class="opt" data-n="${n}">${t}</button>`).join('')}</div>`:`<p class="tip">赤まるの 数字、ほんとうは なに？</p><div class="pad">${q.opts.map((v,n)=>`<button data-n="${n}"${v===q.pon[i].d?' disabled':''}>${v}</button>`).join('')}</div>`),
  WHY=t=>bar(3)+'<p class="tip">どうして そうなるか、ポンに おしえて！</p>'+mix([[q.ok||t.ok,1],...t.ng]).map(([t,r])=>`<button class="opt" data-r="${r===1?'':r}">${t}</button>`).join('');
-// 遊んでいる間はスクロールさせない。入りきらない時は、押す所まで全部入る大きさに縮める
-let zoom=9;const fit=()=>{const m=document.querySelector('main'),over=z=>{m.style.zoom=z;return $('end').getBoundingClientRect().top+scrollY>innerHeight};m.style.zoom='';if(phase==='end')return;
-  let hi=Math.min(zoom,+getComputedStyle(m).zoom||1),lo=.6;if(over(hi)){for(let i=0;i<7;i++){const z=(lo+hi)/2;over(z)?hi=z:lo=z}hi=lo;
-  // スマホの横向きなど、低すぎて縮めても入らない画面だけは、押す所を見せる
-  if(over(lo)&&CAN.includes(phase))$('ctl').scrollIntoView({block:'end'})}zoom=hi};
-// 途中で大きさが変わらないように、いちばん背が高くなる「なおす」「わけ」を先に組んで、その問題の大きさを決めておく
-function plan(t){zoom=9;hit=Math.max(0,q.pon.findIndex((c,i)=>c.d!==q.good[i].d));draw(q.pon);for(const [s,h] of [['うーん、ちがうかも。 '+hint(),PICK(hit)],...t.ng.map(n=>[n[1],WHY(t)])]){$('say').textContent=Y(s);$('ctl').innerHTML=Y(h);$('skip').hidden=true;fit()}zoom*=.985}
 const paper=()=>q.lay&&q.lay!=='rows', HURRY='<button id="fast" data-do="hurry">▶▶ はやく</button>', TIP=()=>bar(1)+`<p class="tip">へんな ${paper()?'ところ':'かんがえ'}を 見つけたら、タッチ！</p>`, OK=(w='')=>`<button class="big" data-do="order">○ ぜんぶ あってる！</button>${w}`;
 async function write(cells,from=0,o={}){const me=++run; phase='write';
   for(shown=from;shown<cells.length;){shown++;draw(cells.slice(0,shown),{...o,fresh:shown-1});say(cells[shown-1].s,'think',fast);SE.pencil();
@@ -762,7 +762,7 @@ function setup(kind,right){run++;phase='cold';lost=false;look=S.form;fast=acted=
   if(T.op){q=make(T.op,right?undefined:kind);q.opts=[1,2,3,4,5,6,7,8,9,0];q.yen=T.op==='×'&&Math.random()<.5;q.story=STORY[q.op][q.yen||T.op!=='×'&&Math.random()<.5?1:0](q.a,q.b,thing.n)}
   else{q=BANK[kind]?koku(deal(BANK[kind]),kind):step(kind,thing.n);q.opts=mix(q.opts);if(right)q.pon=q.good}
   q.kind=kind;shown=0;$('story').innerHTML=(T.late?'<small>3学期に ならうよ</small>':'')+q.story.match(/[^。？]+[。？]*/g).map(t=>`<span>${Y(t)}</span>`).join('');$('fig').innerHTML=q.fig?FIG[q.fig[0]](...q.fig.slice(1)):'';
-  $('what').innerHTML=paper()?`ポンが かいた もの<small>${q.lay==='bun'?'右から':'左から'} よんでね</small>`:`ポンの かんがえ<small>上から よんでね</small>`;plan(T)}
+  $('what').innerHTML=paper()?`ポンが かいた もの<small>${q.lay==='bun'?'右から':'左から'} よんでね</small>`:`ポンの かんがえ<small>上から よんでね</small>`}
 // まちがえた後と「ゆっくり よむ」で、問題と考えを1つずつ、色をつけながら ゆっくり読む。途中で何か押したら、そこでやめる
 let lost=false, cur=[];
 const mark=els=>{document.querySelectorAll('.read').forEach(e=>e.classList.remove('read'));els.forEach(e=>e.classList.add('read'));els[0]?.scrollIntoView({block:'nearest'})};
@@ -793,7 +793,7 @@ function order(){run++;if(isRight())return done();
   lost=true;phase='ask';rain();SE.oops();head('jiken');say(`${oops()} ${deal(LINE.fail)}`,'trip');
   ctl(bar(1)+`<p class="tip">${paper()?'どこの せい？':'どの かんがえの せい？'} へんな ところを タッチ！</p>`);
   const me=run;Promise.all([wait(3000),talk]).then(()=>me===run&&reread())}
-const NEXT=()=>'<button class="big" data-do="clip">つぎの やらかしを 見る ↑</button>'+(FORM[S.form].lv>2?'<button class="opt" data-do="egg">🥚 あたらしい たまごを むかえる（いまの ポンは ずかんで くらすよ）</button>':'')+'<button class="opt" data-do="zukan">ポンずかんを 見る</button><button class="opt" data-do="bye">きょうは ここまで（えらい）</button>';
+const NEXT=()=>'<button class="big" data-do="clip">つぎの やらかしを 見る ↑</button>'+(FORM[S.form].lv>2?'<button class="opt" data-do="egg">🥚 あたらしい たまごへ（ポンは ずかんへ）</button>':'')+'<button class="opt" data-do="zukan">ポンずかんを 見る</button><button class="opt" data-do="bye">きょうは ここまで（えらい）</button>';
 async function done(){phase='done';$('book').className='still';const me=run;if(acted){S.saved++;S.n++;save()}combo=acted?combo+1:0;const l=LADDER[Math.min(Math.max(combo,1),6)-1];gauge();rain();confetti(50);tone(l,0);tone(l*1.5,.11);
   head('ok');stamp(combo<2?(acted?'+1 えらい！':'ぴったり！'):combo+' COMBO!',combo<2?'ポンが すくわれた':'とまらない');say(`ぴったり！ ${S.saved&&S.saved%10===0&&acted?`これで ${S.saved}かいめ！ すごい せんせいだ！`:deal(LINE.done)}`,'dance');
   const lv=FORM[S.form].lv;if(!acted||lv>2||S.n<NEED[lv])return ctl(NEXT());
@@ -852,8 +852,9 @@ try{ac=new AudioContext();bus=ac.createDynamicsCompressor();bus.connect(ac.desti
 try{speechSynthesis.getVoices()}catch{}
 const wake=e=>{if(voice&&!document.hidden&&!e?.target?.closest?.('#snd'))ac?.resume()};
 document.addEventListener('touchend',wake,{passive:true});document.addEventListener('click',wake);
-new MutationObserver(fit).observe(document.querySelector('main'),{childList:true,subtree:true,characterData:true});const refit=()=>{zoom=9;fit()};addEventListener('resize',refit);document.fonts?.ready.then(refit);
-// 字の形は小分けに届く。遊んでいる途中で届くと大きさがずれるので、使う字を表紙の間に全部もらっておく
+// 遊ぶ画面は、基準の大きさ（css の --w・--t）を端末に合わせて丸ごと拡大・縮小する。問題の中身では変えない
+const size=()=>{const m=document.querySelector('main'),c=getComputedStyle(m),h=innerHeight-document.querySelector('header').offsetHeight-4,z=Math.min(document.documentElement.clientWidth/c.getPropertyValue('--w'),h/c.getPropertyValue('--t'));m.style.setProperty('--z',z);m.style.setProperty('--h',h/z+'px')};size();addEventListener('resize',size);
+// 字の形は小分けに届く。遊んでいる途中で届くと行の折れ方が変わるので、使う字を表紙の間に全部もらっておく
 const moji=[...new Set(document.body.textContent)].join('');for(const f of ['700 9px Zen Maru Gothic','900 9px Zen Maru Gothic','9px Yusei Magic'])document.fonts?.load(f,moji).catch(()=>{});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){ac?.suspend();hush()}else wake()});mute();
 // 始めにコースを選ぶ。このタッチで音も出せるようになる
