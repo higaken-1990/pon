@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <title>ポンのやらかし</title>
-<meta name="claude:search" content="小学3年生の算数と国語で遊ぶ試作。犬の きぐるみを 着た ネコのポンが注文の数をまちがえて困っている。短い動画のように勝手に始まり、見ているだけでも進む。おかしい数字にタッチすると、直し方を教えられる。上にスワイプで次へ。算数と国語の、1年生と3年生のコースがあり、助けるほどポンが育ち、育て方で姿が変わる。方眼紙の地に黒い縁取りのシールのような見た目で、紙吹雪とひとりごとがある。まちがいさがし、計算ゲーム。">
+<meta name="claude:search" content="小学3年生の算数と国語と英語で遊ぶ試作。犬の きぐるみを 着た ネコのポンが注文の数をまちがえて困っている。短い動画のように勝手に始まり、見ているだけでも進む。おかしい数字にタッチすると、直し方を教えられる。上にスワイプで次へ。算数と国語の1年生と3年生、英語の3年生のコースがあり、助けるほどポンが育ち、育て方で姿が変わる。方眼紙の地に黒い縁取りのシールのような見た目で、紙吹雪とひとりごとがある。まちがいさがし、計算ゲーム。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#ffef9a"><link rel="manifest" href="app.webmanifest"><link rel="icon" href="icon.png">
 <link href="https://fonts.googleapis.com/css2?family=Yusei+Magic&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet" crossorigin>
@@ -159,6 +159,13 @@ body:not(.over) #scene{grid-area:1/1}body:not(.over) #book{grid-area:2/1}body:no
 @media(min-width:560px){#book:has(.para){display:grid;grid-template:auto auto minmax(0,1fr)/auto 1fr;column-gap:16px}#book:has(.para) #story{grid-column:1/-1}#book:has(.para) #fig{grid-row:2/4;margin:0;align-content:start}#book:has(.para) #calc{display:none}.para{height:100%;max-height:330px}#book:has(.para) h2 small{display:none}}
 @media(min-width:560px) and (orientation:landscape){main{--w:960;--t:490;--s:158px}body:not(.over) main{max-width:1100px;width:100%;column-gap:24px;grid-template:var(--s) minmax(0,1fr)/minmax(0,1fr) minmax(0,1.2fr)}#say{font-size:17px}#fig svg{max-height:96px}#calc{--c:47px}#calc>*{font-size:40px}#book:has(.para) #think>*>span{font-size:21px}#think{padding-block:2px}body:not(.over) #book{grid-area:1/2/3/3}body:not(.over) #ctl,body:not(.over) #skip{grid-area:2/1}header{padding-inline:max(18px,calc(50vw - 590px))}}
 @media(max-width:559px){main{--w:360;--t:800;--s:92px;--b:246px;--o:51px}#calc{--c:42px}#calc>*{font-size:35px}#think u{font-size:12px;padding:3px 8px}#book:has(.para) #think>*>span{font-size:17px}#think>*{gap:8px;grid-template-columns:26px 1fr auto}header{height:62px;padding-inline:14px}h1{font-size:15.5px;line-height:1.15}body:not(.over) main{padding:8px 10px 10px;gap:8px}#scene{grid-template-columns:78px 1fr;gap:14px}#scene .pon{width:78px;height:73px}#say{padding:4px 12px;font-size:15px;line-height:1.3}#book{padding:9px 10px 11px}#story{margin:0 0 6px;font-size:15px;line-height:1.4}#book h2{margin:4px 0}#yomu{min-height:40px}.para{height:138px;font-size:15.5px;line-height:1.55;padding:8px 4px}#fig svg{max-height:100px}#fig{margin-bottom:4px}#think>*{min-height:40px}#ctl,.pick{gap:8px}#ctl [data-r],.pick .opt{padding:3px 13px;font-size:15.5px;line-height:1.25}.big{min-height:54px}#fast,.push .mini,#skip{min-height:42px}.steps li:not(.on){position:absolute;visibility:hidden}.steps{grid-template-columns:1fr;position:relative}.steps li.on::after{display:none}.tip{margin:0}.pad button{height:76px}}
+
+/* 英語: 声を聞くボタンと、メモの絵 */
+#kiku{display:grid;justify-items:center;align-content:center;gap:2px;width:100%;height:84px;border:var(--line);border-radius:20px;background:#fff7cf;box-shadow:0 4px 0 var(--ink);padding:4px 12px}#kiku:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}#kiku b{font-size:22px;font-weight:900}#kiku small{font:700 16px/1.25 'Zen Maru Gothic',sans-serif;color:#4a4f57}#kiku small:empty{display:none}#kiku.on{background:#ffd84d}#kiku.on b{animation:bob .3s ease-in-out infinite alternate}#kiku.read{outline:4px solid #ffd84d}
+#book:has(#kiku) #think{max-height:300px}#think small,.pick small{font:900 13px/1.2 'Zen Maru Gothic',sans-serif;color:#4a4f57;margin-right:10px}#think .fix small{color:#4a4f57}.pick small{display:none}
+.e{font-style:normal;margin-right:6px}.iro{display:inline-block;width:1.05em;height:1.05em;border:2px solid var(--ink);border-radius:50%;vertical-align:-.16em;margin-right:7px}.kt{width:1.3em!important;height:1.3em!important;vertical-align:-.28em;margin-right:7px}.abc{font:700 1.2em/1 'Zen Maru Gothic',sans-serif}
+.pick .opt:has(.e,.iro,.kt,.abc){font-size:22px;line-height:1.2}
+.en #cover,.en header{background:#c5efd9}.en #cover>div{grid-template-columns:minmax(0,300px);justify-content:center}#cover nav button{padding-inline:clamp(12px,3.6vw,26px)}#cover #doko{max-width:22em}
 /* 自由宿題の紙の画面 */
 .iu{display:grid;grid-template-columns:110px 1fr;gap:16px;align-items:center}.iu svg{width:110px;height:112px}.iu p{margin:0;border:var(--line);border-radius:20px;background:#fff;padding:12px 18px;font-size:19px}
 .big.go{background:#ffd84d}.kq{display:grid;gap:2px}.kq b{font-size:19px;font-weight:900}.kq span{font-size:16px}.kq s{color:#4a4f57}
@@ -309,7 +316,7 @@ const kazu=n=>n>9999?kazu(n/1e4|0)+'マン'+(n%1e4?kazu(n%1e4):''):n?((n/1e3|0)>
 const tsumaru=(k,no='')=>k.replace(/(イチ|ハチ|ロク|ジュウ|ヒャク)$/,e=>no.includes(e)?e:{イチ:'イッ',ハチ:'ハッ',ロク:'ロッ',ジュウ:'ジュッ',ヒャク:'ヒャッ'}[e]);
 const UNIT={km:'キロメートル',kg:'キログラム',cm:'センチ',m:'メートル',g:'グラム',L:'リットル'};
 function yomu(n,c){const k=kazu(n),t=tsumaru(k),four=k.replace(/ヨン$/,'ヨ');
-  if(c==='こ'||c==='かい')return t+(c==='こ'?'コ':'カイ');
+  if(c==='こ'||c==='かい'||c==='回')return t+(c==='こ'?'コ':'カイ');
   if(/^(分|ふん|ぷん)$/.test(c))return t+(/(ッ|サン|ヨン)$/.test(t)?'プン':'フン');
   if(c==='本')return t+(/ッ$/.test(t)?'ポン':/サン$/.test(t)?'ボン':'ホン');
   if(c==='時間')return k+'ジカン';
@@ -321,7 +328,7 @@ function yomu(n,c){const k=kazu(n),t=tsumaru(k),four=k.replace(/ヨン$/,'ヨ');
   if(c==='cm')return tsumaru(k,'ロク')+UNIT[c];
   if(c==='km'||c==='kg'||c==='キロ')return tsumaru(k,'イチハチ')+(UNIT[c]||c);
   return k+(UNIT[c]||c||'')}
-const yomi=t=>t.replace(/(\d+)\.(\d+)/g,(_,a,b)=>(+a?tsumaru(kazu(+a)):'レイ')+'テン'+[...b].map(d=>kazu(+d)).join('')).replace(/(\d+)(km|cm|kg|キロ|m|g|L|こ|かい|つ|時間|時|じ|分|ふん|ぷん|本|人|円|はこ|めもり)?/g,(_,n,c)=>yomu(+n,c))
+const yomi=t=>t.replace(/(\d+)\.(\d+)/g,(_,a,b)=>(+a?tsumaru(kazu(+a)):'レイ')+'テン'+[...b].map(d=>kazu(+d)).join('')).replace(/(\d+)(km|cm|kg|キロ|m|g|L|こ|かい|回|つ|時間|時|じ|分|ふん|ぷん|本|人|円|はこ|めもり)?/g,(_,n,c)=>yomu(+n,c))
  .replace(/km|cm|kg|m|g|L/g,u=>UNIT[u]).replace(/[－＋×÷＝□]/g,c=>({'－':'ひく','＋':'たす','×':'かける','÷':'わる','＝':'は ','□':'しかく'})[c]).replace(/[…！]+/g,'。').replace(/[。\s]*？[。\s]*/g,'？');
 // 画面の文を声用にする。分数の絵は「9ぶんの 6」と読む
 const koe=h=>h.replace(/<span class="fr"><i>(\d+)<\/i><i>(\d+)<\/i><\/span>/g,'$2ぶんの $1').replace(/<[^>]+>/g,'');
@@ -542,6 +549,98 @@ const BANK={
 const cell=(c,g)=>{const [d,s]=c.replace(/\{([^=}]*)=([^|}]*)[^}]*\}/g,g?'$2':'$1').split('~');return{d,s:s||d}};
 function koku([story,text,hint,oops,ok,para],kind){const lay={'＞':'rows','＝':'yoko'}[text[0]]||'bun',cs=text.replace(/^[＞＝]/,'').split('/'),bad=cs.findIndex(c=>/\{[^}]*\|/.test(c)),b=cs[bad].split('~')[0];
  return{kind,step:true,lay,bad,story,hint,oops,ok,fig:para&&['text',para],good:cs.map(c=>cell(c,1)),pon:cs.map(c=>cell(c)),opts:b.match(/\{([^}]*)\}/)[1].split(/[=|]/).map(x=>b.replace(/\{[^}]*\}/,x))}}
+// ---- 英語（3年生の外国語活動）。流れる英語はいつも正しく、まちがうのはポンのメモだけ。‹ › の中だけを英語の声で読む。| は声の切れ目
+const one=a=>a[R(0,a.length-1)], some=(a,n)=>{const b=[...a],o=[];while(o.length<n)o.push(b.splice(R(0,b.length-1),1)[0]);return o}, nu=t=>t.replace(/[‹›]/g,'').replace(/\|/g,' '), eng=t=>t.split('|').map(x=>`‹${x}›`).join(' ');
+const NUM=',one,two,three,four,five,six,seven,eight,nine,ten,eleven,twelve,thirteen,fourteen,fifteen,sixteen,seventeen,eighteen,nineteen,twenty'.split(',');
+// 言葉: 英語, 日本語, 絵, 音がにている言葉（ポンは先にこれと聞きまちがえる）
+const W=t=>t.trim().split('\n').map(l=>{const [en,ja,e,near='']=l.trim().split(/ *, */);return{en,s:ja,d:(e?`<i class="e">${e}</i>`:'')+ja,near:near.split(' ')}});
+const FOOD=W(`apples,りんご,🍎,oranges
+ strawberries,いちご,🍓
+ tomatoes,トマト,🍅,potatoes
+ potatoes,じゃがいも,🥔,tomatoes
+ bananas,バナナ,🍌
+ lemons,レモン,🍋,melons
+ melons,メロン,🍈,lemons
+ peaches,もも,🍑
+ oranges,オレンジ,🍊,onions
+ onions,たまねぎ,🧅,oranges
+ carrots,にんじん,🥕`);
+const COLOR=Object.entries({red:['赤','#e5484d','green'],blue:['青','#3b82f6','black brown'],green:['みどり','#36b35f','red'],yellow:['黄色','#ffd84d','white'],pink:['ピンク','#ff9cc7','purple'],black:['黒','#1f2328','blue brown'],white:['白','#fff','yellow'],orange:['オレンジ色','#ff9a3c','red'],purple:['むらさき','#9b6bdf','pink'],brown:['茶色','#8a5a33','black blue']}).map(([en,[s,c,near]])=>({en,s,c,d:`<i class="iro" style="background:${c}"></i>${s}`,near:near.split(' ')}));
+const SPORT=W(`soccer,サッカー,⚽
+ baseball,野球,⚾,basketball
+ basketball,バスケットボール,🏀,baseball volleyball
+ volleyball,バレーボール,🏐,basketball
+ tennis,テニス,🎾
+ swimming,水泳,🏊`);
+const NAME=W(`Emma,エマさん,,Anna
+ Anna,アンナさん,,Emma
+ Ben,ベンさん,,Jen
+ Jen,ジェンさん,,Ben
+ Lucy,ルーシーさん,,Lily
+ Lily,リリーさん,,Lucy`);
+const MOOD=W(`happy,うれしい,😊,hungry
+ hungry,おなかが すいた,🤤,happy
+ sleepy,ねむい,😴,sad
+ sad,かなしい,😢,sleepy
+ tired,つかれた,😩`);
+const BODY=W(`head,頭
+ eyes,目,,ears
+ ears,耳,,eyes
+ nose,鼻,,toes
+ mouth,口
+ shoulders,かた
+ knees,ひざ,,nose
+ toes,つま先,,nose knees`);
+const SH=(p,t='path')=>`<svg class="kt" viewBox="0 0 40 40" fill="#8bd6ff" stroke="#1f2328" stroke-width="2.500" stroke-linejoin="round"><path d="${p}"/></svg>`;
+const SHAPE=[['stars','星','M20 3l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z','squares'],['squares','正方形','M7 7h26v26H7z','stars circles'],['circles','丸','M20 5a15 15 0 1 1-.1 0z','squares'],['triangles','三角','M20 5l16 29H4z','rectangles'],['rectangles','長方形','M3 11h34v18H3z','triangles'],['hearts','ハート','M20 35C4 23 2 16 5 10s12-5 15 2c3-7 12-8 15-2s1 13-15 25z','stars']].map(([en,s,p,near])=>({en,s,d:SH(p)+s,near:near.split(' ')}));
+// アルファベット: 名前の音がにている組。A は「ア」と読む声があるので使わない
+const ABC=['BDPVTGECZ','MN','FSX','JKH','IY','QU','LORW'].flatMap(g=>[...g].map(c=>({en:c,s:`‹${c}›`,d:`<b class="abc">${c}</b>`,near:[...g].filter(x=>x!==c)})));
+const kazuE=n=>({en:NUM[n],s:n+'こ',d:n+'こ',near:(({2:[3,10],3:[13,2],4:[14,5],5:[9,15],6:[16,7],7:[11,6],8:[18,3],9:[5,19],10:[2,12],11:[7,12],12:[20,11],13:[3,14],14:[4,13],15:[5,16],16:[6,15],17:[7,18],18:[8,17],19:[9,18],20:[12,2]})[n]).map(x=>NUM[x])}), KAZU=[...Array(19)].map((_,i)=>kazuE(i+2)), FEW=KAZU.filter((_,i)=>i<9);
+// 手をたたく数: 英語の音のまとまりと、日本語（カタカナ）の拍
+const BEAT=`milk,ミルク,🥛,1,3
+ cake,ケーキ,🍰,1,3
+ ball,ボール,⚽,1,3
+ dog,ドッグ,🐶,1,3
+ lemon,レモン,🍋,2,3
+ melon,メロン,🍈,2,3
+ salad,サラダ,🥗,2,3
+ panda,パンダ,🐼,2,3
+ apple,アップル,🍎,2,4
+ soccer,サッカー,⚽,2,4
+ hamburger,ハンバーガー,🍔,3,6
+ strawberry,ストロベリー,🍓,3,6
+ banana,バナナ,🍌,3,3
+ tomato,トマト,🍅,3,3`.split('\n').map(l=>{const [en,s,e,n,m]=l.trim().split(',');return{en,s,e,n:+n,m:+m}});
+// なぞなぞ: ヒント（英語・ラベル・正しい・ポン・ほか2つ）のうち1つを聞きまちがえると、答えも変わる
+const NAZO=[
+ [[['It\'s a fruit.','なかま','くだもの'],['It\'s small.','大きさ','小さい'],['It\'s red.','色','赤','purple|むらさき','black|黒','white|白','red']],'🍓 いちご','🍇 ぶどう'],
+ [[['It\'s a fruit.','なかま','くだもの'],['It\'s yellow.','色','黄色'],['It\'s long.','形','長い','small|小さい','big|大きい','square|四角い','long']],'🍌 バナナ','🍋 レモン'],
+ [[['It\'s an animal.','なかま','動物'],['It has a long nose.','長い ところ','鼻','ears|耳','legs|足','tail|しっぽ','nose']],'🐘 ゾウ','🐰 ウサギ'],
+ [[['It\'s an animal.','なかま','動物'],['It\'s big.','大きさ','大きい'],['It\'s black and white.','色','黒と 白','black and orange|黒と オレンジ色','black and pink|黒と ピンク','blue and white|青と 白','black and white']],'🐼 パンダ','🐯 トラ'],
+ [[['It\'s an animal.','なかま','動物'],['It has long ears.','長い ところ','耳','legs|足','eyes|目','arms|手','ears']],'🐰 ウサギ','🦩 フラミンゴ'],
+ [[['It\'s a vegetable.','なかま','野さい'],['It\'s orange.','色','オレンジ色','green|みどり','white|白','blue|青','orange'],['It\'s long.','形','長い']],'🥕 にんじん','🥒 きゅうり'],
+ [[['It\'s a vegetable.','なかま','野さい'],['It\'s round.','形','丸い'],['It\'s brown.','色','茶色','green|みどり','black|黒','blue|青','brown']],'🧅 たまねぎ','🥬 キャベツ'],
+ [[['It\'s red.','色','赤'],['It\'s a fruit.','なかま','くだもの','flower|花','fish|魚','bird|鳥','fruit']],'🍎 りんご','🌹 バラ']];
+// slots: [ラベル, 正しい言葉, 言葉の集まり, その部分だけの英語]。まちがう行は毎回変える
+function kiki({en,slots,story,oops,ok}){const bad=R(0,slots.length-1),[,g,set,mane]=slots[bad],rest=set.filter(x=>x.en!==g.en&&!slots.some(s=>s[2]===set&&s[1].en===x.en)),near=rest.filter(x=>g.near?.includes(x.en)),p=near.length?one(near):one(rest),row=([k],v)=>({d:`<small>${k}</small>${v.d}`,s:v.s});
+ return{en,bad,story,mane:mane||en,w:g.en,oops:oops(p,bad),ok:ok?ok(g,p):`‹${g.en}› は ${g.s}、‹${p.en}› は ${p.s} だよ`,good:slots.map(s=>row(s,s[1])),pon:slots.map((s,i)=>row(s,i===bad?p:s[1])),wrong:some(rest.filter(x=>x!==p),2).map(v=>row(slots[bad],v).d)}}
+const EN={
+ enKazu(){const n=one(KAZU),f=one(FOOD),en=`${n.en} ${f.en}, please.`;return kiki({en:en[0].toUpperCase()+en.slice(1),slots:[['いくつ',n,KAZU],['何を',f,FOOD]],story:'外国から 来た お客さんの 注文だよ。何を いくつ ほしいのかな？',oops:(p,b)=>`${b?p.s+'を':`${f.s}を ${p.s}`} 出したら、お客さんが 首を ふってる！`})},
+ enSuki(){const c=one(COLOR),s=one(SPORT),a=`I like ${c.en}.`,b=`I like ${s.en}.`;return kiki({en:a+'|'+b,slots:[['すきな 色',c,COLOR,a],['すきな スポーツ',s,SPORT,b]],story:'新しい 友だちの じこしょうかいだよ。すきな ものは 何かな？',oops:p=>`プレゼントを ${p.s}に したら、友だちが きょとんと してる！`})},
+ enKirai(){const [x,y,z]=some(FOOD,3),M=(f,o)=>({d:`<small>${o?'すき':'すきじゃ ない'}</small>${o?'⭕':'❌'} ${f.d}`,s:`${f.s}は ${o?'すき':'すきじゃ ない'}`}),L=[[x,1],[y,0]];if(R(0,1))L.reverse();const bad=R(0,1),[f,o]=L[bad],sen=([f,o])=>`I ${o?'like':"don't like"} ${f.en}.`;
+  return{en:L.map(sen).join('|'),bad,mane:sen(L[bad]),w:sen(L[bad]),story:'お友だちが おひるごはんに 来るよ。すきな ものと、すきじゃ ない ものを 聞いたよ。',oops:o?`${f.s}を かくしたら、友だちが がっかりしてる！`:`${f.s}を 山もりに したら、友だちが なきそう！`,ok:"‹like› は すき、‹don't like› は すきじゃ ないよ",
+   good:L.map(a=>M(...a)),pon:L.map(([f,o],i)=>M(f,i===bad?!o:o)),wrong:[M(z,o).d,M(z,!o).d]}},
+ enKibun(){const n=one(NAME),m=one(MOOD),a=`I'm ${n.en}.`,b=`I'm ${m.en}.`;return kiki({en:`Hello!|${a}|${b}`,slots:[['名前',n,NAME,a],['ようす',m,MOOD,b]],story:'はじめて 会った 子が、あいさつを してくれたよ。',oops:(p,x)=>x?`「${p.s}んだね！」って 言ったら、ふしぎそうな 顔を された！`:`「${p.s}！」って よんだら、ちがう 子が ふりむいた！`})},
+ enAbc(){const L=some(ABC,3);return kiki({en:L.map(x=>x.en).join('|')+'|Please.',slots:L.map((x,i)=>[`${i+1}まい目`,x,ABC,x.en]),story:'アルファベットの カードを じゅん番に わたす お店だよ。',oops:p=>`‹${p.en}› の カードを わたしたら、「それじゃ ない」って！`,ok:(g,p)=>`‹${g.en}› と ‹${p.en}› は、名前の 音が ちがう 字だよ`})},
+ enKatachi(){const n=one(FEW),c=one(COLOR),s=one(SHAPE),en=`${n.en} ${c.en} ${s.en}, please.`;return kiki({en:en[0].toUpperCase()+en.slice(1),slots:[['いくつ',n,FEW],['色',c,COLOR],['形',s,SHAPE]],story:'カードに はる シールの 注文だよ。どんな シールかな？',oops:(p,b)=>`${b?p.s+'の シールを':'シールを '+p.s} はったら、「ちがうよ」って 言われた！`})},
+ enNazo(){const [L,g,p]=one(NAZO),bad=L.findIndex(h=>h[3]),b=L[bad],[pe,ps]=b[3].split('|'),e=t=>t.replace(/^\S+/,'<i class="e">$&</i>').replace('</i> ','</i>'),row=(k,t)=>({d:`<small>${k}</small>${t}`,s:t}),A=t=>({d:`<small>答え</small>${e(t)}`,s:`答えは ${t.split(' ')[1]}`}),R1=x=>row(b[1],x);
+  return{en:L.map(h=>h[0]).join('|')+"|What's this?",bad,mane:b[0],w:b[6],story:'えいごの なぞなぞだよ。ヒントを よく 聞いてね。',oops:`「${p.split(' ')[1]}！」って 答えたら、ブブーって 言われた！`,ok:`‹${b[6]}› は ${b[2]}、‹${pe}› は ${ps} だよ`,good:[...L.map(h=>row(h[1],h[2])),A(g)],pon:[...L.map((h,i)=>row(h[1],i===bad?ps:h[2])),A(p)],wrong:[b[4],b[5]].map(x=>R1(x.split('|')[1]).d)}},
+ enKarada(){const [x,y]=some(BODY,2),t=v=>`Touch your ${v.en}.`;return kiki({en:t(x)+'|'+t(y),slots:[['1番目',x,BODY,t(x)],['2番目',y,BODY,t(y)]],story:'先生が えいごで 言った ところを、じゅん番に さわる ゲームだよ。',oops:p=>`ポンだけ ${p.s}を さわってる！ みんなが わらってる！`})},
+ enHaku(){const x=one(BEAT.filter(b=>b.n!==b.m)),L=[x,...some(BEAT.filter(b=>b!==x),2)],bad=R(0,2);[L[0],L[bad]]=[L[bad],L[0]];const r=(b,n)=>({d:`<small>${b.s}</small><i class="e">${b.e}</i>👏 ${n}回`,s:`${b.s}は ${n}回`});
+  return{en:L.map(b=>b.en).join('|'),bad,mane:x.en,w:x.en,story:'えいごを 聞いて、音の まとまりの 数だけ 手を たたくよ。',oops:`${x.s}で ${x.m}回 たたいたら、ポンだけ あまっちゃった！`,ok:`日本語の「${x.s}」は ${x.m}回、えいごの ‹${x.en}› は ${x.n}回だよ`,good:L.map(b=>r(b,b.n)),pon:L.map((b,i)=>r(b,i===bad?b.m:b.n)),wrong:[1,2,3,4,5].filter(n=>n!==x.n&&n!==x.m).slice(0,2).map(n=>r(x,n).d)}}};
+// 始まりの場面で言うこと。何を聞きまちがえたかまで言うと、英語を聞かなくても当たるので、ぼかす
+const MAE={enKazu:'お客さんが、とどいた ものを 見て 首を ふってる！',enSuki:'プレゼントを わたしたら、友だちが きょとんと してる！',enKirai:'おひるごはんを 見て、友だちが こまってる！',enKibun:'へんじを したら、ふしぎそうな 顔を された！',enAbc:'カードを わたしたら、「それじゃ ない」って！',enKatachi:'シールを はったら、「ちがうよ」って 言われた！',enNazo:'答えを 言ったら、ブブーって 言われた！',enKarada:'ポンだけ ちがう ところを さわってる！',enHaku:'手を たたく 数が、ポンだけ みんなと ちがう！'};
+function eigo(kind){const q=EN[kind]();q.mae=MAE[kind];q.opts=[...new Set([q.good[q.bad].d,q.pon[q.bad].d,...q.wrong])];q.hint=`もう いちど 聞いて。${eng(q.mane)}`;q.fig=['kiku'];return Object.assign(q,{kind,step:true})}
 /*END*/
 const $=i=>document.getElementById(i), wait=ms=>new Promise(r=>setTimeout(r,ms)), pick=a=>a[R(0,a.length-1)], mix=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]), calm=matchMedia('(prefers-reduced-motion:reduce)');
 // 同じセリフが続かないように、全部出しきるまで同じものを引かない
@@ -597,10 +696,21 @@ const TEACH={
  kimochi:{g:'k3',ok:'行動や 会話、ようすを 表す 言葉から、気持ちが わかるんだよ',ng:[['みんな ポンと 同じ 気持ちだよ','みんな おなか すいてるの！？'],['さいごの ページだけ 読めば いいよ','「おわり」！ …気持ちが わからない！']],got:'気持ちを 読むこと'},
  dan:{g:'k3',ok:'「なぜ」「しかし」「たとえば」などの 言葉に 気を つけて 読むんだよ',ng:[['むずかしい ところは とばして いいよ','ぴょーん！ …ぜんぶ とんじゃった！'],['知って いる ことを 書けば いいよ','ポンも そうしたんだけど… あれ？']],got:'せつ明文を 読むこと'},
  ten:{g:'k3',ok:'点を 打つ 場所で、意味が かわるんだよ',ng:[['点は いきつぎの 数だけ 打つんだよ','は、あ、は、あ、…つ、か、れ、た！'],['見た目が かわいい 所に 打つんだよ','ほっぺに 打ったら ほくろに なった！']],got:'点の 打ち方'},
- teinei:{g:'k3',ok:'読む 人に 合わせて、文の おわりを そろえるんだよ',ng:[['まぜた ほうが おいしいよ','まぜまぜ… りょうりじゃ なかった！'],['さいごに「なんちゃって」を つければ いいよ','ありがとう なんちゃって！ …おこられた！']],got:'文の おわりの 言い方'}};
+ teinei:{g:'k3',ok:'読む 人に 合わせて、文の おわりを そろえるんだよ',ng:[['まぜた ほうが おいしいよ','まぜまぜ… りょうりじゃ なかった！'],['さいごに「なんちゃって」を つければ いいよ','ありがとう なんちゃって！ …おこられた！']],got:'文の おわりの 言い方'},
+ // 英語
+ enKazu:{g:'e3',ok:'えいごの 数は、にた 音に 気を つけて 聞くんだよ',ng:[['大きい 声の ほうが 多いんだよ','100こーー！！ …お店が からっぽに なった！'],['指が たりないから 10までで いいよ','足の 指も つかう！ …くつした ぬぐね']],got:'えいごの 数'},
+ enSuki:{g:'e3',ok:'「‹I like› …」の あとに、すきな ものが 来るんだよ',ng:[['かみの 色で 決まるんだよ','ぼうし かぶってる！ …見えない！'],['ポンの すきな ものを 書けば いいよ','おひるね！ …スポーツじゃ なかった！']],got:'色と スポーツ'},
+ enKirai:{g:'e3',ok:"‹don't like› は、すきじゃ ないって ことだよ",ng:[['わらって いたら すきなんだよ','にがい 顔で わらってる！ …どっち！？'],['きらいな ものは ポンが 食べて あげるよ','もぐもぐ… ポンも にがてだった！']],got:'すき・すきじゃ ない'},
+ enKibun:{g:'e3',ok:"「‹I'm› …」の あとに、名前や ようすが 来るんだよ",ng:[['おなかの 音を 聞けば わかるよ','ぐぅ〜… あっ、ポンの おなかだった！'],['みんな いつも ねむいんだよ','おやすみ… って、ポンが ねちゃった！']],got:'あいさつと 気持ち'},
+ enAbc:{g:'e3',ok:'にた 名前の 字は、よく 聞いて くらべるんだよ',ng:[['形が きれいな ほうで いいよ','どれも きれい！ …えらべない！'],['さかさに すれば ぜんぶ 同じだよ','さかだちした！ …目が まわった〜！']],got:'アルファベット'},
+ enKatachi:{g:'e3',ok:'数、色、形の じゅんに 言って いるんだよ',ng:[['かどを 食べれば 丸に なるよ','ガジガジ… かたい！ 紙だった！'],['目を つぶって えらぶんだよ','えいっ！ …それは ポンの しっぽ！']],got:'色と 形'},
+ enNazo:{g:'e3',ok:'ヒントを 1つずつ 聞いて、合う ものを さがすんだよ',ng:[['さいしょに うかんだ ものが 答えだよ','どらやき！ …いつも それに なっちゃう！'],['答えは かばんの 中に あるよ','ごそごそ… おにぎりしか ない！']],got:'えいごの なぞなぞ'},
+ enKarada:{g:'e3',ok:'「‹Touch your› …」の あとが、さわる ところだよ',ng:[['すきな ところを さわれば いいよ','しっぽ！ …ずるいって 言われた！'],['まわりの 人の まねを すれば いいよ','となりの 人も ポンの まね してた！']],got:'体の 言葉'},
+ enHaku:{g:'e3',ok:'えいごと 日本語では、音の まとまりの 数が ちがうんだよ',ng:[['つかれるまで たたくんだよ','パチパチパチパチ… 手が まっ赤！'],['大きい 音なら 1回で いいよ','バチーン！！ …ポンが びっくりした！']],got:'えいごの リズム'}};
 // コースごとに、問題・育っているポン・図鑑を分ける。late は3学期の単元で、ほかを教え終わってから出す
 const COURSE={1:{g:1,name:'1年生コース',sub:'1年生で ならう さんすう',first:'tasu'},3:{g:3,name:'3年生コース',sub:'3年生で ならう 算数',first:'carry'},
- k1:{g:1,ko:1,name:'1年生コース',sub:'1年生で ならう こくご',first:'nobasu'},k3:{g:3,ko:1,name:'3年生コース',sub:'3年生で ならう 国語',first:'okuri'}}, kinds=c=>Object.keys(TEACH).filter(k=>String(TEACH[k].g||3)===c);
+ k1:{g:1,ko:1,name:'1年生コース',sub:'1年生で ならう こくご',first:'nobasu'},k3:{g:3,ko:1,name:'3年生コース',sub:'3年生で ならう 国語',first:'okuri'},
+ e3:{g:3,ko:2,name:'3年生コース',sub:'3年生で なれる えいご',first:'enKazu'}}, kinds=c=>Object.keys(TEACH).filter(k=>String(TEACH[k].g||3)===c);
 let course='3', KINDS=[], S; const ko=()=>COURSE[course].ko;
 // 1年生コースでは、1年生で習わない漢字をひらがなにする
 const HIRA={数字:'すうじ',計算:'けいさん',数:'かず',方:'かた',行:'ぎょう',顔:'かお',考:'かんが',者:'もの'};
@@ -657,7 +767,7 @@ const PON=(st=look,box=1)=>{if(st==='egg')return EGG;const f=FORM[st],[a,b,c]=f.
  :`<g transform="translate(130 0) scale(-1 1)">${TAIL('M102.3 80.0L115.2 80.8L120.8 93.6L129.2 90.4L122.8 71.2L103.7 68.0Z','M100.8 74.1L115.5 54.6L109.2 36.6L117.9 25.6L114.1 22.4L102.8 35.4L108.5 53.4L95.2 69.9Z',b)}<g>${LEG('M58 86h9v20h-9z','M58 86h9v20h-9z',b)}${LEG('M73 86h9v20h-9z','M73 86h9v20h-9z',b)}</g>${PT('M34 62H100L108 70V92H34Z',a)}<path d="M56 91V86L62 82H80L86 86V91z" fill="${c}"/>${f.m||''}<path d="M99 72v14" stroke="#1f2328" stroke-width="2" stroke-dasharray="3 4"/><g>${LEG('M34 82H52V108H29V102L34 98Z','M52 92V108H29V102L34 98V82',a)}${LEG('M108 80V108H85V102L90 98V82Z','M108 80V108H85V102L90 98V92',a)}</g></g><g transform="translate(34 -10)">${f.back||''}<g class="body">${hd}</g>${hold(35,f.hood===2?-10:-7)}</g>`;
  return `<svg class="${f.up?'two':f.lv?'four':'four baby'}" viewBox="0 0 120 112" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(${f.up?60-72*z:60-65*z} ${109-110*z}) scale(${z})">${x}</g></svg>`};
 
-const HEAD={jiken:['じけんです。はんにんは ポン','そくほう：ポンが また やった','ポンです。いつもの'],write:['ポンが かいてる。しんぱい','いやな よかんが する'],ask:['ポンは じしん まんまん','ほんとに あってる？'],fix:['そこだー！','みつかっちゃった'],teach:['せんせいの じかん'],ok:['へいわに なった','てんさいが いる'],end:['きょうの しごと、おわり','ポンは もう あそんでる'],grow:['ポンの ようすが おかしい！','なにかが おきる…！'],snack:['ごほうびの じかん'],kami:['しゅくだいの かみ']};
+const HEAD={jiken:['じけんです。はんにんは ポン','そくほう：ポンが また やった','ポンです。いつもの'],write:['ポンが かいてる。しんぱい','いやな よかんが する'],ask:['ポンは じしん まんまん','ほんとに あってる？'],fix:['そこだー！','みつかっちゃった'],teach:['せんせいの じかん'],ok:['へいわに なった','てんさいが いる'],end:['きょうの しごと、おわり','ポンは もう あそんでる'],grow:['ポンの ようすが おかしい！','なにかが おきる…！'],snack:['ごほうびの じかん'],kami:['しゅくだいの かみ'],kiku:['ポンが きいてる。耳は 大きい']};
 const LINE={
  hi:['たすけて〜！','たいへん！','うわああ！','じけんだ！','ポン、ピンチ！','やっちゃった！'],
  why:['どうして こうなった！？','ポンは なにを したの！？','だれの せい！？ …ポン？','なんで〜！？'],
@@ -699,16 +809,20 @@ const head=k=>$('head').textContent=Y(deal(HEAD[k]));
 // 声は1つだけ。前の声と鳴き声を消してから話し、言い終わると talk が終わる
 let talk=Promise.resolve(), mouth=0, chirpBus, utt;
 function hush(){mouth++;chirpBus?.disconnect();chirpBus=null;try{speechSynthesis.cancel()}catch{}}
+// 英語の声。かざりの声（Mac の Albert など）を引かないように、きれいな声から順に選ぶ
+const enV=()=>{try{return speechSynthesis.getVoices().map(v=>[v,v.lang.replace('_','-')]).filter(([,l])=>/^en\b/.test(l)).map(([v,l])=>[v,/Samantha|Google US|Ava|Allison|Natural/.test(v.name)*4+(l==='en-US')*2+v.localService]).sort((a,b)=>b[1]-a[1])[0]?.[0]}catch{}};
 function speak(t,slow){hush();if(!live()){talk=Promise.resolve();return}const me=mouth;
   talk=new Promise(end=>{setTimeout(end,t.length*(slow?400:210)+1500);
     const chirp=()=>{const s=[...t.replace(/[^ぁ-んァ-ヶ0-9]/g,'')].slice(0,26);chirpBus=ac.createGain();chirpBus.connect(bus);s.forEach((c,i)=>tone(520+c.charCodeAt(0)%9*45,i*.075,'square',.06,.03,0,chirpBus));setTimeout(end,s.length*75+100)};
     let v;try{v=speechSynthesis.getVoices().find(v=>v.lang.replace('_','-').startsWith('ja'))}catch{}
-    if(!v)return chirp();
+    // ‹ › の中は英語の声、ほかは日本語の声。声が無い所は飛ばす
+    const e=enV(),ps=t.split(/[‹›]/).map((x,i)=>[i%2?x:yomi(x),i%2?e:v,i%2]).filter(([x,v])=>v&&/[ぁ-んァ-ヶ一-龥A-Za-z]/.test(x));
+    if(!ps.length)return chirp();
     // cancel の直後に speak すると、Android で前の声と混ざったり消えたりするので少し空ける
-    setTimeout(()=>{if(me!==mouth)return end();utt=new SpeechSynthesisUtterance(yomi(t));utt.voice=v;utt.lang='ja-JP';utt.pitch=slow?1.3:1.6;utt.rate=slow?.8:1.1;utt.onend=end;utt.onerror=e=>me===mouth&&e.error==='not-allowed'?chirp():end();speechSynthesis.speak(utt)},60)})}
+    setTimeout(()=>{if(me!==mouth)return end();utt=ps.map(([x,v,en],i)=>{const u=new SpeechSynthesisUtterance(x);u.voice=v;u.lang=en?v.lang.replace('_','-'):'ja-JP';u.pitch=en?1:slow?1.3:1.6;u.rate=en?slow?.6:.85:slow?.8:1.1;if(i===ps.length-1)u.onend=end;u.onerror=e=>me===mouth&&e.error==='not-allowed'?chirp():end();return u});utt.forEach(u=>speechSynthesis.speak(u))},60)})}
 // 声が終わり、かつ決めた時間がたつまで待つ。「はやく」で飛ばせる
 const rest=ms=>Promise.race([Promise.all([wait(ms),talk]),new Promise(r=>hurry=r)]);
-function say(t,c='stand',quiet){mark([]);base=t=Y(t);$('say').textContent=t;pose(c);if(c==='trip')SE.trip();if(c==='shock')SE.boing();quiet?hush():speak(t)}
+function say(t,c='stand',quiet){mark([]);t=Y(t);$('say').textContent=base=nu(t);pose(c);if(c==='trip')SE.trip();if(c==='shock')SE.boing();quiet?hush():speak(t)}
 let bits=[],going=false;
 function confetti(n=50){if(calm.matches)return;const c=$('fx'),g=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;
   for(let i=0;i<n;i++){const a=-Math.PI/2+(Math.random()-.5)*2.6,s=5+Math.random()*9;bits.push({x:innerWidth/2,y:innerHeight*.45,vx:Math.cos(a)*s,vy:Math.sin(a)*s,r:Math.random()*3,w:7+Math.random()*6,c:pick(['#2f63e1','#1aa0e6','#53be70','#ffc83d','#ff5c8a','#a970ff']),l:0})}
@@ -730,6 +844,7 @@ async function album(s,k=s.form){zs=s;const d=$('zk'),f=FORM[k],ok=s.got.include
   d.innerHTML=`<section class="${ok?'':'yet'}"><div class="${ok?'dance':''}">${PON(k,0)}</div><p aria-live="polite"><b>${ok?f.name:'？？？'}</b>${t}</p></section>${zukan(s,k)}<button class="big" data-shut>とじる</button>`;
   if(!d.open)d.showModal();d.scrollTop=top;if(ok)SE.boing();try{await Promise.race([ac?.resume(),wait(400)])}catch{}if(d.open&&zs===s)speak(ok?`${f.name}！ ${t}`:t)}
 const FIG={
+ kiku(){return '<button id="kiku" data-do="kiku"><b>🔊 もう いちど きく</b><small lang="en"></small></button>'},
  text(p){return `<p class="para">${p.match(/[^。？！]+[。？！]*」?/g).map(t=>`<span>${t}</span>`).join('')}</p>`},
  dots(rows,two){return `<svg viewBox="0 0 236 ${rows.length*26}" style="height:auto;width:min(100%,340px)" aria-label="${rows.join('こと ')}こ">${rows.map((n,j)=>[...Array(n)].map((_,i)=>(two&&j?`<rect x="${i*22+(i>4)*6+1}" y="${j*26+1}" width="22" height="24" rx="6" fill="#ffe680"/>`:'')+thing.s.replace('<svg',`<svg x="${i*22+(i>4)*6+2}" y="${j*26+3}" width="20" height="20"`)).join('')).join('')}</svg>`.replace('viewBox="0 0 236',`viewBox="0 0 ${Math.max(236,Math.max(...rows)*22+8)}`)},
  tens(x,y,b){const w=x*20+8,col=(n,at,f)=>[...Array(n)].map((_,i)=>`<circle cx="${at+(i/5|0)*13}" cy="${7+i%5*12}" r="5" fill="${f}"/>`).join('');return `<svg viewBox="0 0 ${w+68} 62" style="height:auto;width:min(100%,${(w+68)*1.5}px)" stroke="#1f2328" stroke-width="1.8" aria-label="10の はこが ${x}つと ばら">${[...Array(x)].map((_,i)=>`<rect x="${1+i*20}" y="1" width="16" height="60" rx="3" fill="#8bd6ff"/><path d="M${9+i*20} 1v60${[13,25,37,49].map(h=>`M${1+i*20} ${h}h16`).join('')}"/>`).join('')}${col(y,w+4,'#ffe680')}${col(b,w+38,'#ff9cc7')}</svg>`},
@@ -752,11 +867,13 @@ function draw(cells,o={}){cur=cells;
     return c?`<button class="${cls(i)}" data-i="${i}" aria-label="右から${i+1}ばんめ、${c.d}">${k}${c.d}</button>`:`<div class="ans">${k}</div>`}).join('')}
 // いま何をする時か。3つのうちの今の所を光らせる
 const STEPS=['まちがいを さがす','なおす','わけを おしえる'], bar=n=>`<ol class="steps">${STEPS.map((t,i)=>`<li class="${i+1===n?'on':i+1<n?'past':''}"${i+1===n?' aria-current="step"':''}>${t}</li>`).join('')}</ol>`;
-const CAN=['ask','fix','teach'], ctl=h=>{$('yomu').hidden=!CAN.includes(phase);$('ctl').innerHTML=Y(h);$('skip').hidden=phase==='fix'||phase==='teach'||/do="(clip|bye)"|ようすが|data-s/.test(h)}, todo=()=>mix(KINDS.filter(k=>!S.known.includes(k))).sort((a,b)=>(TEACH[a].late||0)-(TEACH[b].late||0));
+// 英語の つづりは、声が出せない時と、答えが分かった後だけ見せる
+const cap=()=>{const e=$('kiku')?.querySelector('small');if(e)e.textContent=!voice||!enV()||['teach','fixing','done'].includes(phase)?nu(q.en):''};
+const CAN=['ask','fix','teach'], ctl=h=>{cap();$('yomu').hidden=!CAN.includes(phase);$('ctl').innerHTML=Y(h);$('skip').hidden=phase==='fix'||phase==='teach'||/do="(clip|bye)"|ようすが|data-s/.test(h)}, todo=()=>mix(KINDS.filter(k=>!S.known.includes(k))).sort((a,b)=>(TEACH[a].late||0)-(TEACH[b].late||0));
 const STORY={'＋':[(a,b,n)=>`きのう ${n}が ${a}こ、きょうは ${b}こ うれたよ。あわせて なんこ ちゅうもんする？`,(a,b,n)=>`${n}を 東の まちへ ${a}こ、西の まちへ ${b}こ とどけるよ。あわせて なんこ？`],'－':[(a,b,n)=>`${n}が ${a}こ あったけど、ポンが ${b}こ つまみぐい。のこりは なんこ？`,(a,b,n)=>`${n}を ${a}こ つくるよ。もう ${b}こ できた。あと なんこ？`],'×':[(a,b,n)=>`1はこに ${n}が ${a}こ。${b}はこ とどけるよ。ぜんぶで なんこ？`,(a,b,n)=>`${n}は 1こ ${a}円。${b}こ かうと なん円？`]};
-const PICK=i=>bar(2)+(q.step?`<p class="tip">${paper()?'ここ、ほんとうは どう かく？':'ここの かんがえ、ほんとうは どれ？'}</p><div class="pick">${q.opts.map((t,n)=>t===q.pon[i].d?'':`<button class="opt" data-n="${n}">${t}</button>`).join('')}</div>`:`<p class="tip">赤まるの 数字、ほんとうは なに？</p><div class="pad">${q.opts.map((v,n)=>`<button data-n="${n}"${v===q.pon[i].d?' disabled':''}>${v}</button>`).join('')}</div>`),
- WHY=t=>bar(3)+'<p class="tip">どうして そうなるか、ポンに おしえて！</p>'+mix([[q.ok||t.ok,1],...t.ng]).map(([t,r])=>`<button class="opt" data-r="${r===1?'':r}">${t}</button>`).join('');
-const paper=()=>q.lay&&q.lay!=='rows', HURRY='<button id="fast" data-do="hurry">▶▶ はやく</button>', TIP=()=>bar(1)+`<p class="tip">へんな ${paper()?'ところ':'かんがえ'}を 見つけたら、タッチ！</p>`, OK=(w='')=>`<button class="big" data-do="order">○ ぜんぶ あってる！</button>${w}`;
+const PICK=i=>bar(2)+(q.step?`<p class="tip">${q.en?'ほんとうは、どう 言って いた？':paper()?'ここ、ほんとうは どう かく？':'ここの かんがえ、ほんとうは どれ？'}</p><div class="pick">${q.opts.map((t,n)=>t===q.pon[i].d?'':`<button class="opt" data-n="${n}">${t}</button>`).join('')}</div>`:`<p class="tip">赤まるの 数字、ほんとうは なに？</p><div class="pad">${q.opts.map((v,n)=>`<button data-n="${n}"${v===q.pon[i].d?' disabled':''}>${v}</button>`).join('')}</div>`),
+ WHY=t=>bar(3)+'<p class="tip">どうして そうなるか、ポンに おしえて！</p>'+mix([[q.ok||t.ok,1],...t.ng]).map(([t,r])=>`<button class="opt" data-r="${r===1?'':r}">${nu(t)}</button>`).join('');
+const paper=()=>q.lay&&q.lay!=='rows', WO=()=>paper()?'ところ':q.en?'メモ':'かんがえ', HURRY='<button id="fast" data-do="hurry">▶▶ はやく</button>', TIP=()=>bar(1)+`<p class="tip">${q.en?'声と ちがう メモ':'へんな '+WO()}を 見つけたら、タッチ！</p>`, OK=(w='')=>`<button class="big" data-do="order">○ ぜんぶ あってる！</button>${w}`;
 async function write(cells,from=0,o={}){const me=++run; phase='write';
   for(shown=from;shown<cells.length;){shown++;draw(cells.slice(0,shown),{...o,fresh:shown-1});say(cells[shown-1].s,'think',fast);SE.pencil();
     await rest(fast?260:cells[shown-1].s.length*80+700); if(me!==run)return false;}
@@ -765,14 +882,14 @@ async function write(cells,from=0,o={}){const me=++run; phase='write';
 function nextKind(){if(!deck.length){const n=todo();f=COURSE[course].first;deck=[...(S.known.length?n:[f,...n.filter(k=>k!==f)]),...mix(S.known)];if(deck[0]===lastKind)deck.push(deck.shift())}return lastKind=deck.shift()}
 function setup(kind,right){run++;phase='cold';lost=slip=false;wrote=null;since=Date.now();look=S.form;fast=acted=false;gauge();thing=deal(THINGS);const T=TEACH[kind];
   if(T.op){q=make(T.op,right?undefined:kind);q.opts=[1,2,3,4,5,6,7,8,9,0];q.yen=T.op==='×'&&Math.random()<.5;q.story=STORY[q.op][q.yen||T.op!=='×'&&Math.random()<.5?1:0](q.a,q.b,thing.n)}
-  else{q=BANK[kind]?koku(deal(BANK[kind]),kind):step(kind,thing.n);q.opts=mix(q.opts);if(right)q.pon=q.good}
+  else{q=EN[kind]?eigo(kind):BANK[kind]?koku(deal(BANK[kind]),kind):step(kind,thing.n);q.opts=mix(q.opts);if(right)q.pon=q.good}
   q.kind=kind;shown=0;$('story').innerHTML=(T.late?'<small>3学期に ならうよ</small>':'')+q.story.match(/[^。？]+[。？]*/g).map(t=>`<span>${Y(t)}</span>`).join('');$('fig').innerHTML=q.fig?FIG[q.fig[0]](...q.fig.slice(1)):'';
-  $('what').innerHTML=paper()?`ポンが かいた もの<small>${q.lay==='bun'?'右から':'左から'} よんでね</small>`:`ポンの かんがえ<small>上から よんでね</small>`}
+  $('yomu').textContent=q.en?'🔊 ゆっくり きく':'🔊 ゆっくり よむ';$('what').innerHTML=q.en?'ポンの メモ<small>声と くらべてね</small>':paper()?`ポンが かいた もの<small>${q.lay==='bun'?'右から':'左から'} よんでね</small>`:`ポンの かんがえ<small>上から よんでね</small>`}
 // まちがえた後と「ゆっくり よむ」で、問題と考えを1つずつ、色をつけながら ゆっくり読む。途中で何か押したら、そこでやめる
 let lost=false, cur=[];
 const mark=els=>{document.querySelectorAll('.read').forEach(e=>e.classList.remove('read'));els.forEach(e=>e.classList.add('read'));els[0]?.scrollIntoView({block:'nearest'})};
-async function reread(){if(phase==='ask'&&!lost)hold();say('ゆっくり よむね。いっしょに 見てね','think',1);const me=++run;
-  for(const [els,t] of [...[...document.querySelectorAll('#story>span,#fig .para>span')].map(e=>[[e],koe(e.innerHTML)]),...cur.map((c,i)=>[document.querySelectorAll(`#book [data-i="${i}"]`),c.s])]){
+async function reread(){if(phase==='ask'&&!lost)hold();say(q.en?'ゆっくり 聞くね。メモと くらべてね':'ゆっくり よむね。いっしょに 見てね','think',1);const me=++run;
+  for(const [els,t] of [...q.en?[[[$('kiku')],eng(q.en)]]:[...document.querySelectorAll('#story>span,#fig .para>span')].map(e=>[[e],koe(e.innerHTML)]),...cur.map((c,i)=>[document.querySelectorAll(`#book [data-i="${i}"]`),c.s])]){
     await wait(300);if(me!==run)return;mark(els);speak(t,1);await Promise.all([wait(t.length*130+500),talk]);if(me!==run)return}
   say(phase==='fix'?`ここが へん。${hint()}`:phase==='teach'?'どうして そうなるのか、おしえて！':'どこが へんかな？ タッチして おしえて！','think');
   if(phase!=='ask'||!lost)return;
@@ -787,21 +904,26 @@ async function clip(){sweep();document.body.classList.remove('over');const kind=
   if(!calm.matches)document.querySelector('main').animate([{transform:'translateY(60vh)',opacity:0},{transform:'none',opacity:1}],{duration:320,easing:'cubic-bezier(.25,1,.5,1)'});
   const me=run;ctl(HURRY);head('write');
   if(quick)say(deal(LINE.quick).replace('@',TEACH[kind].got));
-  else{rain();head('jiken');say(`${deal(LINE.hi)} ${oops()}${q.step?'':' '+deal(LINE.why)}`,'trip');
+  else{rain();head('jiken');say(`${deal(LINE.hi)} ${q.mae||oops()}${q.step?'':' '+deal(LINE.why)}`,'trip');
     await rest(3000);if(me!==run)return;hush();tune([900,760,640,520,420],.06,'square');stamp('◀◀','3びょう まえ…');head('write')}
-  await rest(1500);if(me!==run)return;ctl(TIP()+HURRY);
-  if(await write(q.pon))ask()}
-async function ask(){phase='ask';head('ask');const me=++run;say(`${deal(LINE.ask)} ${paper()?'こう かいたよ':q.step?'こう かんがえたよ':`こたえは ${num(q.pon)}${q.yen?'円':'こ'}`}。あってる？`);
-  for(const [i,w] of (ko()?['わたそうと してる…','わたしちゃいそう……','わたす、わたすよ………']:['おそうと してる…','おしちゃいそう……','おす、おすよ………']).entries()){tense=[me,i];ctl(bar(1)+`<p class="tip">${paper()?'':'ポンの かんがえ、'}どこが へん？ タッチしてね</p>${OK(`<p class="push"><span>ポンが ${ko()?'この かみを':'ちゅうもんボタンを'} ${w}</span><button class="mini" data-do="hold">まって！</button></p>`)}`);await Promise.all([wait(4500),talk]);if(me!==run)return}
+  await rest(1500);if(me!==run)return;
+  if(q.en){head('kiku');say('しーっ… いま きいてる','think',1);await wait(500);if(me!==run)return;speak(eng(q.en));ring();await rest(1200);if(me!==run)return}
+  ctl(TIP()+HURRY);if(await write(q.pon))ask()}
+// 英語をもう一度聞く。聞いている間は、ポンも書いたり渡したりしないで待つ
+const ring=()=>{const k=$('kiku');k?.classList.add('on');talk.then(()=>k?.classList.remove('on'))};
+async function kiku(){if(phase==='cold'||phase==='grow'||acted&&['write','fixing'].includes(phase))return;const w=phase==='write',n=shown,me=w?++run:0;if(phase==='ask'){if(lost)run++;else hold()}
+  speak(eng(q.en));ring();if(!w)return;await Promise.all([wait(900),talk]);if(me===run&&await write(q.pon,n))ask()}
+async function ask(){phase='ask';head('ask');const me=++run;say(`${deal(LINE.ask)} ${q.en?'こう 聞こえたよ':paper()?'こう かいたよ':q.step?'こう かんがえたよ':`こたえは ${num(q.pon)}${q.yen?'円':'こ'}`}。あってる？`);
+  for(const [i,w] of (ko()===2?['うごきだした…','行っちゃいそう……','行く、行くよ………']:ko()?['わたそうと してる…','わたしちゃいそう……','わたす、わたすよ………']:['おそうと してる…','おしちゃいそう……','おす、おすよ………']).entries()){tense=[me,i];ctl(bar(1)+`<p class="tip">${q.en?'ポンの メモ、':paper()?'':'ポンの かんがえ、'}どこが へん？ タッチしてね</p>${OK(`<p class="push"><span>ポンが ${ko()===2?'メモを 見て':ko()?'この かみを':'ちゅうもんボタンを'} ${w}</span><button class="mini" data-do="hold">まって！</button></p>`)}`);await Promise.all([wait(4500),talk]);if(me!==run)return}
   order()}
 function order(){run++;if(isRight())return done();
   lost=true;if(acted)slip=true;phase='ask';rain();SE.oops();head('jiken');say(`${oops()} ${deal(LINE.fail)}`,'trip');
-  ctl(bar(1)+`<p class="tip">${paper()?'どこの せい？':'どの かんがえの せい？'} へんな ところを タッチ！</p>`);
+  ctl(bar(1)+`<p class="tip">${paper()?'どこの せい？':`どの ${WO()}の せい？`} へんな ところを タッチ！</p>`);
   const me=run;Promise.all([wait(3000),talk]).then(()=>me===run&&reread())}
 const NEXT=()=>'<button class="big" data-do="clip">つぎの やらかしを 見る ↑</button>'+(FORM[S.form].lv>2?'<button class="opt" data-do="egg">🥚 あたらしい たまごへ（ポンは ずかんへ）</button>':'')+'<button class="opt" data-do="zukan">ポンずかんを 見る</button><button class="opt" data-do="bye">きょうは ここまで（えらい）</button>';
 async function done(){phase='done';$('book').className='still';const me=run;if(acted){S.saved++;S.n++;jot();save()}combo=acted?combo+1:0;const l=LADDER[Math.min(Math.max(combo,1),6)-1];gauge();rain();confetti(50);tone(l,0);tone(l*1.5,.11);
   head('ok');stamp(combo<2?(acted?'+1 えらい！':'ぴったり！'):combo+' COMBO!',combo<2?'ポンが すくわれた':'とまらない');say(`ぴったり！ ${S.saved&&S.saved%10===0&&acted?`これで ${S.saved}かいめ！ すごい せんせいだ！`:deal(LINE.done)}`,'dance');
-  const lv=FORM[S.form].lv;if(!acted||lv>2||S.n<NEED[lv])return ctl(NEXT());
+  const lv=FORM[S.form].lv;if(!acted||lv>2||S.n<NEED[lv]){ctl(NEXT());if(q.en){await Promise.all([wait(1900),talk]);if(me===run&&phase==='done'){say('いっしょに 言って みよう！ '+eng(q.mane),'dance');ring()}}return}
   ctl('<button class="big" disabled>ポンの ようすが…</button>');await Promise.all([wait(1900),talk]);if(me!==run)return;
   if(lv!==1)return grow(lv?child(S.form):S.p>4?'hoppe':S.f?'hachi':'megane');
   phase='snack';head('snack');say('ぐぅ〜。おなか すいた！ ごほうびは どれが いい？','shock');
@@ -816,18 +938,18 @@ async function egg(){const me=++run,all=LAST.every(k=>S.got.includes(k))&&!S.got
   say(`${FORM[old].name}は ずかんへ おひっこし！ あたらしい たまごが きたよ！`);await Promise.all([wait(1500),talk]);if(me!==run)return;say('コツ… コツコツ… うまれる！','shock');await Promise.all([wait(1200),talk]);
   if(me===run&&await flick('egg',k,me))born(k,'が うまれた！',(FORM[k].line||'')+' はじめまして、せんせい！')}
 // ゆっくり考えたい時は、ポンを待たせておける
-function hold(){run++;ctl(bar(1)+`<p class="tip">へんな ${paper()?'ところ':'かんがえ'}を タッチ。ぜんぶ あってたら 下の ボタン</p>`+OK())}
+function hold(){run++;ctl(bar(1)+`<p class="tip">${q.en?'声と ちがう メモ':'へんな '+WO()}を タッチ。ぜんぶ あってたら 下の ボタン</p>`+OK())}
 function touch(i){
   if(phase!=='write'&&phase!=='ask')return;const same=q.pon[i].d===q.good[i].d,late=q.step&&i!==q.bad;
   if(same||late){tone(240);if(phase==='write')return;slip=true;hold();return say(!same?'そこも へん！ でも、もっと 上から おかしいかも？':q.pon[i].s!==q.good[i].s?'かいた 数字は あってるよ。でも、なにか わすれた かも…？ つぎの くらいを 見て！':`${deal(LINE.fine)} ほかも 見てくれる？`,'think')}
-  run++;acted=true;wrote={n:thing.n,...Object.fromEntries(['story','fig','lay','op','a','b','good','pon','ok'].map(k=>[k,q[k]])),bad:i};S.f+=phase==='write';phase='fix';hit=i;tune([880,660]);draw(q.pon.slice(0,Math.max(shown,i+1)),{bad:i});head('fix');
+  run++;acted=true;wrote={n:thing.n,...Object.fromEntries(['story','fig','lay','op','a','b','good','pon','ok','en'].map(k=>[k,q[k]])),bad:i};S.f+=phase==='write';phase='fix';hit=i;tune([880,660]);draw(q.pon.slice(0,Math.max(shown,i+1)),{bad:i});head('fix');
   say(`${deal(LINE.found)} ほんとうは なんだろう？`,'shock');
   // ポンのまちがえた答えは、もう変だと分かっているので選ばせない
   ctl(PICK(i))}
 function hint(){if(q.step)return q.hint;const i=hit,x=dg(q.a,i),y=dg(q.b,i);
   return q.op==='×'?(i<len(q.a)?`${x}かける${q.b}に、右から くりあげた数は あるかな？`:'その 右の 計算から、くりあがって くる数だよ'):q.op==='＋'?`${x}たす${y}に、右からの くりあがりは あるかな？`:`${x}ひく${y}。ひけるかな？ 右の くらいに 1 くりさげて いないかな？`}
 function digit(n){const v=q.opts[n];if(v!==q.good[hit].d){slip=true;tone(200,0,'triangle',.3);document.querySelector(`#ctl [data-n="${n}"]`).disabled=true;return say(`${q.step?'うーん、ちがうかも。':v+'？ うーん、いっしょに 考えて。'} ${hint()}`,'think')}
-  tune([660,880]);draw(q.pon.slice(0,Math.max(shown,hit+1)).map((c,i)=>i===hit?q.good[i]:c),{fix:[hit]});phase='teach';head('teach');const t=TEACH[q.kind];say(`${q.step?'それか！':v+'か！'} ${deal(LINE.why2)}`);
+  tune([660,880]);draw(q.pon.slice(0,Math.max(shown,hit+1)).map((c,i)=>i===hit?q.good[i]:c),{fix:[hit]});phase='teach';head('teach');const t=TEACH[q.kind];say(`${q.en?`それか！ ‹${q.w}›！`:q.step?'それか！':v+'か！'} ${deal(LINE.why2)}`);
   ctl(WHY(t))}
 async function teach(r){if(phase!=='teach')return;if(r){slip=true;tone(260);return say(r,'shock')}
   phase='fixing';if(!S.known.includes(q.kind)){S.known.push(q.kind);save()}tune([523,659,784]);say(`${deal(LINE.got)} かきなおす！`,'shock');ctl('<p class="tip">ポンが なおしているよ…</p>'+HURRY);
@@ -871,6 +993,7 @@ const today=()=>new Date().toLocaleDateString('sv'), KAMI=`.k{position:relative;
 .k .wr{border:1px solid #8a8f98;border-radius:2mm;flex:none}.k .an{display:flex;gap:4mm;align-items:flex-end;height:9.5mm;flex:none}.k .an span{border-bottom:1px solid #8a8f98;height:8mm;flex:1}.k .an span:first-of-type{flex:0 0 12mm}
 .k .me2{width:32mm;text-align:center;font-size:9.5pt;line-height:1.4;flex:none}.k .me2 svg{width:20mm;height:21mm;display:block;margin:0 auto 1mm}
 .k .li{border-bottom:1px solid #8a8f98;height:9mm;display:flex;align-items:flex-end;color:#4a4f57}
+.en{font-weight:900;font-size:1.12em}.k ol small{font-size:.78em;color:#4a4f57;margin-right:2mm;font-weight:700}.e{font-style:normal;margin-right:1mm}.iro{display:inline-block;width:1em;height:1em;border:.4mm solid #1f2328;border-radius:50%;vertical-align:-.12em;margin-right:1.2mm}.kt{width:1.2em;height:1.2em;vertical-align:-.25em;margin-right:1.2mm}.abc{font-weight:900;font-size:1.15em}
 `;
 function jot(){const d=today();if(DB.log?.d!==d)DB.log={d,t:since,ms:0,q:[]};const l=DB.log;
   l.ms+=Math.min(Date.now()-since,3e5); // 途中で席を立っても、1問は5分まで
@@ -889,19 +1012,21 @@ function taught(p,T){const g=T('おしえた','教えた');
   return `<ol>${p.good.map((c,i)=>`<li><em>${i+1}</em><span>${i===p.bad?`${tag('ポン')}<s>${p.pon[i].d}</s></span></li><li><em></em><span>${tag(g)}<b>${c.d}</b>`:c.d}</span></li>`).join('')}</ol>`}
 // 紙の上でも先生役を続ける: ポンがもう1問といて、子どもが丸つけをする。長い文章の種類は、紙に入る種類に替える
 function extra(e){const k=e.q.fig?.[0]==='text'?COURSE[e.c].first:e.k,T=TEACH[k];let p,i=0;thing=pick(THINGS);
-  do p=T.op?make(T.op,k):BANK[k]?koku(pick(BANK[k]),k):step(k,thing.n);while(p.story&&p.story===e.q.story&&i++<50);
+  do p=T.op?make(T.op,k):EN[k]?eigo(k):BANK[k]?koku(pick(BANK[k]),k):step(k,thing.n);while(p.story&&(p.en||p.story)===(e.q.en||e.q.story)&&i++<50);
   if(T.op)p.bad=p.good.findIndex((c,i)=>c.d!==p.pon[i].d);return p}
-const kotae=p=>p.op?`正しい答えは ${p.good.map(c=>c.d).reverse().join('')}`:isKaki(p)?`「${koe(p.pon[p.bad].d)}」を「${koe(p.good[p.bad].d)}」に直します`:`${p.bad+1}番からがまちがいで、正しくは「${koe(p.good[p.bad].d)}」`;
+const kotae=p=>p.op?`正しい答えは ${p.good.map(c=>c.d).reverse().join('')}`:isKaki(p)?`「${koe(p.pon[p.bad].d)}」を「${koe(p.good[p.bad].d)}」に直します`:`${p.bad+1}番${p.en&&p.good.filter((c,i)=>c.d!==p.pon[i].d).length<2?'':'から'}がまちがいで、正しくは「${p.en?nu(p.good[p.bad].s):koe(p.good[p.bad].d)}」`;
 function kamiHtml(e,x){const l=DB.log,p=e.q,T=(a,b)=>COURSE[e.c].g===1?a:b,Z=t=>COURSE[e.c].g===1?t.replace(/数字|計算|[数方行顔考者]/g,k=>HIRA[k]):t,d=new Date(l.t),n=l.q.length,sum=total(),mon=d.getMonth()+1,h=d.getHours(),th=thing;
-  const cs=[...new Set(l.q.map(e=>e.c))],names=[...new Set(cs.map(c=>`${COURSE[c].g}年生 ${COURSE[c].ko?T('こくご','国語'):T('さんすう','算数')}`))].join('・');
+  // 紙からは声が出ないので、英文をのせて、おうちの人に読んでもらう
+  const eb=(p,t)=>p.en?`<br><span class="en">${nu(p.en)}</span>${t}`:'';
+  const cs=[...new Set(l.q.map(e=>e.c))],names=[...new Set(cs.map(c=>`${COURSE[c].g}年生 ${[T('さんすう','算数'),T('こくご','国語'),'外国語活動'][COURSE[c].ko||0]}`))].join('・');
   const m=new Map();for(const e of l.q)m.set(e.k,(m.get(e.k)||0)+1);const ks=[...m].sort((a,b)=>b[1]-a[1]).slice(0,5).map(([k,n])=>`<span>${TEACH[k].got}<small>×${n}</small></span>`).join(' ')+(m.size>5?` <span>ほか ${m.size-5}しゅるい</span>`:'');
-  const fig=(p,t)=>{thing=THINGS.find(x=>x.n===t)||THINGS[0];return p.fig?FIG[p.fig[0]](...p.fig.slice(1)):''};
+  const fig=(p,t)=>{thing=THINGS.find(x=>x.n===t)||THINGS[0];return p.fig&&!p.en?FIG[p.fig[0]](...p.fig.slice(1)):''};
   const body=`<div class="k"><small class="cm">✂ ノートに はる ときは、点線で 切ってね（B5の ノートに 入る 大きさ）</small><div class="cut">
 <div class="top"><h1>${T('ポンに おしえた きろく','ポンに 教えた きろく')}</h1><p class="na">${T('なまえ','名前')}</p><p>${mon}月${d.getDate()}日（${'日月火水木金土'[d.getDay()]}）　${h<12?T('ごぜん','午前'):T('ごご','午後')}${h%12||12}${T('じ','時')}${d.getMinutes()}${T(pun(d.getMinutes()).replace(/\d+/,''),'分')}から ${Math.max(1,Math.round(l.ms/6e4))}${T(pun(Math.max(1,Math.round(l.ms/6e4))).replace(/\d+/,''),'分')}</p><p>${names}</p></div>
 <p class="me"><b>めあて</b>${T('ポンの まちがいを 見つけて、わけを おしえる。','ポンの まちがいを 見つけて、どうして そうなるか せつ明する。')}</p>
 <div class="cnt"><p>${T('きょう','今日')}<b>${n}</b>${T('もん おしえた！','問 教えた！')}</p>${paws(l)}<p class="l"><span>${Z(ks)}</span>${sum>n?`<b>${T('いままでに ぜんぶで','今までに 全部で')} ${sum}${T('もん','問')}</b>`:''}</p></div>
-<div class="q"><h2>${T('いちばん 見せたい もんだい','いちばん 見せたい 問題')}</h2><p>${Z(p.story)}</p><div class="bd">${fig(p,p.n)}${Z(taught(p,T))}</div><p class="why"><b>わけ</b>${Z(p.ok||TEACH[e.k].ok)}</p></div>
-<div class="q"><h2>${T('ポンが もう 1もん といたよ。まるつけを してね','ポンが もう1問 といたよ。赤ペンで 丸つけを してね')}</h2>${x.op?'':`<p>${Z(x.story)}</p>`}<div class="bd">${x.op?hs(x,x.pon):fig(x,th.n)+(isKaki(x)?koku1(x,x.pon):`<ol>${x.pon.map((c,i)=>`<li><em>${i+1}</em><span>${Z(c.d)}</span></li>`).join('')}</ol>`)}
+<div class="q"><h2>${T('いちばん 見せたい もんだい','いちばん 見せたい 問題')}</h2><p>${Z(p.story)}${eb(p,'')}</p><div class="bd">${fig(p,p.n)}${Z(taught(p,T))}</div><p class="why"><b>わけ</b>${Z(nu(p.ok||TEACH[e.k].ok))}</p></div>
+<div class="q"><h2>${T('ポンが もう 1もん といたよ。まるつけを してね','ポンが もう1問 といたよ。赤ペンで 丸つけを してね')}</h2>${x.op?'':`<p>${Z(x.story)}${eb(x,'（おうちの人に 読んで もらってね）')}</p>`}<div class="bd">${x.op?hs(x,x.pon):fig(x,th.n)+(isKaki(x)?koku1(x,x.pon):`<ol>${x.pon.map((c,i)=>`<li><em>${i+1}</em><span>${Z(c.d)}</span></li>`).join('')}</ol>`)}
 ${x.op||isKaki(x)?`<div class="me2">${PON(S.form,0)}${T('あってる？ ちがったら ただしく かいてね','あってる？ ちがったら 正しく 書いてね')}</div>${x.op?`<div class="hs gr">${'<i></i>'.repeat(15)}</div>`:`<div class="wr" style="${x.lay==='bun'?'width:30mm;height:36mm':'width:55mm;height:18mm'}"></div>`}`:''}</div>${x.op||isKaki(x)?'':`<p class="an">${T('へんな ばんごう','へんな 番号')}<span></span>${T('ただしくは','正しくは')}<span></span></p>`}</div>
 <div><h2>ふりかえり<small>${T('わかった ことを、ポンに ひとこと','今日 分かった ことを、ポンに ひとこと')}</small></h2><p class="li">ポンへ</p><p class="li"></p><p class="li"></p></div></div>
 <p class="ft">おうちの方へ　丸つけの答え：${kotae(x)}。足あとは1問に1つで、ぬってあるのは1回で教えられた問題、線だけのは考えなおして教えられた問題です。<br>「ポンの やらかし」で遊んだ記録から作りました。めあてと記録はアプリが、名前・丸つけ・ふりかえりはお子さんが書きます。</p></div>`;thing=th;return body}
@@ -931,8 +1056,8 @@ async function send(){if(!sheet)return;const f=new File([sheet.pdf],`pon-${DB.lo
   if(navigator.canShare?.({files:[f]}))try{return await navigator.share({files:[f]})}catch(e){if(e.name==='AbortError')return}
   const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click()}
 
-let DB={1:fresh(),3:fresh(),k1:fresh(),k3:fresh()};try{const o=JSON.parse(localStorage.getItem('pon'));if(o)DB=o.known?{...DB,3:load('3',o)}:{...Object.fromEntries(Object.keys(COURSE).map(c=>[c,load(c,o[c])])),ko:o.ko?1:0,log:loadLog(o.log)}}catch{}
-const mute=()=>{const on=voice&&ac?.state==='running';$('snd').textContent=!voice?'おと なし':on?'おと あり':'タッチで おと';$('snd').setAttribute('aria-pressed',on)};
+let DB={1:fresh(),3:fresh(),k1:fresh(),k3:fresh(),e3:fresh()};try{const o=JSON.parse(localStorage.getItem('pon'));if(o)DB=o.known?{...DB,3:load('3',o)}:{...Object.fromEntries(Object.keys(COURSE).map(c=>[c,load(c,o[c])])),ko:[0,1,2].includes(o.ko)?o.ko:0,log:loadLog(o.log)}}catch{}
+const mute=()=>{const on=voice&&ac?.state==='running';$('snd').textContent=!voice?'おと なし':on?'おと あり':'タッチで おと';$('snd').setAttribute('aria-pressed',on);cap()};
 try{ac=new AudioContext();bus=ac.createDynamicsCompressor();bus.connect(ac.destination);hiss=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=hiss.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;ac.onstatechange=mute}catch{}
 try{speechSynthesis.getVoices()}catch{}
 const wake=e=>{if(voice&&!document.hidden&&!e?.target?.closest?.('#snd'))ac?.resume()};
@@ -953,15 +1078,18 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();offer(e)});addEven
 // 電波が無くても遊べるように、中身と、もう使った字の形を端末に取っておく
 try{navigator.serviceWorker?.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>caches.open('pon')).then(c=>{const did=new Set();new PerformanceObserver(l=>l.getEntries().map(r=>r.name).filter(u=>u.startsWith('https://fonts.')&&!did.has(u)&&did.add(u)).forEach(u=>c.add(u).catch(()=>{}))).observe({type:'resource',buffered:true})}).catch(()=>{})}catch{}
 // ask: 「さいしょから」を押されて、消してよいか聞いているコース
-function cover(ask){document.body.classList.toggle('ko',!!DB.ko);$('cover').innerHTML=`<b>ポンの やらかし</b><nav aria-label="きょうか">${['さんすう','こくご'].map((t,i)=>`<button data-sub="${i}" aria-pressed="${i===(DB.ko?1:0)}">${t}</button>`).join('')}</nav><p>どっちの コースで あそぶ？</p><div>${(DB.ko?['k1','k3']:['1','3']).map(c=>{const s=DB[c],lv=FORM[s.form].lv;return `<article><button data-c="${c}">${PON(s.form,0)}<b>${COURSE[c].name}</b><span>${COURSE[c].sub}</span><i>${lv<3?`あと ${Math.max(1,NEED[lv]-s.n)}かいで そだつ`:'さいごまで そだった'}</i></button>${ask===c?'':`<button class="mini" data-book="${c}" aria-label="${COURSE[c].name}の ポンずかん ${s.got.length}/${ALL}">ずかん ${s.got.length}/${ALL}</button>`}${ask===c?`<p role="alert">ポンも ずかんも きえるよ。いい？</p><button class="mini" data-keep>やめる</button><button class="mini wipe" data-wipe="${c}">けす</button>`:s.saved||s.known.length||s.p?`<button class="mini" data-reset="${c}" aria-label="${COURSE[c].name}を さいしょから">さいしょから</button>`:''}</article>`}).join('')}</div>${picks().length?`<button class="mini" data-do="kami">しゅくだいの かみ（${DB.log.d.slice(5).replace(/^0|(-)0?/g,(_,m)=>m?'/':'')}）</button>`:''}${inst?'<button class="mini" data-install>アプリとして いれる</button>':''}`;$('cover').hidden=false}
+function cover(ask){document.body.classList.toggle('ko',DB.ko===1);document.body.classList.toggle('en',DB.ko===2);$('cover').innerHTML=`<b>ポンの やらかし</b><nav aria-label="きょうか">${['さんすう','こくご','えいご'].map((t,i)=>`<button data-sub="${i}" aria-pressed="${i===(DB.ko||0)}">${t}</button>`).join('')}</nav><p id="doko">${DB.ko===2?'声を 聞いて あそぶよ。音を 出してね':'どっちの コースで あそぶ？'}</p><div>${[['1','3'],['k1','k3'],['e3']][DB.ko||0].map(c=>{const s=DB[c],lv=FORM[s.form].lv;return `<article><button data-c="${c}">${PON(s.form,0)}<b>${COURSE[c].name}</b><span>${COURSE[c].sub}</span><i>${lv<3?`あと ${Math.max(1,NEED[lv]-s.n)}かいで そだつ`:'さいごまで そだった'}</i></button>${ask===c?'':`<button class="mini" data-book="${c}" aria-label="${COURSE[c].name}の ポンずかん ${s.got.length}/${ALL}">ずかん ${s.got.length}/${ALL}</button>`}${ask===c?`<p role="alert">ポンも ずかんも きえるよ。いい？</p><button class="mini" data-keep>やめる</button><button class="mini wipe" data-wipe="${c}">けす</button>`:s.saved||s.known.length||s.p?`<button class="mini" data-reset="${c}" aria-label="${COURSE[c].name}を さいしょから">さいしょから</button>`:''}</article>`}).join('')}</div>${DB.ko===2?'<button class="mini" data-do="tameshi">🔊 えいごの 声を ためす</button>':''}${picks().length?`<button class="mini" data-do="kami">しゅくだいの かみ（${DB.log.d.slice(5).replace(/^0|(-)0?/g,(_,m)=>m?'/':'')}）</button>`:''}${inst?'<button class="mini" data-install>アプリとして いれる</button>':''}`;$('cover').hidden=false}
+// 英語の声が出る端末か、始める前に確かめる
+async function tameshi(){try{await Promise.race([ac?.resume(),wait(400)]);if(!enV())await wait(1000)}catch{}
+  $('doko').textContent=enV()?'きこえたかな？ きこえない ときは、音の 大きさを 見てね':'えいごの 声が ないみたい。おうちの人に、「文字読み上げ」の せっていで えいごを 入れて もらってね';speak("‹Hello! Let's play!›")}
 function home(){sweep();hush();run++;phase='';begun=false;ctl('');$('skip').hidden=true;cover()}
 $('skip').hidden=true;cover();$('zk').addEventListener('close',hush);
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.sub){DB.ko=+b.dataset.sub;save();return cover()}if(b.dataset.c)return start(b.dataset.c);if(b.dataset.book)return album(DB[b.dataset.book]);if(b.dataset.z)return album($('zk').open?zs:S,b.dataset.z);if('shut' in b.dataset)return $('zk').close();if(b.dataset.reset)return cover(b.dataset.reset);if('keep' in b.dataset)return cover();if('install' in b.dataset){inst?.prompt();return offer(null)}if(b.dataset.wipe){DB[b.dataset.wipe]=fresh();save();return cover()}
   if(b.id==='snd'){if(voice&&ac?.state!=='running')return ac?.resume();voice=!voice;if(voice)ac?.resume();else hush();return mute()}
-  if(b.classList.contains('pon'))return poke();const d=b.dataset;if(!begun)return d.do==='kami'&&kami();
+  if(b.classList.contains('pon'))return poke();const d=b.dataset;if(!begun)return d.do==='kami'?kami():d.do==='tameshi'&&tameshi();
   if(d.k!=null)kamiPick(+d.k);else if(d.s!=null)grow(child(S.form,+d.s));else if(d.i!=null)touch(+d.i);else if(d.n!=null)digit(+d.n);else if(d.r!=null)teach(d.r);
-  else if(d.do)({order(){acted=true;order()},clip,bye,home,egg,hold,reread,kami,send,zukan(){album(S)},hurry(){fast=true;hush();hurry?.()}})[d.do]()});
+  else if(d.do)({order(){acted=true;order()},clip,bye,home,egg,hold,reread,kiku,kami,send,zukan(){album(S)},hurry(){fast=true;hush();hurry?.()}})[d.do]()});
 // 上にスワイプで次の1本。ページの下まで見えているときに始めた動きだけ
 let y0,x0,low;addEventListener('touchstart',e=>{low=scrollY+innerHeight>=document.documentElement.scrollHeight-4;y0=e.touches[0].clientY;x0=e.touches[0].clientX},{passive:true});
 addEventListener('touchend',e=>{const t=e.changedTouches[0];if(begun&&!$('zk').open&&phase!=='end'&&y0-t.clientY>70&&Math.abs(x0-t.clientX)<60&&low&&document.querySelector('[data-do=clip]:not([hidden])'))clip()},{passive:true});
