@@ -48,6 +48,8 @@ function commit(message: string, ...more: string[]) {
 
 test('匿名用の名義と、道具の名前と、部品の作者のアドレスだけなら止めない', () => {
   write('package-lock.json', MAIL)
+  write('絵.png', '\0絵')
+  write('memo.bin', '')
   commit('直す\n\nCo-Authored-By: Claude <noreply@anthropic.com>')
   const { ok, output } = lint()
   expect(output).not.toMatch(/公開してはいけない/)
@@ -97,6 +99,23 @@ const leaks: [string, () => void, RegExp][] = [
   [
     '字として読めないファイル',
     () => {
+      write('memo.bin', `\0${KEY}`)
+      commit('x')
+    },
+    /中身を調べられないファイル/,
+  ],
+  [
+    '差分の見出しとまぎらわしい行の鍵',
+    () => {
+      write('memo.txt', `++ ${KEY}\n`)
+      commit('x')
+    },
+    /中身.*に、鍵/,
+  ],
+  [
+    '差分の出し方を変えた端末の、字として読めないファイル',
+    () => {
+      git('config', 'diff.noprefix', 'true')
       write('memo.bin', `\0${KEY}`)
       commit('x')
     },

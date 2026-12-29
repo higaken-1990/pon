@@ -52,7 +52,17 @@ function search(from: readonly string[]): string[] {
   // 部品の作者のアドレスが入っている。git に除かせると、これだけを変えたコミットの名義も見なくなる
   const lockKinds = kinds.filter(([name]) => name !== MAIL)
   const format = `--format=%x00${['%h', '%an', '%ae', '%cn', '%ce', '%B', ''].join('%x1f')}`
-  return git('log', '-p', '--no-color', '--diff-merges=first-parent', format, ...from, '--')
+  return git(
+    'log',
+    '-p',
+    '--no-color',
+    '--no-textconv',
+    '--default-prefix',
+    '--diff-merges=first-parent',
+    format,
+    ...from,
+    '--',
+  )
     .split('\0')
     .slice(1)
     .flatMap((commit) => {
@@ -71,11 +81,13 @@ function search(from: readonly string[]): string[] {
         if (line.startsWith('diff --git ')) {
           look(line, 'ファイルの名前', kinds)
         } else if (line.startsWith('+++ ')) {
+          // 「++ 」で始まる行を足した時も同じ形になるので、見出しでも中を見る
+          look(line, place, kinds)
           place = `中身（${line.slice(6)}）`
           by = line === '+++ b/package-lock.json' ? lockKinds : kinds
         } else if (line.startsWith('+')) {
           look(line.slice(1), place, by)
-        } else if (/^Binary files .* and b\/.* differ$/.test(line) && !/\.(?:png|woff2) differ$/.test(line)) {
+        } else if (/^Binary files (?!.* and \/dev\/null differ$|.*\.(?:png|woff2) differ$)/.test(line)) {
           // 絵と字の形のほかは、字として読めない物を入れない
           found.add(`${id} に、中身を調べられないファイル`)
         }
