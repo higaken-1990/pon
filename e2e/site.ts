@@ -12,12 +12,12 @@ declare module 'vitest' {
 }
 
 const root = join(import.meta.dirname, '..')
-const { VITEST: _, NODE_ENV: __, ...rest } = process.env
+const { VITEST: _, NODE_ENV: __, FORCE_COLOR: ___, ...rest } = process.env
 // 検査の中で組み立てると開発用の React が入るので、別に動かす
 const run = (command: string, args: readonly string[]) =>
   spawn(join(root, 'node_modules/.bin', command), args, {
     cwd: root,
-    env: { ...rest, NODE_ENV: 'production', CF_SEND_TELEMETRY: 'false', CI: '1' },
+    env: { ...rest, NODE_ENV: 'production', CF_SEND_TELEMETRY: 'false', CI: '1', NO_COLOR: '1' },
     stdio: ['ignore', 'pipe', 'pipe'],
   })
 
@@ -48,6 +48,8 @@ export default async function serve(project: TestProject) {
     server.stdout.on('data', read)
     server.stderr.on('data', read)
     server.once('close', () => reject(new Error(`配れない\n${output}`)))
+    // 待ち続けて、GitHub の時間を使い切らないように
+    setTimeout(() => reject(new Error(`配り始めない\n${output}`)), 60_000).unref()
   })
   project.provide('url', url)
   return async () => {
