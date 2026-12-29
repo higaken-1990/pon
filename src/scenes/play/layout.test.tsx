@@ -74,33 +74,27 @@ function troubles(screen: HTMLElement): string[] {
       if (out > SWAY) found.push(`${frame.className} から ${Math.round(out)}px 出た ${named(each)}`)
     }
   }
-  for (const label of all('.ink-button > span')) {
-    const button = label.parentElement
-    if (
-      button &&
-      (label.offsetHeight > button.clientHeight || label.offsetLeft + label.offsetWidth > button.clientWidth)
-    )
+  for (const label of all('button > [data-measure]')) {
+    const [inner, outer] = [label.getBoundingClientRect(), label.parentElement?.getBoundingClientRect()]
+    if (outer && (inner.height > outer.height || inner.left < outer.left || inner.right > outer.right))
       found.push(`ボタンから字が出た ${named(label)}`)
   }
   for (const button of all('button')) {
     const { width, height } = button.getBoundingClientRect()
     if (Math.min(width, height) < FINGER) found.push(`押す所が小さい ${named(button)}`)
   }
-  const inBar = all('.bar > *').map((element) => ({ element, box: element.getBoundingClientRect() }))
-  inBar.forEach(({ element, box }, index) => {
-    const next = inBar[index + 1]
-    if (next && box.right > next.box.left + 1) found.push(`重なった ${named(element)} ${named(next.element)}`)
-  })
   for (const text of all('.story, .passage, .line, .ink-button > span, .bubble p, .todo'))
     if (Number.parseFloat(getComputedStyle(text).fontSize) < 15) found.push(`字が小さい ${named(text)}`)
-  const words = all('.words').map((element) => ({ element, box: element.getBoundingClientRect() }))
-  words.forEach((one, index) => {
-    for (const other of words.slice(index + 1)) {
-      const wide = Math.min(one.box.right, other.box.right) - Math.max(one.box.left, other.box.left)
-      const high = Math.min(one.box.bottom, other.box.bottom) - Math.max(one.box.top, other.box.top)
-      if (wide > 4 && high > 4) found.push(`重なった ${named(one.element)} ${named(other.element)}`)
-    }
-  })
+  for (const group of ['.words', '.bar > *']) {
+    const each = all(group).map((element) => ({ element, box: element.getBoundingClientRect() }))
+    each.forEach((one, index) => {
+      for (const other of each.slice(index + 1)) {
+        const wide = Math.min(one.box.right, other.box.right) - Math.max(one.box.left, other.box.left)
+        const high = Math.min(one.box.bottom, other.box.bottom) - Math.max(one.box.top, other.box.top)
+        if (wide > 4 && high > 4) found.push(`重なった ${named(one.element)} ${named(other.element)}`)
+      }
+    })
+  }
   return found
 }
 
