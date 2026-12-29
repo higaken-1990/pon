@@ -13,9 +13,15 @@ now) versions | jq -er '.[0]' ;;
 # だめな版から戻した後は [前, だめ, 前, その前] と並ぶ。だめな版に戻らないよう、今の版を初めて出した時より前を選ぶ
 last) versions | jq -er '.[rindex([.[0]]) + 1]' ;;
 wait)
-  # 世界中に届くまで少しかかる。今組み立てた物と同じ sw.js が返るまで待つ
-  for _ in $(seq 60); do
-    if curl --silent --fail "https://${PON_DOMAIN}/sw.js" | cmp --silent - .cloudflare/output/v1/workers/default/assets/sw.js; then exit 0; fi
+  # 出した直後の数十秒は、前の版と入り混じって返る。今組み立てた物と同じ sw.js が、続けて10回返るまで待つ
+  seen=0
+  for _ in $(seq 100); do
+    if curl --silent --fail --max-time 10 "https://${PON_DOMAIN}/sw.js" | cmp --silent - .cloudflare/output/v1/workers/default/assets/sw.js; then
+      seen=$((seen + 1))
+      if [ "$seen" = 10 ]; then exit 0; fi
+    else
+      seen=0
+    fi
     sleep "${PAUSE:-3}"
   done
   echo '新しい版が届かない' >&2

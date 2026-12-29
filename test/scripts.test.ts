@@ -1,7 +1,9 @@
 // 本番の版を調べて戻す手順と、ログを読む手順。本物の cf を、偽の Cloudflare につないで動かす
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, test } from 'vitest'
 import type { Row } from '../src/record/read'
@@ -97,6 +99,21 @@ test('戻す版が空や変な字なら、何も頼まずに止まる', async ()
   for (const strange of ['', 'null', `${id('a')}","percentage":0},{"version_id":"${id('b')}`])
     expect((await release('back', strange)).ok).toBe(false)
   expect(asked).toEqual([])
+})
+
+test('新しい版が続けて返るまで待つ。前の版が混ざったら、数え直す', async () => {
+  const bin = mkdtempSync(join(tmpdir(), 'pon-wait-'))
+  // 9回新しく、1回前の版、その後はずっと新しい
+  const curl = 'echo >> "$0.count"; [ "$(wc -l < "$0.count")" -eq 10 ] && echo old || echo new'
+  for (const [name, body] of Object.entries({ curl, cmp: 'grep -q new' }))
+    writeFileSync(join(bin, name), `#!/bin/bash\n${body}\n`, { mode: 0o755 })
+  const more = { PATH: `${bin}:${process.env.PATH}`, PON_DOMAIN: 'pon.test', PAUSE: '0' }
+  expect((await run('scripts/release.sh', ['wait'], more)).ok).toBe(true)
+  expect(readFileSync(join(bin, 'curl.count'), 'utf8')).toHaveLength(20)
+
+  writeFileSync(join(bin, 'curl'), '#!/bin/bash\necho old\n')
+  expect((await run('scripts/release.sh', ['wait'], more)).ok, '届かなければ、止まる').toBe(false)
+  rmSync(bin, { recursive: true })
 })
 
 test('ログを、起きた順の文で出す', async () => {
