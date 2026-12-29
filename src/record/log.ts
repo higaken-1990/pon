@@ -25,6 +25,7 @@ export const MOST_BYTES = 64_000
 export const MOST_LINES = 350
 
 const PHASES: Readonly<Record<Phase, true>> = {
+  egg: true,
   opening: true,
   writing: true,
   asking: true,
@@ -50,6 +51,7 @@ const BUTTONS: Readonly<Record<Button, true>> = {
   smallFlower: true,
   snack: true,
   newEgg: true,
+  fight: true,
   goodbye: true,
   close: true,
   startOver: true,

@@ -132,7 +132,7 @@ const openOnly = (course: Course, skill: Skill) => {
   const known = course.skills.filter((each) => each !== skill).map(({ id }) => id)
   const save = game.getState().save
   const taught = new Game(
-    { ...save, courses: { ...save.courses, [course.id]: { ...save.courses[course.id], known } } },
+    { ...save, courses: { ...save.courses, [course.id]: { ...save.courses[course.id], known, form: 'ami' } } },
     still,
   )
   taught.open(course.id)
@@ -187,7 +187,9 @@ export function testLayout(url: string) {
       const games = Array.from({ length: DRAWS }, () => openOnly(course, skill))
       for (const [time, game] of hardest(games).entries()) {
         expect(game.getState().page?.skill.id).toBe(skill.id)
-        const scenes = scenesOf(game)
+        // 親玉と勝負している時の画面も、交ぜて測る
+        const fighting = { look: 'oyadama', fight: { left: 10, hearts: 5 } } as const
+        const scenes = scenesOf(game).map((page) => (time % 2 ? { ...page, ...fighting } : page))
         root.render(
           <>
             <Grain />

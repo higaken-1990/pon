@@ -2,11 +2,23 @@ import { describe, expect, test } from 'vitest'
 import { between, oldGame, oldLogic } from '../../test/old'
 import { seeded } from '../lessons/random'
 import { expectKnownKanji, expectSpeakable } from '../../test/rules'
-import { int, pick } from '../lessons/random'
+import { pick } from '../lessons/random'
 import type { ColumnQuestion, Operator } from '../lessons/types'
 import { columnHint, columnNumber, columnOops, columnStory } from './column-lines'
-import { FORM_IDS } from './growth'
-import { bookText, LINES, MURMURS, POKE_REPLIES, snackFor, SPEECH, THING_NAMES, unmetLabel } from './lines'
+import { FORMS, NEW_FORM_IDS, OLD_FORM_IDS, SNACKS } from './growth'
+import {
+  BOSS_LINES,
+  bookText,
+  CRACKING,
+  gaugeText,
+  LINES,
+  MURMURS,
+  POKE_REPLIES,
+  SNACK_NAMES,
+  SPEECH,
+  THING_NAMES,
+  unmetLabel,
+} from './lines'
 
 const OLD_KEYS = {
   help: 'hi',
@@ -42,11 +54,12 @@ describe('せりふと品物が前の版と同じ', () => {
   test('流れの中のせりふの文が、前の版にある', () => {
     const MARK = '◆'
     // 前の版には無い、増えたせりふ
-    const NEW_LINES = ['drawFlower', 'biggerFlower', 'gotFlower', 'watchedOnly', 'toldUnclear']
+    const NEW_LINES = ['drawFlower', 'biggerFlower', 'gotFlower', 'watchedOnly', 'toldUnclear', 'hungry', 'hatching']
+    const EGG_AND_BOSS = ['tapEgg', 'bossCame', 'bossShrank', 'bossLeft', 'bossBeaten', 'bossWon', 'lostStamp']
     for (const [name, line] of Object.entries(SPEECH)) {
       const text: string = typeof line === 'string' ? line : Reflect.apply(line, undefined, [MARK, MARK])
       // answered は円と個の分かれを持つので、下で別に見る
-      if (name === 'answered' || NEW_LINES.includes(name)) continue
+      if (name === 'answered' || [...NEW_LINES, ...EGG_AND_BOSS].includes(name)) continue
       for (const piece of text.split(MARK).map((p) => p.trim())) expect(source, `${name}: ${piece}`).toContain(piece)
     }
     expect(SPEECH.answered(12, true)).toBe('こたえは 12円')
@@ -55,41 +68,56 @@ describe('せりふと品物が前の版と同じ', () => {
   })
 
   test('決まった文は、声で読めて、1年生の漢字だけ', () => {
-    for (const text of [...Object.values(LINES).flat(), ...MURMURS, ...POKE_REPLIES]) {
+    for (const text of [
+      ...Object.values(LINES).flat(),
+      ...Object.values(BOSS_LINES).flat(),
+      ...CRACKING,
+      ...Object.values(SNACK_NAMES),
+      SPEECH.tapEgg,
+      SPEECH.bossCame,
+      SPEECH.bossShrank,
+      SPEECH.bossLeft(3),
+      SPEECH.bossBeaten,
+      ...MURMURS,
+      ...POKE_REPLIES,
+    ]) {
       expectSpeakable(text)
       expectKnownKanji(text, 1)
     }
   })
 })
 
-test('図鑑の文が、前の版と同じ', () => {
-  const zukan = new Function(
-    'FORM',
-    'LAST',
-    'child',
-    `const snackOf=${between('snackOf=', ';\n')};const tip=${between('const tip=', ';\nlet zs')};return{snackOf,tip}`,
-  )(oldGame.FORM, oldGame.LAST, oldGame.child)
-  for (let seed = 0; seed < 100; seed++) {
-    const met = seeded(seed, () => FORM_IDS.filter(() => int(0, 1) === 1))
-    for (const form of FORM_IDS) {
-      const old = met.includes(form)
-        ? oldGame.FORM[form].line || 'たまごから うまれたよ！'
-        : zukan.tip(form, { got: met })
-      expect(bookText(form, met), `${form} 種${seed}`).toBe(old)
+describe('図鑑の文', () => {
+  test('会うまでは名前を言わずに行き方だけ。会えば、育った時のせりふ', () => {
+    for (const form of NEW_FORM_IDS) {
+      const hint = bookText(form, [])
+      expectSpeakable(hint)
+      expectKnownKanji(hint, 1)
+      expect(hint).not.toContain(FORMS[form].name)
+      expect(bookText(form, [form])).toBe(FORMS[form].line)
     }
-  }
-  for (const form of FORM_IDS) {
-    const { how, lv, from } = oldGame.FORM[form]
-    if (from) expect(snackFor(form) === 'fish' ? 0 : 1).toBe(zukan.snackOf(form))
-    const old =
-      how ||
-      (form === 'uchu'
-        ? '6しゅるい そろうと…？'
-        : lv === 2
-          ? { snack: zukan.snackOf(form) ? 'takoyaki' : 'fish' }
-          : '？？？')
-    expect(unmetLabel(form)).toEqual(old)
-  }
+  })
+
+  test('おやつの絵が出るのは、おやつで決まる5つだけ', () => {
+    const labels = NEW_FORM_IDS.map(unmetLabel).filter((label) => typeof label === 'object')
+    expect(labels).toEqual(SNACKS.map((snack) => ({ snack })))
+    expect(unmetLabel('kirekawa')).toBe('？？？')
+    expect(unmetLabel('amiryu')).toBe('おやだまに かつ')
+    expect(unmetLabel('shirohata')).toBe('おやだまに まける')
+  })
+
+  test('前の育ち方の姿は、会った時のせりふが前の版と同じ', () => {
+    for (const form of OLD_FORM_IDS)
+      expect(bookText(form, [form])).toBe(oldGame.FORM[form].line || 'たまごから うまれたよ！')
+  })
+})
+
+test('次に起きることを、1行で言う', () => {
+  expect(gaugeText({ next: 'grow', remaining: 3 })).toBe('あと 3かいで そだつ')
+  expect(gaugeText({ next: 'boss', remaining: 7 })).toBe('あと 7かいで おやだま')
+  expect(gaugeText({ next: 'fight' })).toBe('おやだまが まってる！')
+  expect(gaugeText({ next: 'egg' })).toBe('たまごが まってる！')
+  expect(gaugeText({ next: 'nothing' })).toBe('さいごまで そだった！')
 })
 
 describe('筆算の話・結末・ヒント', () => {

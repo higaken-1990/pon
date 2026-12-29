@@ -11,6 +11,7 @@ test.concurrent('初めての子が、1問教えて、宿題の紙を作る。�
   const child = await sitDown()
   const { page, press } = child
   await press(/^1年生コース 1年生で/)
+  await child.hatch()
   await child.teach()
 
   await child.drawFlower(10)
@@ -52,10 +53,17 @@ test.concurrent('初めての子が、1問教えて、宿題の紙を作る。�
 test.concurrent('前の版で遊んだ記録の、続きから遊べる', async () => {
   const child = await sitDown({ save: oldSave })
   const { page } = child
-  await page.getByRole('button', { name: '3年生コースの ポンずかん' }).getByText('2/19').waitFor()
+  await page.getByRole('button', { name: '3年生コースの ポンずかん' }).getByText('0/31').waitFor()
+  await child.press('3年生コースの ポンずかん')
+  // 前の育ち方で会ったポンは、別のページに残っている
+  await child.press('むかしの ポン')
+  expect(await page.locator('.book li').allInnerTexts()).toEqual(['ちびポン', 'はちまきポン'])
+  await child.press('とじる')
 
   const before = JSON.parse(oldSave)
   await child.press(/^3年生コース 3年生で/)
+  await page.getByText('はちまきポンは').waitFor()
+  await child.hatch()
   await child.teach()
   await child.press('かわりに かいて もらう')
   await page.getByText('はなまる 4こめ').waitFor()
@@ -75,7 +83,25 @@ test.concurrent('電波が無くても、字が出て、遊べる', async () => 
   await context.setOffline(true)
   await page.reload()
   await child.press(/^1年生コース 1年生で/)
+  await child.hatch()
   await child.teach()
+  // 絵のファイルは、使う時に初めて読む。一度も見ていないおやつや姿も、電波なしで出ること
+  const drawn = await page.evaluate(async () => {
+    const files = await caches.keys().then(async (names) => {
+      const requests = await Promise.all(names.map(async (name) => (await caches.open(name)).keys()))
+      return requests.flat().map(({ url }) => url.split('?')[0] ?? '')
+    })
+    const svgs = files.filter((url) => url.endsWith('.svg'))
+    const sizes = svgs.map(async (url) => {
+      const image = new Image()
+      image.src = url
+      await image.decode()
+      return image.naturalWidth
+    })
+    return Promise.all(sizes)
+  })
+  expect(drawn.length).toBeGreaterThan(0)
+  expect(Math.min(...drawn)).toBeGreaterThan(0)
   const fonts = await page.evaluate(async () => {
     const loaded = await Promise.all([...document.fonts].map((font) => font.load()))
     return loaded.map(({ status }) => status)

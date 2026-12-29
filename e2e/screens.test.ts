@@ -5,11 +5,11 @@ import { lookOver } from './look'
 
 useBrowser()
 
-const fresh = { known: [], saved: 0, n: 0, f: 0, p: 0, form: 'chibi', got: ['chibi'] }
-/** 次の1問で、おやつをもらって2段目に育つ */
-const beforeSnack = { ...fresh, known: ['tasu'], saved: 7, n: 7, form: 'megane', got: ['chibi', 'megane'] }
-/** 次の1問の後に、たまごを選べる */
-const last = { ...fresh, known: ['tasu'], saved: 20, n: 20, form: 'maho', got: ['chibi', 'megane', 'maho'] }
+const fresh = { known: [], saved: 0, n: 0, f: 0, p: 0, b: 0, form: 'egg', got: [] }
+/** 次の1問で、おやつをもらって育つ。前の育ち方で会ったポンも居る */
+const beforeSnack = { ...fresh, known: ['tasu'], saved: 7, n: 1, form: 'kado', got: ['chibi', 'megane', 'kado'] }
+/** 次の1問の後に、親玉に挑める。たまごも選べる */
+const boss = { ...fresh, known: ['carry'], saved: 49, n: 20, form: 'hoshizora', got: ['hoshizora'] }
 
 test.concurrent.for([
   ['タブレットの縦', 800, 1180],
@@ -19,7 +19,7 @@ test.concurrent.for([
 ] as const)('%s', async ([, width, height]) => {
   const child = await sitDown({
     size: { width, height },
-    save: JSON.stringify({ '1': beforeSnack, '3': last, k1: beforeSnack, k3: fresh, e3: beforeSnack }),
+    save: JSON.stringify({ '1': beforeSnack, '3': boss, k1: beforeSnack, k3: fresh, e3: beforeSnack }),
   })
   const { page, press, until } = child
   const found: string[] = []
@@ -39,6 +39,8 @@ test.concurrent.for([
   await press('さんすう')
   await press('1年生コースの ポンずかん')
   await look('図鑑')
+  await press('むかしの ポン')
+  await look('むかしのポン')
   await press('とじる')
 
   await press(/^1年生コース 1年生で/)
@@ -46,7 +48,7 @@ test.concurrent.for([
   await press('かわりに かいて もらう')
   await until('snack')
   await look('おやつ')
-  await press('たこやき')
+  await press('けしゴム')
   await until('ready')
   await look('育った後')
   await press('おわる')
@@ -63,7 +65,16 @@ test.concurrent.for([
   await child.teach()
   await press('かわりに かいて もらう')
   await until('ready')
-  await look('たまごを選べる時')
+  await look('親玉が来た時')
+  await press('おやだまに いどむ！')
+  await child.until('asking')
+  await look('親玉との勝負')
+  await press('おわる')
+  await press('ひょうしへ')
+  await press('こくご')
+  await press(/^3年生コース 3年生で/)
+  await child.until('egg')
+  await look('たまご')
 
   await page.goto(`${inject('url')}#ouchi`)
   await page.reload()

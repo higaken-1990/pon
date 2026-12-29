@@ -50,6 +50,7 @@ test.concurrent('何も選ばなければ、遊んでも1つも送らない', as
     if (request.url().includes('/api/')) calls.push(request.url())
   })
   await child.press(/^1年生コース 1年生で/)
+  await child.hatch()
   await child.until('asking')
   // 送らないのに「つたえておくね」と言わないように、ボタンも出さない
   expect(await child.page.getByRole('button', { name: 'わかりにくい' }).count()).toBe(0)
@@ -68,6 +69,7 @@ test.concurrent('おうちの人が選んだ端末だけ、画面を閉じると
   await page.getByText('いまは、送っています。').waitFor()
   await press('ポンであそぶ')
   await press(/^1年生コース 1年生で/)
+  await child.hatch()
   await child.until('asking')
   await press('わかりにくい')
   await page.getByText('つたえておくね').waitFor()
@@ -81,7 +83,8 @@ test.concurrent('おうちの人が選んだ端末だけ、画面を閉じると
   // 遊んだ通りに、問題つきで読める
   const story = readLog(rows(device)).map((line) => line.replace(/^\S+ \S+ \(\d+秒\) /, ''))
   expect(story[1]).toMatch(/^開いた（版 [0-9a-f]{7}、画面 800×1180）$/)
-  expect(story[2]).toMatch(/^問題: 1年生コース /)
+  expect(story[2]).toBe('たまごを出した')
+  expect(story.join('\n')).toMatch(/^問題: 1年生コース /m)
   expect(story.join('\n')).toMatch(/正しくは/)
   // child.ts は、合うまで順に試す。まちがえた物も、押した順に残る
   const did = story.filter((line) => /^「わかり|^「まって|^[○×]|^画面が隠れた/.test(line)).join('\n')

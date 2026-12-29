@@ -1,6 +1,7 @@
 import type { Game, Page } from '../../game/game'
-import { growthGauge, type CourseProgress } from '../../game/growth'
+import { gaugeOf, type CourseProgress } from '../../game/growth'
 import { helpedInTotal, helpedToday } from '../../game/homework'
+import { gaugeText } from '../../game/lines'
 import type { SaveData } from '../../game/save'
 import { InkButton } from '../../parts/InkButton'
 import { Pon } from '../../parts/Pon'
@@ -23,7 +24,6 @@ const SMALL = Array.from({ length: MOST }, () => ({ spiral: spiralInk(30, 30, 14
 export function Goodbye({ page, game, save, progress, onBook, onHomework }: Props) {
   const today = helpedToday(save.log)
   const total = helpedInTotal(save.courses)
-  const { remaining } = growthGauge(progress)
   return (
     <main className="goodbye">
       <header className="bar">
@@ -51,11 +51,7 @@ export function Goodbye({ page, game, save, progress, onBook, onHomework }: Prop
         ) : (
           <h1>きょうは おしまい</h1>
         )}
-        <p>
-          {remaining === null
-            ? 'さいごまで そだった！ たまごを むかえられるよ。'
-            : `あと ${remaining}かいで、また そだつよ。`}
-        </p>
+        <p>{gaugeText(gaugeOf(progress))}</p>
       </section>
       <div className="walk">
         <button type="button" className="poke" aria-label="ポンを つつく" onClick={() => game.poke()}>

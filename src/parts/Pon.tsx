@@ -1,12 +1,19 @@
 // ポンの絵。体の組み立ては前の版（old/index.html）の PON と同じ
 import { Fragment } from 'react'
+import { isPicture, PICTURE_BOX, PICTURE_VIEW, pictureUrl, type PictureForm } from './pictures'
 import { EGG_ART, FORM_ART, type PonForm } from './ponArt'
 import { Thing, type ThingName } from './Thing'
 
 export type { PonForm }
 export type PonPose = 'stand' | 'think' | 'trip' | 'shock' | 'dance' | 'grow' | 'no'
 
-type Props = { form: PonForm | 'egg'; pose: PonPose; holding: ThingName | null }
+type Props = {
+  form: PonForm | PictureForm | 'egg'
+  pose: PonPose
+  holding: ThingName | null
+  /** 親玉がちぢんだ大きさ。1 がいちばん大きい */
+  size?: number
+}
 
 const SMILE = 'M44 63q6 6 12 0'
 const OPEN = 'M46 65q4-6 8 0q-4 6-8 0'
@@ -95,7 +102,7 @@ const Leg = ({ area, outline, fill }: { area: string; outline: string; fill: str
   </g>
 )
 
-const Body = ({ form, pose, holding }: Props & { form: PonForm }) => {
+const Body = ({ form, pose, holding }: Omit<Props, 'form'> & { form: PonForm }) => {
   const art = FORM_ART[form]
   const [main, sub, belly] = art.colors
   const scale = art.level ? 0.86 : 0.74
@@ -194,8 +201,36 @@ const Body = ({ form, pose, holding }: Props & { form: PonForm }) => {
   )
 }
 
-export const Pon = ({ form, pose, holding }: Props) => (
-  <div className="pon" data-pose={pose}>
-    {form === 'egg' ? EGG_ART : <Body form={form} pose={pose} holding={holding} />}
-  </div>
-)
+/** 絵が1枚のポン。荷物は、足元に置く。足は地面に付けたまま大きさを変える */
+const Picture = ({ form, pose, holding, size = 1 }: Omit<Props, 'form'> & { form: PictureForm }) => {
+  const { x, y, width, height } = PICTURE_BOX
+  const small = {
+    x: x + (width * (1 - size)) / 2,
+    y: y + height * (1 - size),
+    width: width * size,
+    height: height * size,
+  }
+  // やらかした絵が別にあるポンは、それに替わる
+  const url = (pose === 'trip' && pictureUrl(`${form}-oops`)) || pictureUrl(form)
+  return (
+    <svg viewBox={PICTURE_VIEW} aria-hidden="true">
+      <image {...small} href={url} />
+      {holding && <Thing name={holding} x={222} y={164} width={82} height={82} />}
+    </svg>
+  )
+}
+
+export const Pon = ({ form, pose, holding, size = 1 }: Props) => {
+  if (!isPicture(form))
+    return (
+      <div className="pon" data-pose={pose}>
+        {form === 'egg' ? EGG_ART : <Body form={form} pose={pose} holding={holding} />}
+      </div>
+    )
+  const oops = pose === 'trip' && pictureUrl(`${form}-oops`)
+  return (
+    <div className="pon picture" data-pose={oops ? 'oops' : pose}>
+      <Picture form={form} pose={pose} holding={holding} size={size} />
+    </div>
+  )
+}

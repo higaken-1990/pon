@@ -39,6 +39,7 @@ const plain = (rich: Rich | undefined): string =>
         .join('')
 
 const PHASES: Readonly<Record<Phase, string>> = {
+  egg: 'たまごを出した',
   opening: 'やらかしの結末を見せた',
   writing: 'ポンが書き始めた',
   asking: '「あってる？」と聞いた',
@@ -64,6 +65,7 @@ const BUTTONS: Readonly<Record<Button, string>> = {
   smallFlower: 'はなまるが小さすぎた',
   snack: 'おやつをあげた',
   newEgg: '新しいたまご',
+  fight: '親玉に挑んだ',
   goodbye: 'おわる',
   close: '表紙へもどる',
   startOver: 'さいしょから',

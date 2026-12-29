@@ -17,7 +17,7 @@ export type SheetProps = {
   extra: ExtraQuestion
   /** いままでに全部で助けた数 */
   total: number
-  form: FormId
+  form: FormId | 'egg'
 }
 
 /** 1年生コースかどうかで、言葉を選ぶ */
@@ -203,7 +203,7 @@ function Picture({ question, thing }: { question: SheetChoice['v']['question']; 
 }
 
 /** 2つ目の問題。子どもが丸つけをする */
-function Extra({ extra, form, words }: { extra: ExtraQuestion; form: FormId; words: Words }) {
+function Extra({ extra, form, words }: { extra: ExtraQuestion; form: FormId | 'egg'; words: Words }) {
   const { question, thing } = extra
   const written = question.form === 'column' || question.layout !== 'rows'
   return (

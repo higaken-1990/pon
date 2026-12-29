@@ -78,6 +78,13 @@ export async function sitDown({ size = TABLET, save, at = '', from }: Options = 
     phase,
     until,
     press,
+    /** たまごをつついて、生まれたポンと最初の問題へ進む */
+    async hatch() {
+      await until('egg')
+      for (let tap = 0; tap < 3; tap++) await press('トントン')
+      await until('ready')
+      await press('つぎの ページ')
+    },
     /** まちがいを囲み、答えとわけを教えて、はなまるを待つ所まで */
     async teach() {
       await until('asking')

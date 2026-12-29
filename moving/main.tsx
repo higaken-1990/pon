@@ -14,7 +14,7 @@ createRoot(root).render(
     <main className="moving">
       <h1>ひっこし したよ！</h1>
       <div className="hello">
-        <Pon form="chibi" pose="dance" holding={null} />
+        <Pon form="sakasa" pose="dance" holding={null} />
         <Bubble>あたらしい おうちで まってるワン！ さいしょから いっしょに あそぶワン！</Bubble>
       </div>
       <InkButton tone="main" onPress={() => location.assign(import.meta.env.VITE_PON_URL)}>

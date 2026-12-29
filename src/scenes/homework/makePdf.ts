@@ -35,12 +35,21 @@ async function fontFace({ family, weight, url }: (typeof FONTS)[number]) {
   }
 }
 
-function sheetMarkup(props: SheetProps) {
+async function sheetMarkup(props: SheetProps) {
   const holder = document.createElement('div')
   const root = createRoot(holder)
   flushSync(() => root.render(createElement(Sheet, props)))
   const sheet = holder.firstElementChild
   if (!sheet) throw new Error('紙が描けない')
+  // 絵の中からは外の絵も読めないので、中身ごと書く
+  await Promise.all(
+    // 小さい絵は、組み立てた時に、もう中身ごと書いてある
+    [...sheet.querySelectorAll('image:not([href^="data:"])')].map(async (image) => {
+      const response = await fetch(image.getAttribute('href') ?? '')
+      if (!response.ok) throw new Error('ポンの絵が読めない')
+      image.setAttribute('href', await dataUrl(await response.blob()))
+    }),
+  )
   const markup = new XMLSerializer().serializeToString(sheet)
   root.unmount()
   return markup
@@ -73,7 +82,7 @@ async function picture(markup: string) {
 
 /** 選んだ1問から紙を作る。2つ目の問題は、ここで新しく出す */
 export async function makeSheet(input: Omit<SheetProps, 'extra'>): Promise<{ picture: Blob; pdf: Blob }> {
-  const jpeg = await picture(sheetMarkup({ ...input, extra: extraQuestionFor(input.choice) }))
+  const jpeg = await picture(await sheetMarkup({ ...input, extra: extraQuestionFor(input.choice) }))
   const pdf = wrapJpegAsPdf(new Uint8Array(await jpeg.arrayBuffer()), WIDTH, HEIGHT)
   return { picture: jpeg, pdf }
 }

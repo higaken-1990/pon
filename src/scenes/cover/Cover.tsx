@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { FORM_IDS, growthGauge, type CourseProgress, hasPlayed } from '../../game/growth'
+import { gaugeOf, isWaitingEgg, NEW_FORM_IDS, type CourseProgress, hasPlayed } from '../../game/growth'
+import { gaugeText } from '../../game/lines'
 import type { SaveData, Subject } from '../../game/save'
 import { COURSES } from '../../lessons'
 import type { Course, CourseId } from '../../lessons/types'
@@ -64,16 +65,15 @@ function CourseCard({
   onBook,
 }: { course: Course; progress: CourseProgress } & Pick<Props, 'onOpen' | 'onStartOver' | 'onBook'>) {
   const [asking, setAsking] = useState(false)
-  const { remaining } = growthGauge(progress)
   return (
     <li className="course">
       <button type="button" className="open" onClick={() => onOpen(id)}>
         <InkFrame tone="pencil" />
-        <Pon form={progress.form} pose="stand" holding={null} />
+        <Pon form={isWaitingEgg(progress) ? 'egg' : progress.form} pose="stand" holding={null} />
         <span className="about">
           <b>{name}</b>
           <span>{description}</span>
-          <span>{remaining === null ? 'さいごまで そだった' : `あと ${remaining}かいで そだつ`}</span>
+          <span>{gaugeText(gaugeOf(progress))}</span>
         </span>
       </button>
       {asking ? (
@@ -95,7 +95,7 @@ function CourseCard({
       ) : (
         <div className="links">
           <InkButton tone="link" label={`${name}の ポンずかん`} onPress={() => onBook(id)}>
-            ずかん {progress.met.length}/{FORM_IDS.length}
+            ずかん {NEW_FORM_IDS.filter((id) => progress.met.includes(id)).length}/{NEW_FORM_IDS.length}
           </InkButton>
           {hasPlayed(progress) && (
             <InkButton tone="link" label={`${name}を さいしょから`} onPress={() => setAsking(true)}>

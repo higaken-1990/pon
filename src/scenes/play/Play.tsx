@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import type { Game, Page } from '../../game/game'
-import { growthGauge, type CourseProgress } from '../../game/growth'
+import type { Fight, Game, Page } from '../../game/game'
+import { gaugeOf, type CourseProgress } from '../../game/growth'
+import { gaugeText } from '../../game/lines'
 import type { Course } from '../../lessons/types'
 import { Bubble } from '../../parts/Bubble'
 import { FlowerPad } from '../../parts/FlowerPad'
@@ -17,11 +18,19 @@ import { canHurry, canReread, canTell, isGrowing } from './view'
 
 type Props = { page: Page; game: Game; course: Course; progress: CourseProgress; onBook: () => void; canSend: boolean }
 
-/** 育つまで、あといくつか。はなまるの数で見せる */
-function Gauge({ progress }: { progress: CourseProgress }) {
-  const { remaining } = growthGauge(progress)
-  return <p className="gauge">{remaining === null ? 'さいごまで そだった！' : `あと ${remaining}かいで そだつ`}</p>
-}
+/** 親玉との勝負の様子。残りのまちがいと、げんき */
+const Fighting = ({ fight: { left, hearts } }: { fight: Fight }) => (
+  <p className="fighting">
+    あと {left}こ
+    <span role="img" aria-label={`げんき ${hearts}`}>
+      {[1, 2, 3, 4, 5].map((heart) => (
+        <svg key={heart} viewBox="0 0 24 22" data-left={heart <= hearts}>
+          <path d="M12 20Q1 12 3 6Q6 0 12 6Q18 0 21 6Q23 12 12 20z" />
+        </svg>
+      ))}
+    </span>
+  </p>
+)
 
 /** 上へはらったら、次のページへ */
 function useSwipeUp(onSwipe: () => void) {
@@ -47,7 +56,7 @@ export function Play({ page, game, course, progress, onBook, canSend }: Props) {
           <HandIcon name="leave" />
           <span className="with-icon">おわる</span>
         </InkButton>
-        <Gauge progress={progress} />
+        {!page.fight && <p className="gauge">{gaugeText(gaugeOf(progress))}</p>}
         {canHurry(page) && (
           <InkButton tone="small" onPress={() => game.hurry()}>
             はやく ▶▶
@@ -65,9 +74,21 @@ export function Play({ page, game, course, progress, onBook, canSend }: Props) {
         )}
         <SoundButton />
       </header>
-      <button type="button" className="poke" aria-label="ポンを つつく" onClick={() => game.poke()}>
-        <Pon key={page.say.id} form={page.look} pose={page.say.pose} holding={isGrowing(page) ? null : holding} />
+      <button
+        type="button"
+        className="poke"
+        aria-label={page.phase === 'egg' ? 'たまごを つつく' : 'ポンを つつく'}
+        onClick={() => game.poke()}
+      >
+        <Pon
+          key={page.say.id}
+          form={page.look}
+          pose={page.say.pose}
+          holding={isGrowing(page) || page.fight ? null : holding}
+          size={page.fight ? 0.4 + page.fight.left * 0.06 : 1}
+        />
       </button>
+      {page.fight && <Fighting fight={page.fight} />}
       <div className="says" ref={say}>
         <Bubble>
           <RichText text={page.say.text} />

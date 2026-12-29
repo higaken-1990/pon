@@ -4,7 +4,9 @@ import { seeded } from '../lessons/random'
 import { COURSES as LESSONS } from '../lessons'
 import { int, pick, take } from '../lessons/random'
 import type { CourseId } from '../lessons/types'
-import { FORM_IDS, newProgress } from './growth'
+import { NEW_FORM_IDS, newProgress, OLD_FORM_IDS } from './growth'
+
+const FORM_IDS = [...NEW_FORM_IDS, ...OLD_FORM_IDS]
 import {
   forPaper,
   loadSaveData,
@@ -36,10 +38,16 @@ return DB`,
 const openWithOld = (text: string | null): Record<string, unknown> =>
   oldDatabase({ getItem: () => text }, oldGame.fresh, oldGame.load, oldGame.TEACH)
 
-/** 前の版は、記録が無い時は ko を持たない。新しい版は 0 を書く */
-function asOldSaves(text: string | null) {
-  const { log, ko = 0, ...courses } = openWithOld(text)
-  return JSON.stringify({ ...courses, ko, log })
+type OldCourse = { known: string[]; saved: number; n: number; f: number; form: string; got: string[] }
+const oldCourse = (text: string | null, id: CourseId) => openWithOld(text)[id] as OldCourse
+/** 前の版が読んだ宿題の記録と教科 */
+const oldRest = (text: string | null) => {
+  const { log, ko = 0 } = openWithOld(text)
+  return JSON.stringify({ ko, log })
+}
+const restOf = (text: string) => {
+  const { log, ko } = JSON.parse(text)
+  return JSON.stringify({ ko, log })
 }
 
 const junk = (): unknown => pick([null, 0, -3, 2.5, 7, '', 'x', 'mul', true, false, [], {}, [1, 2], { a: 1 }])
@@ -52,6 +60,7 @@ const randomCourse = (course: CourseId) => ({
   n: maybe(() => int(-2, 20)),
   f: maybe(() => int(0, 3)),
   p: maybe(() => int(0, 9)),
+  b: maybe(() => int(0, 60)),
   form: maybe(() => pick([...FORM_IDS, 'なぞ'])),
   got: maybe(() => [...some(FORM_IDS), ...some([...FORM_IDS, 'なぞ'])]),
 })
@@ -88,16 +97,24 @@ function randomRecord(): string | null {
   return pick([text, text, text, text, text, text, text, text, text, null, text?.slice(0, -2) ?? '{']) ?? null
 }
 
-describe('前の版と同じに読める', () => {
-  test('種つきの乱数で作った 3000通り', () => {
+describe('前の版の記録を、何も無くさずに読める', () => {
+  test('種つきの乱数で作った 3000通り。書いた物は、前の版に戻しても読める', () => {
     const shapes = { current: 0, older: 0, logged: 0, broken: 0 }
     for (let seed = 0; seed < 3000; seed++) {
       const text = seeded(seed, randomRecord)
       const data = parseSaveData(text, SKILLS)
       const written = serializeSaveData(data)
-      expect(written, `種${seed}: ${text}`).toBe(asOldSaves(text))
-      // 書いたものを前の版が読んでも、もう一度読んでも変わらない
-      expect(asOldSaves(written), `種${seed}`).toBe(written)
+      for (const id of COURSES) {
+        const { known, helped, growth, earlyStops, met } = data.courses[id]
+        const before = oldCourse(text, id)
+        expect({ known, helped }, `種${seed} ${id}: ${text}`).toEqual({ known: before.known, helped: before.saved })
+        const after = oldCourse(written, id)
+        expect(after).toMatchObject({ known, saved: helped, n: growth, f: earlyStops })
+        // 前の版が知っている姿は、行って戻っても図鑑に残る
+        for (const form of met) if (OLD_FORM_IDS.some((old) => old === form)) expect(after.got).toContain(form)
+      }
+      expect(restOf(written), `種${seed}`).toBe(oldRest(text))
+      expect(oldRest(written), `種${seed}`).toBe(restOf(written))
       expect(parseSaveData(written, SKILLS)).toEqual(data)
       if (data.courses['1'].helped > 0) shapes.current++
       if (text?.startsWith('{"known"')) shapes.older++
@@ -107,23 +124,23 @@ describe('前の版と同じに読める', () => {
     for (const found of Object.values(shapes)) expect(found).toBeGreaterThan(100)
   })
 
-  test('図鑑が無かった版の記録は、助けた数に近い姿で引き継ぐ', () => {
-    for (const [saved, form] of [
-      [0, 'chibi'],
-      [1, 'chibi'],
-      [2, 'megane'],
-      [7, 'megane'],
-      [8, 'tencho'],
-      [14, 'tencho'],
-      [15, 'osama'],
-      [44, 'osama'],
-      [45, 'uchu'],
-    ] as const) {
-      const course = parseSaveData(JSON.stringify({ known: ['mul', 'なぞ'], saved }), SKILLS).courses['3']
-      expect(course).toMatchObject({ form, helped: saved, growth: saved, known: ['mul'] })
-      expect(course.met[0]).toBe('chibi')
-      expect(course.met).toContain(form)
-    }
+  test('集めた姿も、育てている途中の姿も、そのまま持ってくる', () => {
+    const got = ['chibi', 'hoppe', 'yude']
+    const course = { known: ['tasu'], saved: 9, n: 4, f: 1, p: 2, form: 'yude', got }
+    expect(parseSaveData(JSON.stringify({ 1: course }), SKILLS).courses['1']).toEqual({
+      known: ['tasu'],
+      helped: 9,
+      growth: 4,
+      earlyStops: 1,
+      beatenAt: 0,
+      form: 'yude',
+      met: got,
+    })
+  })
+
+  test('まだ遊んでいないコースは、たまごから', () => {
+    const fresh = { known: [], saved: 0, n: 0, f: 0, p: 0, form: 'chibi', got: ['chibi'] }
+    expect(parseSaveData(JSON.stringify({ 1: fresh }), SKILLS).courses['1']).toEqual(newProgress())
   })
 
   test('saved が無い記録は、教え終わった数を助けた数にする', () => {
@@ -132,24 +149,21 @@ describe('前の版と同じに読める', () => {
     expect(data.courses['1']).toEqual(newProgress())
   })
 
-  test('こわれた記録でも始められる', () => {
-    for (const course of [null, 5, 'x', { got: 5, form: 'なぞ', n: -3 }, { got: ['なぞ'], known: 7 }]) {
-      const data = parseSaveData(JSON.stringify({ 1: course }), SKILLS)
-      expect(data.courses['1']).toMatchObject({ form: 'chibi', growth: 0, met: ['chibi'] })
-    }
+  test('こわれた記録でも始められる。姿の名前ではない form は使わない', () => {
+    for (const course of [null, 5, 'x', { got: 5, form: 'なぞ', n: -3 }, { got: ['なぞ'], known: 7, form: 'toString' }])
+      expect(parseSaveData(JSON.stringify({ 1: course }), SKILLS).courses['1']).toEqual(newProgress())
     for (const text of [null, '', '{', 'null', '0'])
       expect(parseSaveData(text, SKILLS)).toEqual({ courses: newSaveData().courses, subject: 'sansu' })
   })
 
-  test('姿の名前ではない form は使わない', () => {
-    // 前の版は toString などを姿と取り違える。新しい版ではちびポンにする
-    const data = parseSaveData(JSON.stringify({ 1: { got: ['chibi'], form: 'toString' } }), SKILLS)
-    expect(data.courses['1'].form).toBe('chibi')
+  test('親玉に勝った時の数が、助けた数より多い記録は、親玉が来なくなるので直す', () => {
+    const course = { known: ['tasu'], saved: 9, form: 'ami', got: ['ami'], b: 500 }
+    expect(parseSaveData(JSON.stringify({ 1: course }), SKILLS).courses['1'].beatenAt).toBe(9)
   })
 
   test('今の版の記録を、そのままの文字列で書き戻す', () => {
-    const course = { known: ['tasu'], saved: 9, n: 4, f: 1, p: 2, form: 'hoppe', got: ['chibi', 'hoppe'] }
-    const fresh = { known: [], saved: 0, n: 0, f: 0, p: 0, form: 'chibi', got: ['chibi'] }
+    const course = { known: ['tasu'], saved: 60, n: 4, f: 1, p: 0, b: 50, form: 'amiryu', got: ['hoppe', 'amiryu'] }
+    const fresh = { known: [], saved: 0, n: 0, f: 0, p: 0, b: 0, form: 'egg', got: [] }
     const entry = { k: 'mul', c: '3', r: 1, q: { story: '<b>あ</b>', good: [], pon: [], extra: 1 } }
     const text = JSON.stringify({
       1: course,
@@ -291,7 +305,7 @@ describe('紙の1問 v', () => {
     const data = parseSaveData(JSON.stringify({ log: { d: '2026-12-28', q: [{ k: 'mul', c: '3', v }] } }), SKILLS)
     expect(JSON.parse(serializeSaveData(data))).toMatchObject({ log: { q: [{ v }] } })
     // 前の版に戻しても、v を持ったまま読める
-    expect(JSON.parse(asOldSaves(serializeSaveData(data)))).toMatchObject({ log: { q: [{ v }] } })
+    expect(JSON.parse(oldRest(serializeSaveData(data)))).toMatchObject({ log: { q: [{ v }] } })
   })
 })
 

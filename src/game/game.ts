@@ -5,12 +5,17 @@ import { deal, int, seeded, take } from '../lessons/random'
 import type { Course, CourseId, Joke, Question, Rich, RichPart, Skill } from '../lessons/types'
 import { columnHint, columnNumber, columnOops, columnStory } from './column-lines'
 import {
+  beatBoss,
+  canFightBoss,
   canHatchEgg,
   changeForm,
   countHelp,
   FORMS,
   formAfterSnack,
-  hatchEgg,
+  hatch,
+  isWaitingEgg,
+  layEgg,
+  meet,
   newProgress,
   nextGrowth,
   type CourseProgress,
@@ -18,7 +23,7 @@ import {
   type Snack,
 } from './growth'
 import { addEntry } from './homework'
-import { LINES, MURMURS, POKE_REPLIES, SPEECH, THING_NAMES, type ThingName } from './lines'
+import { BOSS_LINES, CRACKING, LINES, MURMURS, POKE_REPLIES, SPEECH, THING_NAMES, type ThingName } from './lines'
 import { drawSkill, newOrder } from './order'
 import type { SaveData, Subject } from './save'
 
@@ -63,6 +68,8 @@ export type Tension = 0 | 1 | 2
 export type Pose = 'stand' | 'think' | 'trip' | 'shock' | 'dance' | 'grow' | 'no'
 
 export type Phase =
+  /** たまごをつつくのを待っている */
+  | 'egg'
   /** やらかしの結末を見せる */
   | 'opening'
   /** ポンが考えを書いている */
@@ -111,6 +118,8 @@ export type Button =
   | 'smallFlower'
   | 'snack'
   | 'newEgg'
+  /** 親玉に挑む */
+  | 'fight'
   | 'goodbye'
   | 'close'
   | 'startOver'
@@ -121,6 +130,10 @@ export type Reading = { part: 'story' | 'passage' | 'line' | 'english'; index: n
 
 export type Reason = { say: string; reply: string | null }
 
+/** 親玉との勝負。left は残りのまちがい、hearts は、あと何問まちがえてよいか */
+export type Fight = { left: number; hearts: number }
+const FIGHT: Fight = { left: 10, hearts: 5 }
+
 export type Page = {
   /** 何枚目か。画面を作り直す目印 */
   id: number
@@ -129,6 +142,9 @@ export type Page = {
   question: Question
   story: Rich
   thing: ThingName
+  /** 問題を作った種と、ポンが正しく書く問題か */
+  seed: number
+  right: boolean
   priceInYen: boolean
   /** 正しいわけ */
   reason: string
@@ -153,7 +169,11 @@ export type Page = {
   /** わかりにくいと伝えた後か */
   toldUnclear: boolean
   say: { id: number; text: string; pose: Pose }
-  look: FormId | 'egg'
+  /** 親玉と勝負している間は、親玉がポンの代わりに書く */
+  look: FormId | 'egg' | 'oyadama'
+  fight: Fight | null
+  /** たまごをつついた回数 */
+  taps: number
   /** 育った時の知らせ */
   grown: { name: string; how: string } | null
 }
@@ -242,7 +262,8 @@ export class Game {
     this.#combo = 0
     this.#pages = 0
     this.#set({ course })
-    void this.next()
+    if (isWaitingEgg(this.#progress())) this.#showEgg()
+    else void this.next()
   }
 
   close() {
@@ -256,19 +277,25 @@ export class Game {
   async next() {
     const course = this.#course()
     const { known } = this.#progress()
-    const drawn = drawSkill(this.#order, course.skills, known)
+    const fight = this.#state.page?.fight ?? null
+    // 親玉との勝負は総復習なので、教え終わった種類だけを出す
+    const skills = fight ? course.skills.filter(({ id }) => known.includes(id)) : course.skills
+    const drawn = drawSkill(this.#order, skills, known)
     this.#order = drawn.order
     // 教えた種類は、結末を見せずにすぐ書く。その半分は正しい
-    const quick = this.#pages > 0 && known.includes(drawn.skill.id) && Math.random() < 0.7
+    const quick = !fight && this.#pages > 0 && known.includes(drawn.skill.id) && Math.random() < 0.7
     const me = this.#begin()
     this.#retried = false
     this.#startedAt = this.#stage.now().getTime()
-    this.#set({ page: this.#newPage(drawn.skill, quick && Math.random() < 0.5) })
+    const page = this.#newPage(drawn.skill, quick && Math.random() < 0.5, fight)
+    const { question, skill, thing, seed, right } = page
+    const asked = { course: course.id, skill: skill.id, thing, seed, print: fingerprint(question), right }
+    this.#stage.note({ what: 'question', ...asked })
+    this.#set({ page })
     this.#stage.sound('swipe')
-
-    const { question, skill } = this.#page()
     const listening = question.form === 'thinking' ? question.listening : undefined
     if (quick) this.#say(deal(LINES.retry).replace('@', skill.teaching.learned))
+    else if (fight) this.#say(this.#line('help'), 'dance')
     else {
       const oops = listening?.opening ?? this.#oops()
       this.#say(
@@ -322,7 +349,7 @@ export class Game {
             ? SPEECH.thought
             : SPEECH.wrote
     this.#patch({ phase: 'asking', tension: 0 })
-    this.#say(SPEECH.isItRight(deal(LINES.proud), claim))
+    this.#say(SPEECH.isItRight(this.#line('proud'), claim))
     for (const tension of [0, 1, 2] as const) {
       this.#patch({ tension })
       this.#stage.music('asking', tension)
@@ -336,12 +363,12 @@ export class Game {
   #submit() {
     if (isRight(this.#page().question)) return this.#praise()
     const me = this.#begin()
-    if (this.#page().byChild) this.#retried = true
+    if (this.#page().byChild) this.#slip()
     this.#patch({ phase: 'lost' })
     this.#stage.music('none')
     this.#stage.sound('rain')
     this.#stage.sound('oops')
-    this.#say(`${this.#oops()} ${deal(LINES.excuse)}`, 'trip')
+    this.#say(`${this.#oops()} ${this.#line('excuse')}`, 'trip')
     void Promise.all([this.#stage.wait(3000), this.#talk]).then(() => {
       if (me === this.#run) void this.#reread()
     })
@@ -381,7 +408,7 @@ export class Game {
     if (!right) {
       this.#stage.sound('nope')
       if (phase === 'writing') return
-      this.#retried = true
+      this.#slip()
       this.#hold()
       const sameButForgot = voiceOf(question, 'pon', index) !== voiceOf(question, 'good', index)
       this.#say(
@@ -389,7 +416,7 @@ export class Game {
           ? SPEECH.alsoWrong
           : sameButForgot
             ? SPEECH.forgotSomething
-            : SPEECH.lookElsewhere(deal(LINES.leaveIt)),
+            : SPEECH.lookElsewhere(this.#line('leaveIt')),
         'no',
       )
       return
@@ -408,7 +435,7 @@ export class Game {
     })
     this.#stage.sound('penCircle')
     this.#stage.sound('found')
-    this.#say(SPEECH.whatIsIt(deal(LINES.caught)), 'shock')
+    this.#say(SPEECH.whatIsIt(this.#line('caught')), 'shock')
   }
 
   #choicesFor(question: Question, index: number) {
@@ -432,7 +459,7 @@ export class Game {
       right,
     })
     if (!right) {
-      this.#retried = true
+      this.#slip()
       this.#stage.sound('wrong')
       this.#patch({ triedChoices: [...triedChoices, number] })
       this.#say(`${digit === null ? SPEECH.notQuite : SPEECH.notThisDigit(digit)} ${this.#hint()}`, 'no')
@@ -452,7 +479,7 @@ export class Game {
         : question.form === 'thinking' && question.listening
           ? SPEECH.thatsTheWord(question.listening.word)
           : SPEECH.thatsIt
-    this.#say(`${got} ${deal(LINES.askWhy)}`)
+    this.#say(`${got} ${this.#line('askWhy')}`)
   }
 
   /** わけを教える */
@@ -462,7 +489,7 @@ export class Game {
     if (phase !== 'teaching' || !reason) return
     this.#stage.note({ what: 'teach', joke: skill.teaching.jokes.findIndex(({ say }) => say === reason.say) })
     if (reason.reply !== null) {
-      this.#retried = true
+      this.#slip()
       this.#stage.sound('joke')
       this.#patch({ triedReasons: [...triedReasons, number] })
       this.#say(reason.reply, 'shock')
@@ -474,7 +501,7 @@ export class Game {
     )
     this.#stage.sound('understood')
     this.#patch({ phase: 'rewriting', fast: false })
-    this.#say(SPEECH.rewriting(deal(LINES.understood)), 'shock')
+    this.#say(SPEECH.rewriting(this.#line('understood')), 'shock')
     await this.#rest(1500)
     if (me !== this.#run) return
     const first = question.good.findIndex((_, index) => differs(question, index))
@@ -488,7 +515,7 @@ export class Game {
 
   #praise() {
     this.#begin()
-    const { byChild } = this.#page()
+    const { byChild, fight } = this.#page()
     this.#combo = byChild ? this.#combo + 1 : 0
     if (byChild) this.#recordHelp()
     const { helped } = this.#progress()
@@ -500,7 +527,8 @@ export class Game {
       return
     }
     this.#patch({ phase: 'praise' })
-    this.#say(SPEECH.drawFlower(helped % 10 === 0 ? SPEECH.milestone(helped) : deal(LINES.thanks)), 'dance')
+    if (fight) this.#say(SPEECH.drawFlower(SPEECH.bossShrank), 'shock')
+    else this.#say(SPEECH.drawFlower(helped % 10 === 0 ? SPEECH.milestone(helped) : deal(LINES.thanks)), 'dance')
   }
 
   #recordHelp() {
@@ -534,15 +562,17 @@ export class Game {
     this.#press('flower')
     const me = this.#begin()
     this.#stage.sound('fanfare')
-    const growth = nextGrowth(this.#progress(), true)
-    const { question } = this.#page()
+    const { question, fight } = this.#page()
+    if (fight) return this.#shrink(fight, me)
+    const growth = nextGrowth(this.#progress())
     const listening = question.form === 'thinking' ? question.listening : undefined
     this.#patch({ phase: growth.type === 'none' ? 'ready' : 'growing' })
-    this.#say(SPEECH.gotFlower, 'dance')
+    if (growth.type === 'none' && canFightBoss(this.#progress())) this.#say(SPEECH.bossCame, 'shock')
+    else this.#say(SPEECH.gotFlower, 'dance')
     if (growth.type === 'none' && !listening) return
     await Promise.all([this.#stage.wait(1900), this.#talk])
     if (me !== this.#run) return
-    if (growth.type === 'grow') await this.#grow(growth.form)
+    if (growth.type === 'grow') await this.#grow((progress) => changeForm(progress, growth.form))
     else if (growth.type === 'chooseSnack') {
       this.#patch({ phase: 'snack' })
       this.#say(SPEECH.hungry, 'shock')
@@ -552,18 +582,20 @@ export class Game {
   async giveSnack(snack: Snack) {
     if (this.#page().phase !== 'snack') return
     this.#press('snack')
-    await this.#grow(formAfterSnack(this.#progress().form, snack))
+    await this.#grow((progress) => changeForm(progress, formAfterSnack(progress.form, snack)))
   }
 
-  async #grow(form: FormId) {
+  async #grow(change: (progress: CourseProgress) => CourseProgress) {
     const me = this.#begin()
     const { form: before } = this.#progress()
-    this.#progressTo((progress) => changeForm(progress, form), before)
+    this.#progressTo(change, before)
+    const { form } = this.#progress()
+    if (form === 'egg') return
     this.#patch({ phase: 'growing' })
     this.#say(SPEECH.growing, 'shock')
     await Promise.all([this.#stage.wait(1500), this.#talk])
     if (me === this.#run && (await this.#morph(before, form, me)))
-      this.#born(form, SPEECH.grownStamp, SPEECH.grown(FORMS[form].line ?? ''))
+      this.#born(form, SPEECH.grownStamp, SPEECH.grown(FORMS[form].line))
   }
 
   async #morph(from: FormId | 'egg', to: FormId, me: number) {
@@ -582,22 +614,83 @@ export class Game {
     this.#say(line, 'dance')
   }
 
-  /** さいごまで育ったポンを図鑑へ送り、新しいたまごから始める */
-  async newEgg() {
+  /** 今のポンを図鑑へ送り、新しいたまごをむかえる */
+  newEgg() {
     if (!canHatchEgg(this.#progress())) return
     this.#press('newEgg')
-    const me = this.#begin()
-    const before = this.#progress().form
-    this.#progressTo(hatchEgg, 'egg')
+    this.#showEgg()
+  }
+
+  /** たまごを出して、つつくのを待つ。前のポンが居たら、図鑑へ送る */
+  #showEgg() {
     const { form } = this.#progress()
-    this.#patch({ phase: 'growing', grown: null })
-    this.#say(SPEECH.newEgg(FORMS[before].name))
-    await Promise.all([this.#stage.wait(1500), this.#talk])
-    if (me !== this.#run) return
+    const [skill] = this.#course().skills
+    if (!skill) throw new Error('出す問題の種類が無い')
+    this.#begin()
+    if (form !== 'egg') this.#progressTo(layEgg)
+    this.#set({ page: { ...this.#newPage(skill, false, null), phase: 'egg' } })
+    this.#say(form === 'egg' ? SPEECH.tapEgg : SPEECH.newEgg(FORMS[form].name))
+  }
+
+  #tapEgg() {
+    const { taps } = this.#page()
+    this.#patch({ taps: taps + 1 })
+    const crack = CRACKING[taps]
+    if (crack) this.#say(crack, 'shock')
+    else void this.#hatch()
+  }
+
+  async #hatch() {
+    const me = this.#begin()
+    this.#progressTo(hatch, 'egg')
+    const { form } = this.#progress()
+    if (form === 'egg') return
+    this.#patch({ phase: 'growing' })
     this.#say(SPEECH.hatching, 'shock')
     await Promise.all([this.#stage.wait(1200), this.#talk])
     if (me === this.#run && (await this.#morph('egg', form, me)))
-      this.#born(form, SPEECH.bornStamp, SPEECH.born(FORMS[form].line ?? ''))
+      this.#born(form, SPEECH.bornStamp, SPEECH.born(FORMS[form].line))
+  }
+
+  // ---- 親玉との勝負
+
+  /** 総復習に挑む。負けても失う物は無く、すぐにやり直せる */
+  fight() {
+    if (this.#page().phase !== 'ready' || this.#page().fight || !canFightBoss(this.#progress())) return
+    this.#press('fight')
+    this.#order = newOrder()
+    this.#patch({ fight: FIGHT })
+    void this.next()
+  }
+
+  /** 1つ直したので、親玉がちぢむ。まちがいが無くなれば勝ち、げんきが先に無くなれば負け */
+  async #shrink(fight: Fight, me: number) {
+    const left = fight.left - 1
+    const over = left === 0 || fight.hearts === 0
+    this.#patch({ phase: over ? 'growing' : 'ready', fight: { ...fight, left } })
+    this.#say(left === 0 ? SPEECH.bossBeaten : SPEECH.bossLeft(left), 'shock')
+    if (!over) return
+    await Promise.all([this.#stage.wait(1900), this.#talk])
+    if (me !== this.#run) return
+    this.#order = newOrder()
+    this.#patch({ fight: null })
+    if (left === 0) return this.#grow(beatBoss)
+    this.#progressTo((progress) => meet(progress, 'shirohata'))
+    this.#stage.sound('oops')
+    this.#patch({ phase: 'ready', look: 'shirohata', grown: { name: FORMS.shirohata.name, how: SPEECH.lostStamp } })
+    this.#say(FORMS.shirohata.line, 'shock')
+  }
+
+  /** まちがえた。親玉との勝負では、1問につき1回だけ、げんきが減る */
+  #slip() {
+    const { fight } = this.#page()
+    if (fight && !this.#retried) this.#patch({ fight: { ...fight, hearts: Math.max(0, fight.hearts - 1) } })
+    this.#retried = true
+  }
+
+  /** 場面のせりふ。親玉が書いている間は、親玉が言う */
+  #line(scene: keyof typeof BOSS_LINES) {
+    return deal<string>(this.#page().fight ? BOSS_LINES[scene] : LINES[scene])
   }
 
   // ---- いつでもできること
@@ -682,7 +775,7 @@ export class Game {
   poke() {
     this.#press('poke')
     this.#stage.sound('boing')
-    this.#progressTo((progress) => ({ ...progress, pokes: progress.pokes + 1 }), this.#page().look)
+    if (this.#page().phase === 'egg') return this.#tapEgg()
     if (['asking', 'waiting', 'lost', 'ready', 'goodbye'].includes(this.#page().phase)) this.#cutIn(deal(POKE_REPLIES))
   }
 
@@ -723,20 +816,19 @@ export class Game {
 
   // ---- 中で使う物
 
-  #newPage(skill: Skill, right: boolean): Page {
+  #newPage(skill: Skill, right: boolean, fight: Fight | null): Page {
     const course = this.#course()
     const thing = deal(THING_NAMES)
     const seed = int(0, 2 ** 31 - 1)
     const drawn = drawQuestion({ course, skill, thing, seed, right })
-    const { id } = skill
-    const print = fingerprint(drawn.question)
-    this.#stage.note({ what: 'question', course: course.id, skill: id, thing, seed, print, right })
     return {
       ...drawn,
       id: ++this.#pages,
       phase: 'opening',
       skill,
       thing,
+      seed,
+      right,
       written: 0,
       mended: null,
       found: null,
@@ -751,7 +843,9 @@ export class Game {
       reading: null,
       toldUnclear: false,
       say: { id: ++this.#says, text: '', pose: 'stand' },
-      look: this.#progress().form,
+      look: fight ? 'oyadama' : this.#progress().form,
+      fight,
+      taps: 0,
       grown: null,
     }
   }

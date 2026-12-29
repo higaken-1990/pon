@@ -47,4 +47,4 @@ const CIRCLING = ['writing', 'asking', 'waiting', 'lost']
 export const canCircle = ({ phase }: Page) => CIRCLING.includes(phase)
 
 /** 育つ間は、ポンを大きく見せる */
-export const isGrowing = ({ phase, grown }: Page) => phase === 'growing' || phase === 'snack' || grown !== null
+export const isGrowing = ({ phase, grown }: Page) => ['egg', 'growing', 'snack'].includes(phase) || grown !== null

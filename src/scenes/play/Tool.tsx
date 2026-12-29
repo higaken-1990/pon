@@ -1,14 +1,14 @@
 // 押す所の枠。いま何をする時かを1行で言い、その時に押せる物だけを出す
 import type { ReactNode } from 'react'
 import type { Game, Page } from '../../game/game'
-import { canHatchEgg, type CourseProgress } from '../../game/growth'
-import { hurrying } from '../../game/lines'
+import { canFightBoss, canHatchEgg, SNACKS, type CourseProgress } from '../../game/growth'
+import { hurrying, SNACK_NAMES } from '../../game/lines'
 import { plain } from '../../lessons/rich'
 import type { Course } from '../../lessons/types'
 import { InkButton } from '../../parts/InkButton'
 import { RedPen } from '../../parts/RedPen'
 import { RichText } from '../../parts/RichText'
-import { Costume, Fish, Thing } from '../../parts/Thing'
+import { Snack } from '../../parts/Snack'
 import { useFit } from '../../parts/useFit'
 
 type Props = {
@@ -53,9 +53,9 @@ function Choices({ page, game }: Pick<Props, 'page' | 'game'>) {
   )
 }
 
-const Reasons = ({ page: { reasons, triedReasons }, game }: Pick<Props, 'page' | 'game'>) => (
+const Reasons = ({ page: { reasons, triedReasons, fight }, game }: Pick<Props, 'page' | 'game'>) => (
   <>
-    <Todo>どうして そうなるか、ポンに おしえて！</Todo>
+    <Todo>どうして そうなるか、{fight ? 'おやだま' : 'ポン'}に おしえて！</Todo>
     <div className="reasons">
       {reasons.map(({ say }, number) => (
         <InkButton
@@ -73,50 +73,63 @@ const Reasons = ({ page: { reasons, triedReasons }, game }: Pick<Props, 'page' |
 
 const Snacks = ({ game }: Pick<Props, 'game'>) => (
   <>
-    <Todo>ごほうびは どれに する？</Todo>
+    <Todo>なにを たべさせる？ それで そだちかたが かわるよ</Todo>
     <div className="snacks">
-      <InkButton tone="choice" onPress={() => void game.giveSnack('fish')}>
-        <Fish />
-        さかな
-      </InkButton>
-      <InkButton tone="choice" onPress={() => void game.giveSnack('takoyaki')}>
-        <Thing name="たこやき" />
-        たこやき
-      </InkButton>
-      <InkButton tone="choice" onPress={() => void game.giveSnack('costume')}>
-        <Costume />
-        きぐるみ
-      </InkButton>
+      {SNACKS.map((snack) => (
+        <InkButton key={snack} tone="choice" onPress={() => void game.giveSnack(snack)}>
+          <Snack name={snack} />
+          {SNACK_NAMES[snack]}
+        </InkButton>
+      ))}
     </div>
   </>
 )
 
-const Next = ({ page, game, progress, onBook }: Pick<Props, 'page' | 'game' | 'progress' | 'onBook'>) => (
+const Egg = ({ game }: Pick<Props, 'game'>) => (
   <div className="next">
-    <p className="count">
-      {page.byChild ? (
-        <>
-          はなまる <b>{progress.helped}</b>こめ
-        </>
-      ) : (
-        'ポンが じぶんで できた！'
-      )}
-    </p>
-    <InkButton tone="main" onPress={() => void game.next()}>
-      つぎの ページ
+    <Todo>たまごを、ゆびで 3かい つついてね</Todo>
+    <InkButton tone="main" onPress={() => game.poke()}>
+      トントン
     </InkButton>
-    <div className="links">
-      {canHatchEgg(progress) && (
-        <InkButton tone="link" onPress={() => void game.newEgg()}>
-          🥚 あたらしい たまごへ
-        </InkButton>
-      )}
-      <InkButton tone="link" onPress={onBook}>
-        ポンずかん
-      </InkButton>
-    </div>
   </div>
 )
+
+const Next = ({ page, game, progress, onBook }: Pick<Props, 'page' | 'game' | 'progress' | 'onBook'>) => {
+  const boss = !page.fight && canFightBoss(progress)
+  return (
+    <div className="next">
+      <p className="count">
+        {page.byChild ? (
+          <>
+            はなまる <b>{progress.helped}</b>こめ
+          </>
+        ) : page.grown ? (
+          'これから よろしくね！'
+        ) : (
+          'ポンが じぶんで できた！'
+        )}
+      </p>
+      <InkButton tone="main" onPress={() => (boss ? game.fight() : void game.next())}>
+        {boss ? 'おやだまに いどむ！' : page.fight ? 'つぎの まちがいへ' : 'つぎの ページ'}
+      </InkButton>
+      <div className="links">
+        {boss && (
+          <InkButton tone="link" onPress={() => void game.next()}>
+            つぎの ページ
+          </InkButton>
+        )}
+        {!page.fight && canHatchEgg(progress) && (
+          <InkButton tone="link" onPress={() => game.newEgg()}>
+            🥚 あたらしい たまごへ
+          </InkButton>
+        )}
+        <InkButton tone="link" onPress={onBook}>
+          ポンずかん
+        </InkButton>
+      </div>
+    </div>
+  )
+}
 
 function Contents(props: Props) {
   const { page, game, course, auto, onAuto } = props
@@ -127,9 +140,12 @@ function Contents(props: Props) {
       ぜんぶ あってる！
     </InkButton>
   )
+  const writer = page.fight ? 'おやだま' : 'ポン'
   switch (page.phase) {
+    case 'egg':
+      return <Egg game={game} />
     case 'opening':
-      return <Waiting>ポンが かんがえを かくよ</Waiting>
+      return <Waiting>{writer}が かんがえを かくよ</Waiting>
     case 'writing':
       return <Waiting>へんな {place}を 見つけたら、赤ペンで かこんでね</Waiting>
     case 'asking':
@@ -137,7 +153,7 @@ function Contents(props: Props) {
         <>
           <Todo>へんな {place}は ある？ 赤ペンで かこんでね</Todo>
           <p className="hurrying" data-tension={page.tension}>
-            {hurrying(course.subject, page.tension)}
+            {hurrying(course.subject, page.tension, writer)}
           </p>
           <div className="answers">
             <InkButton tone="choice" onPress={() => game.hold()}>
@@ -161,7 +177,7 @@ function Contents(props: Props) {
     case 'teaching':
       return <Reasons page={page} game={game} />
     case 'rewriting':
-      return <Waiting>ポンが なおして いるよ…</Waiting>
+      return <Waiting>{writer}が なおして いるよ…</Waiting>
     case 'praise':
       return (
         <>

@@ -1,4 +1,4 @@
-// 品物とおやつの絵。前の版（old/index.html）の THINGS、FISH、SUIT を機械で変換したもの
+// 品物の絵。前の版（old/index.html）の THINGS を機械で変換したもの
 import type { ReactNode } from 'react'
 
 export type ThingName = 'ドーナツ' | 'おにぎり' | 'たこやき' | 'アヒルまんじゅう'
@@ -64,39 +64,5 @@ type Props = {
 export const Thing = ({ name, ...box }: Props) => (
   <svg {...box} viewBox="0 0 64 64" fill="none">
     {ART[name]}
-  </svg>
-)
-
-export const Fish = () => (
-  <svg viewBox="0 0 64 64" fill="none">
-    <path
-      d="M44 32l15-13v26zM5 32q9-17 24-17t20 17q-5 17-20 17T5 32z"
-      fill="#8bd6ff"
-      stroke="#1f2328"
-      strokeWidth="4"
-      strokeLinejoin="round"
-    />
-    <circle cx="18" cy="28" r="3" fill="#1f2328" />
-    <path d="M30 24q5 8 0 16" stroke="#1f2328" strokeWidth="3" strokeLinecap="round" />
-  </svg>
-)
-
-export const Costume = () => (
-  <svg viewBox="-4 -8 112 90" aria-hidden="true" fill="none" strokeLinejoin="round">
-    <path d="M25 24l2-17 15 16zM75 24l-2-17-15 16z" fill="#fff" stroke="#1f2328" strokeWidth="2.75" />
-    <path d="M13 80V38L21 23H79L87 38V80Z" fill="#a9e5cf" stroke="#1f2328" strokeWidth="2.75" />
-    <circle cx="32" cy="32" r="5" fill="#1f2328" />
-    <circle cx="33.6" cy="30" r="1.800" fill="#fff" />
-    <circle cx="22" cy="37" r="2.800" fill="#ff9cc7" />
-    <circle cx="68" cy="32" r="5" fill="#1f2328" />
-    <circle cx="69.6" cy="30" r="1.800" fill="#fff" />
-    <circle cx="78" cy="37" r="2.800" fill="#ff9cc7" />
-    <path d="M45 32q2.500 4 5 0q2.500 4 5 0" stroke="#1f2328" strokeWidth="2" />
-    <path d="M21 73V48L28 41H72L79 48V73L74 77H26Z" fill="#fff" stroke="#1f2328" strokeWidth="2.75" />
-    <path d="M80 24L86 12" fill="none" stroke="#1f2328" strokeWidth="2.75" />
-    <path d="M86 12L74 9L73 -3L84 0ZM86 12L89 -3L101 -5L98 7Z" fill="#53be70" stroke="#1f2328" strokeWidth="2.75" />
-    <path d="M88 60L97 66V84H82V68z" fill="#ffe680" stroke="#1f2328" strokeWidth="2" />
-    <circle cx="89" cy="67" r="1.800" fill="#1f2328" />
-    <path d="M86 74h7M86 79h7" stroke="#1f2328" strokeWidth="2" />
   </svg>
 )

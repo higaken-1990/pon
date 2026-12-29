@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import type { CourseId } from '../lessons/types'
 import { differs, Game, sameText, sentences, type GameNote, type Page, type Stage } from './game'
-import { SPEECH } from './lines'
+import { changeForm, FORMS, type FormId } from './growth'
+import { BOSS_LINES, SPEECH } from './lines'
 import { newSaveData, type SaveData } from './save'
 import { redrawQuestion } from '../record/read'
 
@@ -10,7 +11,16 @@ afterEach(() => void vi.useRealTimers())
 
 const pass = (ms: number) => vi.advanceTimersByTimeAsync(ms)
 
-function setUp(change: (save: SaveData) => SaveData = (save) => save) {
+/** どのコースでも、もう生まれているポンから始める */
+const born = (save: SaveData, form: FormId = 'sakasa'): SaveData => {
+  const baby = (course: CourseId) => changeForm(save.courses[course], form)
+  return {
+    ...save,
+    courses: { '1': baby('1'), '3': baby('3'), k1: baby('k1'), k3: baby('k3'), e3: baby('e3') },
+  }
+}
+
+function setUp(change: (save: SaveData) => SaveData = (save) => save, first = born(newSaveData())) {
   const log = {
     spoken: [] as string[],
     sounds: [] as string[],
@@ -33,7 +43,7 @@ function setUp(change: (save: SaveData) => SaveData = (save) => save) {
     store: (save) => void log.stored.push(save),
     note: (note) => void log.notes.push(note),
   }
-  const game = new Game(change(newSaveData()), stage)
+  const game = new Game(change(first), stage)
   const page = () => {
     const { page: current } = game.getState()
     if (!current) throw new Error('ページが無い')
@@ -232,9 +242,9 @@ test('はなまるやおやつは、その場面でなければ何も起きな�
   play.game.open('1')
   await play.until('asking')
   await play.game.flower()
-  await play.game.giveSnack('fish')
+  await play.game.giveSnack('ito')
   expect(play.page().phase).toBe('asking')
-  expect(progressOf(play, '1').form).toBe('chibi')
+  expect(progressOf(play, '1').form).toBe('sakasa')
 })
 
 describe('ゆっくり読む', () => {
@@ -252,7 +262,7 @@ describe('ゆっくり読む', () => {
 })
 
 test('さいしょからにすると、そのコースだけが最初に戻る', () => {
-  const grown = { ...newSaveData().courses['1'], helped: 9, form: 'megane' as const }
+  const grown = { ...newSaveData().courses['1'], helped: 9, form: 'ami' as const }
   const play = setUp((save) => ({ ...save, courses: { ...save.courses, '1': grown, '3': grown } }))
   play.game.startOver('1')
   expect(progressOf(play, '1')).toEqual(newSaveData().courses['1'])
@@ -330,47 +340,160 @@ test('「はやく」で、待たずに書き終える', async () => {
   expect(play.page().phase).toBe('asking')
 })
 
-describe('育つ', () => {
-  const near = (growth: number, form: 'chibi' | 'megane' | 'hakase' | 'maho') => (save: SaveData) => ({
+const near =
+  (form: FormId, growth: number, helped = growth) =>
+  (save: SaveData) => ({
     ...save,
-    courses: { ...save.courses, '1': { ...save.courses['1'], growth, helped: growth, form } },
+    courses: { ...save.courses, '1': { ...changeForm(save.courses['1'], form), growth, helped, known: ['tasu'] } },
   })
 
-  test('はなまるの後に、姿がかわる', async () => {
-    const play = setUp(near(1, 'chibi'))
+describe('たまご', () => {
+  test('初めて開くと、たまごが待っている。3回つつくと生まれて、そこから問題が始まる', async () => {
+    const play = setUp((save) => save, newSaveData())
+    const { game, page, until, log } = play
+    game.open('1')
+    expect(page()).toMatchObject({ phase: 'egg', look: 'egg', say: { text: SPEECH.tapEgg } })
+    await pass(60_000)
+    expect(page().phase).toBe('egg')
+    game.poke()
+    game.poke()
+    expect(page()).toMatchObject({ phase: 'egg', taps: 2 })
+    expect(progressOf(play, '1').met).toEqual([])
+    game.poke()
+    expect(page().phase).toBe('growing')
+    await until('ready')
+    const { form, met } = progressOf(play, '1')
+    if (form === 'egg') throw new Error('生まれていない')
+    expect(FORMS[form].level).toBe(0)
+    expect(met).toEqual([form])
+    expect(page()).toMatchObject({ look: form, grown: { name: FORMS[form].name } })
+    // たまごの間は、問題を出したことにしない
+    expect(log.notes.filter(({ what }) => what === 'question')).toEqual([])
+    void game.next()
+    expect(page().phase).toBe('opening')
+    expect(log.notes.filter(({ what }) => what === 'question')).toHaveLength(1)
+  })
+
+  test('割れる途中で閉じても、次に開けば生まれた後から始まる', async () => {
+    const play = setUp((save) => save, newSaveData())
     play.game.open('1')
-    await teachWell(play)
-    expect(play.page().phase).toBe('growing')
-    await play.until('ready')
-    expect(play.page()).toMatchObject({ look: 'megane', grown: { name: 'めがねポン' } })
-    expect(progressOf(play, '1')).toMatchObject({ form: 'megane', met: ['chibi', 'megane'] })
+    for (let tap = 0; tap < 3; tap++) play.game.poke()
+    play.game.close()
+    await pass(10_000)
+    play.game.open('1')
+    expect(play.page().phase).toBe('opening')
   })
 
-  test('2段目は、おやつで分かれる', async () => {
-    const play = setUp(near(7, 'megane'))
+  test('前の育ち方のポンは図鑑へ引っ越して、新しいたまごが来る。助けた数は残る', () => {
+    const play = setUp(near('megane', 9))
+    play.game.open('1')
+    expect(play.page().say.text).toContain('めがねポン')
+    expect(progressOf(play, '1')).toMatchObject({ form: 'egg', helped: 9, growth: 0, known: ['tasu'] })
+    expect(progressOf(play, '1').met).toContain('megane')
+  })
+})
+
+describe('育つ', () => {
+  test('はなまるの後に、おやつで分かれる', async () => {
+    const play = setUp(near('sakasa', 1))
     play.game.open('1')
     await teachWell(play)
     await play.until('snack')
-    void play.game.giveSnack('takoyaki')
+    void play.game.giveSnack('mic')
     expect(play.page().phase).toBe('growing')
     await play.until('ready')
-    expect(play.page().look).toBe('tencho')
+    expect(play.page()).toMatchObject({ look: 'kuchi', grown: { name: 'くちポン' } })
+    expect(progressOf(play, '1').met).toEqual(['sakasa', 'kuchi'])
   })
 
-  test('さいごの姿になったら、たまごからもう一度。まだなら何もしない', async () => {
+  test('教えかたで分かれた後は、たまごからもう一度。まだなら何もしない', async () => {
     const early = setUp()
     early.game.open('1')
-    await early.game.newEgg()
+    early.game.newEgg()
     expect(early.page().phase).toBe('opening')
 
-    const play = setUp(near(20, 'maho'))
+    const play = setUp(near('ami', 14))
     play.game.open('1')
     await teachWell(play)
-    void play.game.newEgg()
-    expect(play.page().look).toBe('egg')
     await play.until('ready')
-    expect(play.page().look).toBe('chibi')
-    expect(progressOf(play, '1').growth).toBe(0)
+    expect(play.page().look).toBe('tebukuro')
+    play.game.fight()
+    expect(play.page().fight, '50回教えるまで、親玉には挑めない').toBeNull()
+    play.game.newEgg()
+    expect(play.page()).toMatchObject({ phase: 'egg', look: 'egg' })
+    expect(progressOf(play, '1')).toMatchObject({ form: 'egg', growth: 0, helped: 15 })
+  })
+})
+
+describe('親玉との勝負', () => {
+  /** 50回目を教えて、親玉が来た所 */
+  async function meetBoss() {
+    const play = setUp(near('tebukuro', 20, 49))
+    play.game.open('1')
+    play.game.fight()
+    expect(play.page().fight, '来る前は挑めない').toBeNull()
+    await teachWell(play)
+    expect(play.page()).toMatchObject({ phase: 'ready', say: { text: SPEECH.bossCame } })
+    return play
+  }
+  /** 1度「ぜんぶ あってる」と言ってから教える */
+  async function teachBadly(play: Play) {
+    await play.until('asking')
+    play.game.approve()
+    await play.until('lost')
+    play.game.circle(wrongLine(play))
+    const right = correctChoice(play)
+    play.game.choose(right === 0 ? 1 : 0)
+    play.game.choose(right)
+    void play.game.teach(reasonNumber(play))
+    await play.until('praise')
+    void play.game.flower()
+    await pass(100)
+  }
+
+  test('50回教えると親玉が来る。教えた種類から10こ直せば勝って、ボス限定の姿になる', async () => {
+    const play = await meetBoss()
+    const { game, page, until } = play
+    const { known } = progressOf(play, '1')
+    game.fight()
+    for (let left = 10; left > 0; left--) {
+      expect(page()).toMatchObject({ look: 'oyadama', fight: { left, hearts: 5 } })
+      expect(known).toContain(page().skill.id)
+      expect(wrongLine(play), '必ずまちがいが入っている').toBeGreaterThanOrEqual(0)
+      expect(BOSS_LINES.help.some((line) => page().say.text.includes(line))).toBe(true)
+      expect(progressOf(play, '1').form).toBe('tebukuro')
+      await teachWell(play)
+      if (left > 1) void game.next()
+    }
+    await until('ready')
+    expect(page()).toMatchObject({ look: 'amiryu', fight: null, grown: { name: 'あみりゅう' } })
+    expect(progressOf(play, '1')).toMatchObject({ form: 'amiryu', helped: 60, beatenAt: 60 })
+  })
+
+  test('まちがえた問題が6つになる前なら続けられる。げんきが無くなると負け。姿はそのまま、すぐ挑める', async () => {
+    const play = await meetBoss()
+    const { game, page, until } = play
+    game.fight()
+    for (let hearts = 4; hearts >= 0; hearts--) {
+      await teachBadly(play)
+      // 1問の中で何度まちがえても、減るのは1つ
+      expect(page().fight?.hearts).toBe(hearts)
+      if (hearts > 0) void game.next()
+    }
+    await until('ready')
+    expect(page()).toMatchObject({ look: 'shirohata', fight: null, grown: { name: 'しろはたポン' } })
+    expect(progressOf(play, '1')).toMatchObject({ form: 'tebukuro', beatenAt: 0, helped: 55 })
+    expect(progressOf(play, '1').met).toContain('shirohata')
+    game.fight()
+    expect(page().fight).toEqual({ left: 10, hearts: 5 })
+  })
+
+  test('途中でおわると、勝負も終わる。次に開いた時は、ふつうの問題から', async () => {
+    const play = await meetBoss()
+    play.game.fight()
+    play.game.close()
+    play.game.open('1')
+    expect(play.page()).toMatchObject({ look: 'tebukuro', fight: null })
   })
 })
 
@@ -403,7 +526,6 @@ test('つつくと、ふきだしが少しの間だけ入れ替わる', async ()
   expect(play.page().say.text).not.toBe(before)
   await pass(1300)
   expect(play.page().say.text).toBe(before)
-  expect(progressOf(play, '1').pokes).toBe(1)
 })
 
 test('表紙に戻った後は、待っていた流れが何もしない', async () => {
@@ -446,7 +568,7 @@ test.each<CourseId>(['1', '3', 'k1', 'k3', 'e3'])('コース %s を25ページ�
     await teachWell(play)
     if (play.page().phase === 'growing' || play.page().phase === 'snack') {
       for (let j = 0; j < 60 && !['snack', 'ready'].includes(play.page().phase); j++) await pass(500)
-      if (play.page().phase === 'snack') void play.game.giveSnack('fish')
+      if (play.page().phase === 'snack') void play.game.giveSnack('ito')
       await play.until('ready')
     }
     expect(progressOf(play, course).helped).toBe(i)

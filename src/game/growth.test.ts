@@ -1,178 +1,186 @@
 import { describe, expect, test } from 'vitest'
 import { expectKnownKanji, expectSpeakable } from '../../test/rules'
-import { between, oldGame } from '../../test/old'
+import { oldGame } from '../../test/old'
 import { seeded } from '../lessons/random'
-import { int, pick, take } from '../lessons/random'
 import {
-  FINAL_FORMS,
-  FORMS,
-  FORM_IDS,
+  beatBoss,
+  BOSS_FORMS,
+  canFightBoss,
   canHatchEgg,
   changeForm,
-  childForms,
   countHelp,
   formAfterSnack,
-  growthGauge,
-  hatchEgg,
+  FORMS,
+  gaugeOf,
+  hatch,
+  isEarly,
   isFormId,
+  isWaitingEgg,
+  layEgg,
+  NEW_FORM_IDS,
   newProgress,
   nextGrowth,
+  OLD_FORM_IDS,
+  SNACKS,
   type CourseProgress,
-  type Snack,
+  type FormId,
 } from './growth'
-import { oldPlay, type OldState } from './old-play'
 
-const toOldState = (p: CourseProgress): OldState => ({
-  known: [...p.known],
-  saved: p.helped,
-  n: p.growth,
-  f: p.earlyStops,
-  p: p.pokes,
-  form: p.form,
-  got: [...p.met],
+const at = (form: CourseProgress['form'], more: Partial<CourseProgress> = {}): CourseProgress => ({
+  ...newProgress(),
+  known: ['tasu'],
+  form,
+  ...more,
 })
+const idsAt = (level: unknown) => NEW_FORM_IDS.filter((id) => FORMS[id].level === level)
+const BABIES = idsAt(0)
 
-const randomProgress = (): CourseProgress => ({
-  known: [],
-  helped: int(0, 60),
-  growth: int(0, 20),
-  earlyStops: int(0, 2),
-  pokes: int(0, 8),
-  form: pick(FORM_IDS),
-  met: pick([take(FORM_IDS, int(0, 19)), [...FINAL_FORMS, ...take(FORM_IDS, 2)], [...FINAL_FORMS, 'uchu' as const]]),
-})
-
-const reachable = (form: (typeof FORM_IDS)[number]): string[] => [form, ...childForms(form).flatMap(reachable)]
-
-describe('19の姿', () => {
-  test('段・前の姿・名前・行き方・せりふ・並びが前の版と同じ', () => {
-    const oldForms: Record<string, Record<string, unknown>> = oldGame.FORM
-    const before = Object.entries(oldForms).map(([id, { lv, from, name, how, line, ex }]) => [
-      id,
-      { level: lv, from, name, how, line, hidden: ex && true },
-    ])
-    const after = FORM_IDS.map((id) => [
-      id,
-      { from: undefined, how: undefined, line: undefined, hidden: undefined, ...FORMS[id] },
-    ])
-    expect(after).toStrictEqual(before)
-    expect(Object.keys(FORMS)).toEqual([...FORM_IDS])
-    expect(FINAL_FORMS).toEqual(oldGame.LAST)
+describe('姿', () => {
+  test('新しい姿は31。段ごとの数', () => {
+    expect(NEW_FORM_IDS).toHaveLength(31)
+    expect(new Set(Object.values(FORMS).map(({ name }) => name)).size).toBe(31 + 19)
+    // さいごの段は、ボス限定の6つと、はなまるポン
+    expect([0, 1, 2, 3, 'lost'].map((level) => idsAt(level).length)).toEqual([5, 6, 12, 7, 1])
+    expect(BOSS_FORMS).toHaveLength(6)
+    expect(NEW_FORM_IDS.filter(isEarly)).toHaveLength(6)
   })
 
-  test('最初の姿から、うちゅうポン以外の全部に行ける', () => {
-    expect([...reachable('chibi'), ...reachable('yurukawa'), 'uchu'].sort()).toEqual([...FORM_IDS].sort())
-    expect(FORMS.dekakawa.level).toBe(FORMS.yurukawa.level + 1)
-  })
-
-  test('前の姿は1段下。分かれ道の数', () => {
-    expect(childForms('chibi')).toHaveLength(3)
-    for (const id of FORM_IDS) {
-      const { from, level } = FORMS[id]
-      if (from) expect(FORMS[from].level).toBe(level - 1)
-      if (level === 1) expect(childForms(id)).toHaveLength(2)
-      if (level === 2) expect(childForms(id)).toHaveLength(1)
-    }
-    expect(FINAL_FORMS).toHaveLength(6)
-    expect(FINAL_FORMS).not.toContain('dekakawa')
-    expect(FINAL_FORMS).not.toContain('uchu')
+  test('前の育ち方の19の姿は、名前もせりふも並びも前の版のまま', () => {
+    const before = Object.entries(oldGame.FORM as Record<string, { name: string; line?: string }>)
+    expect(OLD_FORM_IDS.map((id) => [id, FORMS[id].name, FORMS[id].line])).toEqual(
+      before.map(([id, { name, line }]) => [id, name, line ?? 'たまごから うまれたよ！']),
+    )
   })
 
   test('名前とせりふは、声で読めて、1年生の漢字だけ', () => {
-    for (const { name, how = '', line = '' } of Object.values(FORMS)) {
-      for (const text of [name, how, line]) {
+    for (const { name, line } of Object.values(FORMS))
+      for (const text of [name, line]) {
         expectSpeakable(text)
         expectKnownKanji(text, 1)
       }
-    }
   })
 
   test('姿の名前ではないもの', () => {
-    for (const value of ['toString', '__proto__', '', 1, null, ['megane']]) expect(isFormId(value)).toBe(false)
+    for (const value of ['toString', '__proto__', '', 1, null, 'egg', ['ami']]) expect(isFormId(value)).toBe(false)
   })
 })
 
-describe('次の姿の決まり', () => {
-  test('おやつの3つの先', () => {
-    for (const form of childForms('chibi')) {
-      expect(formAfterSnack(form, 'costume')).toBe('yurukawa')
-      expect(new Set((['fish', 'takoyaki', 'costume'] as const).map((s) => formAfterSnack(form, s))).size).toBe(3)
-    }
-    const snacks: readonly Snack[] = ['fish', 'takoyaki', 'costume']
-    for (const form of childForms('chibi'))
-      snacks.forEach((snack, index) => expect(formAfterSnack(form, snack)).toBe(oldGame.child(form, index)))
-    expect(() => formAfterSnack('maho', 'fish')).toThrow('maho')
+describe('育ち方', () => {
+  test('どの顔からでも、おやつでどの家族にもなれる。ミシェイラだけは、いつもキレかわ', () => {
+    const firsts = ['ami', 'ushiromae', 'kuchi', 'kakimachi', 'keshikasu']
+    for (const baby of BABIES)
+      expect(SNACKS.map((snack) => formAfterSnack(baby, snack))).toEqual(
+        baby === 'michella' ? firsts.map(() => 'kirekawa') : firsts,
+      )
   })
 
-  test('助けた後の育ち方が、前の版と同じ', async () => {
-    const seen = new Set<string>()
-    for (let seed = 0; seed < 1500; seed++) {
-      const { progress, byChild } = seeded(seed, () => ({ progress: randomProgress(), byChild: int(0, 4) > 0 }))
-      const state = toOldState(progress)
-      const before = await oldPlay(state, byChild).done()
-      const counted = countHelp(progress, byChild)
-      const next = nextGrowth(counted, byChild)
-      const after = next.type === 'grow' ? next.form : next.type === 'chooseSnack' ? 'snack' : undefined
-      expect({ after, helped: counted.helped, growth: counted.growth }, `種${seed}`).toEqual({
-        after: before,
-        helped: state.saved,
-        growth: state.n,
-      })
-      seen.add(String(after))
-    }
-    // さいごの段の6つと dekakawa を含め、行き先が一通り出ている
-    expect([...seen]).toEqual(expect.arrayContaining(['snack', 'megane', 'hachi', 'hoppe', 'dekakawa', 'maho']))
+  test('おやつは2回、分かれ道は15回。1回足りないと育たない', () => {
+    expect(nextGrowth(at('sakasa', { growth: 1 }))).toEqual({ type: 'none' })
+    expect(nextGrowth(at('sakasa', { growth: 2 }))).toEqual({ type: 'chooseSnack' })
+    expect(nextGrowth(at('ami', { growth: 14 }))).toEqual({ type: 'none' })
+    expect(nextGrowth(at('ami', { growth: 15 }))).toEqual({ type: 'grow', form: 'tebukuro' })
   })
 
-  test('ちょうどの回数で育つ。1回足りないと育たない', () => {
-    for (const [form, need] of [
-      ['chibi', 2],
-      ['megane', 8],
-      ['hakase', 15],
-    ] as const) {
-      const at = { ...newProgress(), form, growth: need }
-      expect(nextGrowth(at, true).type).not.toBe('none')
-      expect(nextGrowth({ ...at, growth: need - 1 }, true).type).toBe('none')
-    }
+  test('分かれ道は、書いている途中で5回止めたか。まちがえた数では決まらない', () => {
+    expect(nextGrowth(at('ami', { growth: 15, earlyStops: 4 }))).toEqual({ type: 'grow', form: 'tebukuro' })
+    expect(nextGrowth(at('ami', { growth: 15, earlyStops: 5 }))).toEqual({ type: 'grow', form: 'nagaashi' })
   })
 
-  test('つつく回数は5回から', () => {
-    const base = { ...newProgress(), growth: 2, earlyStops: 1 }
-    expect(nextGrowth({ ...base, pokes: 4 }, true)).toEqual({ type: 'grow', form: 'hachi' })
-    expect(nextGrowth({ ...base, pokes: 5 }, true)).toEqual({ type: 'grow', form: 'hoppe' })
+  test('分かれた後、さいごの姿、たまご、前の姿は、回数では育たない', () => {
+    for (const form of ['tebukuro', 'amiryu', 'hanamaru', 'megane', 'egg'] as const)
+      expect(nextGrowth(at(form, { growth: 99, earlyStops: 9 }))).toEqual({ type: 'none' })
   })
 
-  test('たまごが、前の版と同じ', async () => {
-    const kinds = new Set<string>()
-    for (let seed = 0; seed < 600; seed++) {
-      const progress = seeded(seed, randomProgress)
-      const state = toOldState(progress)
-      await oldPlay(state, true).egg()
-      const after = hatchEgg(progress)
-      expect(toOldState(after), `種${seed}`).toEqual(state)
-      kinds.add(after.form)
-    }
-    expect([...kinds].sort()).toEqual(['chibi', 'uchu'])
+  test('見ていただけなら数えない', () => {
+    expect(countHelp(at('ami'), false)).toEqual(at('ami'))
+    expect(countHelp(at('ami'), true)).toMatchObject({ helped: 1, growth: 1 })
+  })
+
+  test('はなまるポンのほかは、全部の姿に行ける', () => {
+    const reached = new Set<FormId>(['shirohata'])
+    for (const baby of BABIES)
+      for (const snack of SNACKS)
+        for (const earlyStops of [0, 5]) {
+          const first = formAfterSnack(baby, snack)
+          const next = nextGrowth(at(first, { growth: 15, earlyStops }))
+          if (next.type !== 'grow') throw new Error('育たない')
+          const last = beatBoss(at(next.form))
+          for (const form of [baby, first, next.form, last.form]) if (form !== 'egg') reached.add(form)
+        }
+    expect(NEW_FORM_IDS.filter((id) => !reached.has(id))).toEqual(['hanamaru'])
   })
 
   test('姿が変わると図鑑に1回だけ載る', () => {
-    const once = changeForm(newProgress(), 'megane')
-    expect(once.met).toEqual(['chibi', 'megane'])
-    expect(changeForm(once, 'megane').met).toEqual(['chibi', 'megane'])
+    const once = changeForm(at('sakasa', { met: ['sakasa'] }), 'ami')
+    expect(once.met).toEqual(['sakasa', 'ami'])
+    expect(changeForm(once, 'ami').met).toEqual(['sakasa', 'ami'])
+  })
+})
+
+describe('親玉', () => {
+  test('前に勝ってから50回教えると来る', () => {
+    expect(canFightBoss(at('tebukuro', { helped: 49 }))).toBe(false)
+    expect(canFightBoss(at('tebukuro', { helped: 50 }))).toBe(true)
+    expect(canFightBoss(at('tebukuro', { helped: 109, beatenAt: 60 }))).toBe(false)
+    expect(canFightBoss(at('tebukuro', { helped: 110, beatenAt: 60 }))).toBe(true)
   })
 
-  test('たまごは、さいごの段だけ', () => {
-    for (const form of FORM_IDS) expect(canHatchEgg({ ...newProgress(), form })).toBe(FORMS[form].level > 2)
+  test('家族が決まる前、もう勝った姿、教え終わった種類が無い時は来ない', () => {
+    for (const form of ['egg', 'sakasa', 'amiryu', 'hanamaru', 'megane'] as const)
+      expect(canFightBoss(at(form, { helped: 99 })), form).toBe(false)
+    expect(canFightBoss(at('ami', { helped: 99, known: [] }))).toBe(false)
   })
 
-  test('育つまでのゲージが、前の版と同じ', () => {
-    for (const form of FORM_IDS)
-      for (let growth = 0; growth < 20; growth++) {
-        const progress = { ...newProgress(), form, growth }
-        const { innerHTML } = oldPlay(toOldState(progress), true).gauge()
-        const { remaining, ratio } = growthGauge(progress)
-        expect(`<i style="--p:${ratio * 100}%"></i>${remaining === null ? 'MAX' : 'あと' + remaining}`).toBe(innerHTML)
-      }
-    expect(between('function gauge', '\n')).toContain('NEED')
+  test('勝つと、その家族のボス限定の姿になり、次の親玉まで数えなおす', () => {
+    const won = beatBoss(at('nagaashi', { helped: 70 }))
+    expect(won).toMatchObject({ form: 'amiryu', beatenAt: 70, met: ['amiryu'] })
+    // はじめの姿のままでも勝てる
+    expect(beatBoss(at('kirekawa', { helped: 50 })).form).toBe('aurora')
   })
+})
+
+describe('たまご', () => {
+  test('分かれた後と、さいごの姿だけ、むかえられる', () => {
+    const able = [...NEW_FORM_IDS, ...OLD_FORM_IDS].filter((form) => canHatchEgg(at(form)))
+    expect(able).toEqual(
+      NEW_FORM_IDS.filter((id) => id === 'hanamaru' || idsAt(2).includes(id) || BOSS_FORMS.includes(id)),
+    )
+    expect(canHatchEgg(at('egg'))).toBe(false)
+  })
+
+  test('育つ回数だけ0に戻り、助けた数・教えた種類・図鑑・親玉の数えは残る', () => {
+    const before = at('amiryu', { helped: 70, growth: 30, earlyStops: 6, beatenAt: 60, met: ['ami', 'amiryu'] })
+    expect(layEgg(before)).toEqual({ ...before, form: 'egg', growth: 0, earlyStops: 0 })
+  })
+
+  test('まだ会っていない顔から先に生まれる。5回で全部そろう', () => {
+    for (let seed = 0; seed < 50; seed++) {
+      const done = seeded(seed, () => BABIES.reduce((progress) => hatch(layEgg(progress)), newProgress()))
+      expect(done.met.toSorted()).toEqual(BABIES.toSorted())
+      expect(BABIES).toContain(seeded(seed, () => hatch(done)).form)
+    }
+  })
+
+  test('ボス限定の6つがそろうと、次は、はなまるポン。1度だけ', () => {
+    const almost = at('egg', { met: BOSS_FORMS.slice(1) })
+    expect(BABIES).toContain(hatch(almost).form)
+    const secret = hatch(at('egg', { met: BOSS_FORMS }))
+    expect(secret.form).toBe('hanamaru')
+    expect(BABIES).toContain(hatch(layEgg(secret)).form)
+  })
+
+  test('たまごと、前の育ち方の姿は、たまごをかえす所から', () => {
+    expect(isWaitingEgg(newProgress())).toBe(true)
+    for (const form of OLD_FORM_IDS) expect(isWaitingEgg(at(form))).toBe(true)
+    for (const form of NEW_FORM_IDS) expect(isWaitingEgg(at(form))).toBe(false)
+  })
+})
+
+test('次に起きることと、それまでの回数', () => {
+  expect(gaugeOf(newProgress())).toEqual({ next: 'egg' })
+  expect(gaugeOf(at('sakasa'))).toEqual({ next: 'grow', remaining: 2 })
+  expect(gaugeOf(at('ami', { growth: 5, helped: 5 }))).toEqual({ next: 'grow', remaining: 10 })
+  expect(gaugeOf(at('tebukuro', { helped: 20 }))).toEqual({ next: 'boss', remaining: 30 })
+  expect(gaugeOf(at('ami', { helped: 50 }))).toEqual({ next: 'fight' })
+  expect(gaugeOf(at('amiryu', { helped: 99 }))).toEqual({ next: 'nothing' })
 })

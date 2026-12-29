@@ -146,6 +146,61 @@
   }
 }
 
+/* 絵が1枚のポン。ふちのゆれは、絵の中に入っている */
+.pon.picture {
+  filter: none;
+}
+.pon.picture[data-pose='trip'] > svg {
+  animation: tumble 2.6s both;
+}
+.pon[data-pose='oops'] > svg {
+  animation: collapse 2.6s both;
+}
+/* 後ろへコケて、頭と背中が地面につき、しばらくして起き上がる */
+@keyframes tumble {
+  0% {
+    transform: none;
+  }
+  8% {
+    transform: translateY(-6px) rotate(8deg);
+  }
+  22%,
+  34%,
+  50%,
+  64% {
+    transform: rotate(-176deg);
+  }
+  28%,
+  42% {
+    transform: translateY(-5%) rotate(-164deg);
+  }
+  76% {
+    transform: translateY(-10px) rotate(6deg);
+  }
+  86% {
+    transform: scale(1.05, 0.94);
+  }
+  100% {
+    transform: none;
+  }
+}
+/* ほどけたり、ちらばったりして、その場につぶれる */
+@keyframes collapse {
+  0% {
+    transform: translateY(-14%) scale(0.92, 1.1);
+  }
+  12% {
+    transform: scale(1.16, 0.8);
+  }
+  22% {
+    transform: translateY(-4%) scale(0.96, 1.05);
+  }
+  32%,
+  100% {
+    transform: none;
+  }
+}
+
 .poke {
   display: block;
   width: 100%;

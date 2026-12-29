@@ -7,7 +7,7 @@ import type { Figure as FigureData, ShapeName } from '../lessons/types'
 import { Figure } from './Figure'
 import { Pon, type PonForm, type PonPose } from './Pon'
 import { RichText } from './RichText'
-import { Costume, Fish, Thing, type ThingName } from './Thing'
+import { Thing, type ThingName } from './Thing'
 
 const cut = (from: string, to: string) => from + between(from, to)
 const old = new Function(
@@ -80,14 +80,9 @@ describe('ポン', () => {
   })
 })
 
-describe('品物とおやつ', () => {
+describe('品物', () => {
   test.each(old.THINGS.map((t) => [t.n, t.s] as const))('%s', (name, before) => {
     expectSame(createElement(Thing, { name }), before)
-  })
-
-  test('さかなと きぐるみ', () => {
-    expectSame(createElement(Fish), old.FISH)
-    expectSame(createElement(Costume), old.SUIT)
   })
 })
 

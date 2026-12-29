@@ -1,6 +1,6 @@
 // ポンのせりふと品物の名前。画面の作りに依らない文だけを置く
 import type { Course } from '../lessons/types'
-import { FINAL_FORMS, FORMS, childForms, type FormId } from './growth'
+import { EARLY_STOPS, FORMS, isEarly, type FormId, type Gauge, type Snack } from './growth'
 
 /** 品物。絵は画面側が持つ */
 export const THING_NAMES = ['ドーナツ', 'おにぎり', 'たこやき', 'アヒルまんじゅう'] as const
@@ -50,6 +50,17 @@ export const LINES = {
   ],
 } as const
 
+/** 親玉が書いている間は、ポンの代わりにこちらを言う */
+export const BOSS_LINES = {
+  help: ['わたしの まちがい、見つけられるかな？', 'つぎは これだ！ ふっふっふ！', 'この まちがいは 手ごわいぞ！'],
+  proud: ['どうだ！', 'かんぺきだ！', 'ふっふっふ！'],
+  caught: ['ぐぬぬ、ばれたか！', 'なにっ、そこか！', 'ギクッ！'],
+  askWhy: ['では、なぜだ？ わけを いえ！', 'どうしてか、せつめい できるかな？'],
+  understood: ['ぐわー！ なおされた！', 'そ、そうだったのか！', 'しぼむー！'],
+  excuse: ['ふっふっふ、だまされたな！', 'まちがいは、ふえるのだ！'],
+  leaveIt: ['そこは あって いるぞ。', 'そこでは ないぞ、ふっふっふ。'],
+} as const
+
 /** 帰る前に、歩きながら言うひとりごと */
 export const MURMURS = [
   'ネコじゃないよ。ワン。',
@@ -97,14 +108,21 @@ export const SPEECH = {
   exactly: (rest: string) => `ぴったり！ ${rest}`,
   milestone: (helped: number) => `これで ${helped}かいめ！ すごい せんせいだ！`,
   sayTogether: (english: string) => `いっしょに 言って みよう！ ${english}`,
-  hungry: 'ぐぅ〜。おなか すいた！ ごほうびは どれが いい？',
+  hungry: 'ぐぅ〜。おなか すいた！ どれを たべようかな？',
   growing: 'あれ？ からだが… ムズムズ する！',
   grownStamp: 'に そだった！',
   grown: (line: string) => `${line} せんせいの おかげだよ！`,
   newEgg: (name: string) => `${name}は ずかんへ おひっこし！ あたらしい たまごが きたよ！`,
-  hatching: 'コツ… コツコツ… うまれる！',
+  tapEgg: 'たまごが あるよ！ ゆびで トントン して みて！',
+  hatching: 'パカッ！ うまれる！',
   bornStamp: 'が うまれた！',
   born: (line: string) => `${line} はじめまして、せんせい！`,
+  bossCame: 'たいへん！ まちがいの おやだまが あらわれた！',
+  bossShrank: 'ぐぬぬ…。はなまるなんか、いらないぞ！',
+  bossLeft: (left: number) => `ちぢむー！ でも、まちがいは まだ ${left}こ あるぞ！`,
+  bossBeaten: 'もう まちがいが ない！ まいった、せんせい！',
+  bossWon: 'おやだまが にげだした！',
+  lostStamp: 'に なっちゃった！',
   alsoWrong: 'そこも へん！ でも、もっと 上から おかしいかも？',
   forgotSomething: 'かいた 数字は あってるよ。でも、なにか わすれた かも…？ つぎの くらいを 見て！',
   lookElsewhere: (leaveIt: string) => `${leaveIt} ほかも 見てくれる？`,
@@ -121,36 +139,52 @@ export const SPEECH = {
   thatsTheWord: (word: string) => `それか！ ‹${word}›！`,
 } as const
 
-/** まだ会っていない姿の、おやつの絵で出すヒント。どちらをあげる姿か */
-export const snackFor = (form: FormId): 'fish' | 'takoyaki' => {
-  const { from } = FORMS[form]
-  return from && childForms(from)[0] === form ? 'fish' : 'takoyaki'
+/** たまごをつついた回数ごとに言う。言い終わった次の1回で割れる */
+export const CRACKING = ['コツ…', 'コツコツ…'] as const
+
+export const SNACK_NAMES: Readonly<Record<Snack, string>> = {
+  ito: 'けいと',
+  kigurumi: 'きぐるみ',
+  mic: 'マイク',
+  enpitsu: 'えんぴつ',
+  keshigomu: 'けしゴム',
 }
 
-const SNACK_NAMES = { fish: 'さかな', takoyaki: 'たこやき' } as const
-
-/** 図鑑の一覧で、まだ会っていない姿の下に出すもの */
-export function unmetLabel(form: FormId): string | { snack: 'fish' | 'takoyaki' } {
-  const { how, level } = FORMS[form]
-  if (how) return how
-  if (form === 'uchu') return `${FINAL_FORMS.length}しゅるい そろうと…？`
-  return level === 2 ? { snack: snackFor(form) } : '？？？'
+/** 図鑑の一覧で、まだ会っていない姿の下に出すもの。おやつは絵で出す */
+export function unmetLabel(form: FormId): string | { snack: Snack } {
+  const { level, family } = FORMS[form]
+  if (level === 0) return 'たまごから'
+  if (level === 1 && family && family !== 'michella') return { snack: family }
+  if (level === 3 && family) return 'おやだまに かつ'
+  return level === 'lost' ? 'おやだまに まける' : '？？？'
 }
 
-function unmetTip(form: FormId, met: readonly FormId[]): string {
-  const { how, from, level } = FORMS[form]
-  if (form === 'uchu') return 'さいごの ポンを ぜんぶ そろえると、あえるかも…？'
-  if (how) return `ヒント：${how}と、あえるよ！`
-  if (!from || !met.includes(from)) return 'まだ あって いない ポンから そだつよ。'
-  const previous = FORMS[from].name
-  return level === 2
-    ? `${previous}に、${SNACK_NAMES[snackFor(form)]}を あげると…？`
-    : `${previous}が もっと そだつと…？`
+function unmetTip(form: FormId): string {
+  const { level, family } = FORMS[form]
+  if (level === 0) return 'たまごから うまれるよ。だれが 出るかな？'
+  if (level === 'lost') return 'おやだまに まけると、あえるよ。'
+  if (!family) return 'おやだまに かった ポンを ぜんぶ そろえると、あえるかも…？'
+  if (level === 1)
+    return family === 'michella'
+      ? 'ミシェイラに おやつを あげると…？'
+      : `うまれたての ポンに、${SNACK_NAMES[family]}を あげると…？`
+  if (level === 3) return 'まちがいの おやだまに かつと、あえるよ！'
+  return isEarly(form)
+    ? `かいて いる とちゅうで ${EARLY_STOPS}かい とめると、あえるかも…？`
+    : 'さいごまで じっくり 見て おしえると、あえるかも…？'
 }
 
 /** 図鑑で大きく見た時の文。会った姿は育った時のせりふ、まだの姿は育て方のヒント */
 export const bookText = (form: FormId, met: readonly FormId[]) =>
-  met.includes(form) ? (FORMS[form].line ?? 'たまごから うまれたよ！') : unmetTip(form, met)
+  met.includes(form) ? FORMS[form].line : unmetTip(form)
+
+/** 次に育つまでを、1行で */
+export function gaugeText(gauge: Gauge): string {
+  if (gauge.next === 'grow') return `あと ${gauge.remaining}かいで そだつ`
+  if (gauge.next === 'boss') return `あと ${gauge.remaining}かいで おやだま`
+  if (gauge.next === 'egg') return 'たまごが まってる！'
+  return gauge.next === 'fight' ? 'おやだまが まってる！' : 'さいごまで そだった！'
+}
 
 /** ポンが答えを出しそうになる時の、だんだん強くなる言い方 */
 const HURRYING: Readonly<Record<Course['subject'], readonly [string, string, string]>> = {
@@ -158,4 +192,5 @@ const HURRYING: Readonly<Record<Course['subject'], readonly [string, string, str
   kokugo: ['この かみを わたそうと してる…', 'この かみを わたしちゃいそう……', 'わたす、わたすよ………'],
   eigo: ['メモを 見て うごきだした…', 'メモを 見て 行っちゃいそう……', '行く、行くよ………'],
 }
-export const hurrying = (subject: Course['subject'], tension: 0 | 1 | 2) => `ポンが ${HURRYING[subject][tension]}`
+export const hurrying = (subject: Course['subject'], tension: 0 | 1 | 2, writer: string) =>
+  `${writer}が ${HURRYING[subject][tension]}`

@@ -468,6 +468,24 @@
   height: clamp(40px, 9cqh, 84px);
   margin-inline: auto;
 }
+/* 5つを1列に並べる。スマホでは、上に3つ、下に2つ */
+.snacks .ink-button {
+  padding-inline: 2px;
+  font-size: clamp(15px, 2.6cqmin, 22px);
+}
+@container (max-width: 480px) {
+  .snacks {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .snacks .ink-button {
+    flex: 1 0 30%;
+    padding-block: 2px;
+  }
+  .snacks svg:not(.ink) {
+    height: 34px;
+  }
+}
 .hurrying {
   text-align: center;
   font-family: var(--font-pencil);

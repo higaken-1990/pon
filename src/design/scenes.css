@@ -67,6 +67,34 @@
   white-space: nowrap;
 }
 
+/* 親玉との勝負の様子。残りのまちがいと、げんきを、親玉の頭の上に置く */
+.fighting {
+  grid-area: pon;
+  place-self: start safe center;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: clamp(14px, 2.4cqmin, 21px);
+  line-height: 24px;
+  white-space: nowrap;
+}
+.fighting span {
+  display: flex;
+}
+.fighting svg {
+  width: clamp(12px, 2cqmin, 20px);
+  fill: none;
+  stroke: var(--color-lead);
+  stroke-width: 2.4;
+}
+.fighting svg[data-left='true'] {
+  fill: var(--color-lead);
+}
+.poke:has(+ .fighting) {
+  padding-top: 26px;
+}
+
 /* 遊ぶ。せりふ・考え・押す所の3つの枠は、問題が変わっても動かさない */
 .play {
   display: grid;
