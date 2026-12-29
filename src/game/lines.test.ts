@@ -58,10 +58,11 @@ describe('せりふと品物が前の版と同じ', () => {
     const EGG_AND_BOSS = ['tapEgg', 'bossCame', 'bossShrank', 'bossLeft', 'bossBeaten', 'bossWon', 'lostStamp']
     for (const [name, line] of Object.entries(SPEECH)) {
       const text: string = typeof line === 'string' ? line : Reflect.apply(line, undefined, [MARK, MARK])
-      // answered は円と個の分かれを持つので、下で別に見る
-      if (name === 'answered' || [...NEW_LINES, ...EGG_AND_BOSS].includes(name)) continue
+      // answered は円と個、newEgg は金のたまごの分かれを持つので、下で別に見る
+      if (['answered', 'newEgg'].includes(name) || [...NEW_LINES, ...EGG_AND_BOSS].includes(name)) continue
       for (const piece of text.split(MARK).map((p) => p.trim())) expect(source, `${name}: ${piece}`).toContain(piece)
     }
+    for (const piece of SPEECH.newEgg(MARK, false).split(MARK)) expect(source).toContain(piece.trim())
     expect(SPEECH.answered(12, true)).toBe('こたえは 12円')
     expect(SPEECH.answered(12, false)).toBe('こたえは 12こ')
     expect(source).toContain("`こたえは ${num(q.pon)}${q.yen?'円':'こ'}`")
@@ -73,7 +74,8 @@ describe('せりふと品物が前の版と同じ', () => {
       ...Object.values(BOSS_LINES).flat(),
       ...CRACKING,
       ...Object.values(SNACK_NAMES),
-      SPEECH.tapEgg,
+      SPEECH.tapEgg(true),
+      SPEECH.newEgg('ポン', true),
       SPEECH.bossCame,
       SPEECH.bossShrank,
       SPEECH.bossLeft(3),

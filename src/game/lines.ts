@@ -112,8 +112,9 @@ export const SPEECH = {
   growing: 'あれ？ からだが… ムズムズ する！',
   grownStamp: 'に そだった！',
   grown: (line: string) => `${line} せんせいの おかげだよ！`,
-  newEgg: (name: string) => `${name}は ずかんへ おひっこし！ あたらしい たまごが きたよ！`,
-  tapEgg: 'たまごが あるよ！ ゆびで トントン して みて！',
+  newEgg: (name: string, gold: boolean) =>
+    `${name}は ずかんへ おひっこし！ ${gold ? 'きんいろの' : 'あたらしい'} たまごが きたよ！`,
+  tapEgg: (gold: boolean) => `${gold ? 'きんいろの ' : ''}たまごが あるよ！ ゆびで トントン して みて！`,
   hatching: 'パカッ！ うまれる！',
   bornStamp: 'が うまれた！',
   born: (line: string) => `${line} はじめまして、せんせい！`,

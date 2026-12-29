@@ -17,6 +17,7 @@ import {
   isFormId,
   isWaitingEgg,
   layEgg,
+  lookOf,
   NEW_FORM_IDS,
   newProgress,
   nextGrowth,
@@ -163,9 +164,13 @@ describe('たまご', () => {
 
   test('ボス限定の6つがそろうと、次は、はなまるポン。1度だけ', () => {
     const almost = at('egg', { met: BOSS_FORMS.slice(1) })
+    expect(lookOf(almost)).toBe('egg')
+    expect(lookOf(at('egg', { met: BOSS_FORMS }))).toBe('gold-egg')
+    expect(lookOf(at('amiryu', { met: BOSS_FORMS }))).toBe('amiryu')
     expect(BABIES).toContain(hatch(almost).form)
     const secret = hatch(at('egg', { met: BOSS_FORMS }))
     expect(secret.form).toBe('hanamaru')
+    expect(lookOf(layEgg(secret))).toBe('egg')
     expect(BABIES).toContain(hatch(layEgg(secret)).form)
   })
 

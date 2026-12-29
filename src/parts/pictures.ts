@@ -1,5 +1,5 @@
 // ポンとおやつの絵。1体が1枚の SVG ファイル。部品が多い絵も、ブラウザが1度描いた物を使い回せる
-/** 新しい育ち方のポン。前の育ち方のポンは ponArt.tsx */
+/** 新しい育ち方のポンと、親玉と、金のたまご。前の育ち方のポンは ponArt.tsx */
 const PONS = [
   'michella',
   'sakasa',
@@ -32,6 +32,7 @@ const PONS = [
   'aurora',
   'shirohata',
   'hanamaru',
+  'gold-egg',
   'oyadama',
 ] as const
 export type PictureForm = (typeof PONS)[number]

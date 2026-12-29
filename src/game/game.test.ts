@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import type { CourseId } from '../lessons/types'
 import { differs, Game, sameText, sentences, type GameNote, type Page, type Stage } from './game'
-import { changeForm, FORMS, type FormId } from './growth'
+import { BOSS_FORMS, changeForm, FORMS, type FormId } from './growth'
 import { BOSS_LINES, SPEECH } from './lines'
 import { newSaveData, type SaveData } from './save'
 import { redrawQuestion } from '../record/read'
@@ -352,7 +352,7 @@ describe('たまご', () => {
     const play = setUp((save) => save, newSaveData())
     const { game, page, until, log } = play
     game.open('1')
-    expect(page()).toMatchObject({ phase: 'egg', look: 'egg', say: { text: SPEECH.tapEgg } })
+    expect(page()).toMatchObject({ phase: 'egg', look: 'egg', say: { text: SPEECH.tapEgg(false) } })
     await pass(60_000)
     expect(page().phase).toBe('egg')
     game.poke()
@@ -382,6 +382,35 @@ describe('たまご', () => {
     await pass(10_000)
     play.game.open('1')
     expect(play.page().phase).toBe('opening')
+  })
+
+  test('ボス限定の6つがそろうと、金のたまごが来て、はなまるポンが生まれる', async () => {
+    const play = setUp((save) => {
+      const progress = near('amiryu', 15)(save).courses['1']
+      return { ...save, courses: { ...save.courses, '1': { ...progress, met: BOSS_FORMS } } }
+    })
+    play.game.open('1')
+    await teachWell(play)
+    await play.until('ready')
+    play.game.newEgg()
+    expect(play.page()).toMatchObject({ phase: 'egg', look: 'gold-egg' })
+    expect(play.page().say.text).toContain('きんいろの たまごが きたよ')
+    // 閉じて開いても、金のたまごのまま
+    play.game.close()
+    play.game.open('1')
+    expect(play.page()).toMatchObject({ look: 'gold-egg', say: { text: SPEECH.tapEgg(true) } })
+    for (let tap = 0; tap < 3; tap++) play.game.poke()
+    expect(play.page()).toMatchObject({ phase: 'growing', look: 'gold-egg' })
+    // 割れる途中で、ふつうのたまごに替わらない
+    const looks = new Set<string>()
+    while (play.page().phase === 'growing') {
+      await pass(50)
+      looks.add(play.page().look)
+    }
+    expect([...looks]).toEqual(['gold-egg', 'hanamaru'])
+    expect(play.page()).toMatchObject({ phase: 'ready', grown: { name: 'はなまるポン' } })
+    void play.game.goodbye()
+    expect(play.page()).toMatchObject({ phase: 'goodbye', look: 'hanamaru' })
   })
 
   test('前の育ち方のポンは図鑑へ引っ越して、新しいたまごが来る。助けた数は残る', () => {

@@ -102,7 +102,7 @@ export const FORMS: Readonly<Record<FormId, Form>> = {
   hoshizora: grown('michella', 2, 'ほしぞらミシェイラ', 'ほうきに のったら、ほしまで とんで しまった！'),
   aurora: grown('michella', 3, 'オーロラミシェイラ', 'かったのに、かみがたが くずれて いない！'),
   shirohata: { level: 'lost', name: 'しろはたポン', line: 'まいりました！ でも、なんどでも いどめるよ！' },
-  hanamaru: { level: 3, name: 'はなまるポン', line: 'せんせいが かいて くれた、はなまるだよ！' },
+  hanamaru: { level: 3, name: 'はなまるポン', line: 'まちがいを ぜんぶ なおして もらって、はなまるに なった！' },
   chibi: old('ちびポン', 'たまごから うまれたよ！'),
   megane: old('めがねポン', 'じっくり 見てくれたから、かしこく なった！'),
   hachi: old('はちまきポン', 'すぐに とめてくれたから、びっくりして 立っちゃった！'),
@@ -228,11 +228,19 @@ export const layEgg = (progress: CourseProgress): CourseProgress => ({
   earlyStops: 0,
 })
 
+/** ボス限定の6つがそろい、はなまるポンにまだ会っていない */
+const isSecretNext = ({ met }: CourseProgress) =>
+  BOSS_FORMS.every((form) => met.includes(form)) && !met.includes('hanamaru')
+
+/** 画面に出す姿。はなまるポンが生まれるたまごだけは、金色 */
+export type Look = FormId | 'egg' | 'gold-egg'
+export const lookOf = (progress: CourseProgress): Look =>
+  !isWaitingEgg(progress) ? progress.form : isSecretNext(progress) ? 'gold-egg' : 'egg'
+
 /** たまごから生まれる。まだ会っていない顔から先に出る */
 export function hatch(progress: CourseProgress): CourseProgress {
-  const secret = BOSS_FORMS.every((form) => progress.met.includes(form)) && !progress.met.includes('hanamaru')
   const unmet = BABIES.filter((form) => !progress.met.includes(form))
-  return changeForm(progress, secret ? 'hanamaru' : pick(unmet.length ? unmet : BABIES))
+  return changeForm(progress, isSecretNext(progress) ? 'hanamaru' : pick(unmet.length ? unmet : BABIES))
 }
 
 export type Gauge = { next: 'grow' | 'boss'; remaining: number } | { next: 'egg' | 'fight' | 'nothing' }

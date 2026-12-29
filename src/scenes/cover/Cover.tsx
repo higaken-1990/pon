@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { gaugeOf, isWaitingEgg, NEW_FORM_IDS, type CourseProgress, hasPlayed } from '../../game/growth'
+import { gaugeOf, lookOf, NEW_FORM_IDS, type CourseProgress, hasPlayed } from '../../game/growth'
 import { gaugeText } from '../../game/lines'
 import type { SaveData, Subject } from '../../game/save'
 import { COURSES } from '../../lessons'
@@ -69,7 +69,7 @@ function CourseCard({
     <li className="course">
       <button type="button" className="open" onClick={() => onOpen(id)}>
         <InkFrame tone="pencil" />
-        <Pon form={isWaitingEgg(progress) ? 'egg' : progress.form} pose="stand" holding={null} />
+        <Pon form={lookOf(progress)} pose="stand" holding={null} />
         <span className="about">
           <b>{name}</b>
           <span>{description}</span>

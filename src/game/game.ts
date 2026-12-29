@@ -15,6 +15,8 @@ import {
   hatch,
   isWaitingEgg,
   layEgg,
+  type Look,
+  lookOf,
   meet,
   newProgress,
   nextGrowth,
@@ -170,7 +172,7 @@ export type Page = {
   toldUnclear: boolean
   say: { id: number; text: string; pose: Pose }
   /** 親玉と勝負している間は、親玉がポンの代わりに書く */
-  look: FormId | 'egg' | 'oyadama'
+  look: Look | 'oyadama'
   fight: Fight | null
   /** たまごをつついた回数 */
   taps: number
@@ -598,7 +600,7 @@ export class Game {
       this.#born(form, SPEECH.grownStamp, SPEECH.grown(FORMS[form].line))
   }
 
-  async #morph(from: FormId | 'egg', to: FormId, me: number) {
+  async #morph(from: Look, to: FormId, me: number) {
     for (let step = 0; step < (this.#stage.calm() ? 0 : 9); step++) {
       this.#patch({ look: step % 2 ? from : to })
       this.#stage.sound('morph', step)
@@ -629,7 +631,8 @@ export class Game {
     this.#begin()
     if (form !== 'egg') this.#progressTo(layEgg)
     this.#set({ page: { ...this.#newPage(skill, false, null), phase: 'egg' } })
-    this.#say(form === 'egg' ? SPEECH.tapEgg : SPEECH.newEgg(FORMS[form].name))
+    const gold = this.#page().look === 'gold-egg'
+    this.#say(form === 'egg' ? SPEECH.tapEgg(gold) : SPEECH.newEgg(FORMS[form].name, gold))
   }
 
   #tapEgg() {
@@ -642,13 +645,15 @@ export class Game {
 
   async #hatch() {
     const me = this.#begin()
-    this.#progressTo(hatch, 'egg')
+    const { look } = this.#page()
+    if (look === 'oyadama') return
+    this.#progressTo(hatch, look)
     const { form } = this.#progress()
     if (form === 'egg') return
     this.#patch({ phase: 'growing' })
     this.#say(SPEECH.hatching, 'shock')
     await Promise.all([this.#stage.wait(1200), this.#talk])
-    if (me === this.#run && (await this.#morph('egg', form, me)))
+    if (me === this.#run && (await this.#morph(look, form, me)))
       this.#born(form, SPEECH.bornStamp, SPEECH.born(FORMS[form].line))
   }
 
@@ -805,7 +810,7 @@ export class Game {
     this.#press('goodbye')
     const me = this.#begin()
     this.#stage.music('goodbye')
-    this.#patch({ phase: 'goodbye', look: this.#progress().form, grown: null })
+    this.#patch({ phase: 'goodbye', look: lookOf(this.#progress()), grown: null })
     this.#say(deal(LINES.goodbye))
     for (;;) {
       await this.#stage.wait(6500)
@@ -843,7 +848,7 @@ export class Game {
       reading: null,
       toldUnclear: false,
       say: { id: ++this.#says, text: '', pose: 'stand' },
-      look: fight ? 'oyadama' : this.#progress().form,
+      look: fight ? 'oyadama' : lookOf(this.#progress()),
       fight,
       taps: 0,
       grown: null,

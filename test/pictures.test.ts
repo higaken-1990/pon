@@ -8,7 +8,7 @@ const files = globSync('src/parts/pictures/*.svg')
 
 describe('ポンとおやつの絵', () => {
   test('新しい姿と、親玉と、おやつには、全部絵がある。前の姿は ponArt.tsx が描く', () => {
-    for (const form of [...NEW_FORM_IDS, 'oyadama']) {
+    for (const form of [...NEW_FORM_IDS, 'oyadama', 'gold-egg']) {
       expect(isPicture(form), form).toBe(true)
       expect(pictureUrl(form), form).toBeTruthy()
     }
