@@ -5,6 +5,8 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterAll, beforeAll, expect, test } from 'vitest'
 import '../../design/theme.css'
 import { differs, Game, sameText, type Page, type Stage } from '../../game/game'
+import { columnOops } from '../../game/column-lines'
+import { LINES, SPEECH } from '../../game/lines'
 import { newSaveData } from '../../game/save'
 import { COURSES } from '../../lessons'
 import type { Course, Skill } from '../../lessons/types'
@@ -37,11 +39,13 @@ const still: Stage = {
   note() {},
 }
 
-/** 1ページの、字がいちばん多くなる4つの場面 */
+const longest = (texts: readonly string[]) => texts.toSorted((a, b) => b.length - a.length)[0] ?? ''
+
+/** 1ページの、字がいちばん多くなる4つの場面。せりふは、そこで言う中でいちばん長い物 */
 function scenesOf(game: Game): Page[] {
   const { page } = game.getState()
   if (!page) throw new Error('ページが無い')
-  const { question, skill, reason } = page
+  const { question, skill, reason, thing, priceInYen } = page
   const written = question.pon.length
   const found = question.pon.findIndex((_, index) => differs(question, index))
   const choices =
@@ -50,11 +54,14 @@ function scenesOf(game: Game): Page[] {
       : question.choices.filter((choice) => !sameText(choice, question.pon[found]?.text))
   const reasons = [{ say: reason, reply: null }, ...skill.teaching.jokes]
   const corrected = { ...page, written, found, corrected: true, byChild: true }
+  const oops = question.form === 'column' ? columnOops(question, thing, priceInYen) : question.oops
+  const say = (...texts: string[]) => ({ say: { ...page.say, text: longest(texts) } })
   return [
-    { ...page, phase: 'asking', tension: 2, written },
-    { ...page, phase: 'choosing', written, found, choices },
-    { ...corrected, phase: 'teaching', reasons },
-    { ...corrected, phase: 'praise', mended: written },
+    // ポンが答えを出した後（lost）も、枠の形は同じ
+    { ...page, phase: 'asking', tension: 2, written, ...say(`${oops} ${longest([...LINES.excuse, ...LINES.help])}`) },
+    { ...page, phase: 'choosing', written, found, choices, ...say(SPEECH.whatIsIt(longest(LINES.caught))) },
+    { ...corrected, phase: 'teaching', reasons, ...say(...skill.teaching.jokes.map(({ reply }) => reply)) },
+    { ...corrected, phase: 'praise', mended: written, ...say(SPEECH.drawFlower(longest(LINES.thanks))) },
   ]
 }
 
@@ -166,8 +173,9 @@ function hardest(games: readonly Game[]) {
         : question.good.length,
     // いちばん長い選択肢
     ({ question }) => (question.form === 'thinking' ? Math.max(...question.choices.map(lengthOf)) : 0),
-    // せりふ
-    ({ say }) => say.text.length,
+    // 結末のせりふ
+    ({ question, thing, priceInYen }) =>
+      (question.form === 'column' ? columnOops(question, thing, priceInYen) : question.oops).length,
   ]
   return measures.flatMap((measure) => {
     const score = (game: Game) => {

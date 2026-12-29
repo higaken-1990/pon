@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'vitest'
 import { between, oldGame, oldLogic } from '../../test/old'
 import { seeded } from '../lessons/random'
-import { expectKnownKanji, expectSpeakable } from '../../test/rules'
+import { COURSES } from '../lessons'
+import { expectFits, expectKnownKanji, expectSpeakable } from '../../test/rules'
 import { pick } from '../lessons/random'
 import type { ColumnQuestion, Operator } from '../lessons/types'
 import { columnHint, columnNumber, columnOops, columnStory } from './column-lines'
@@ -36,14 +37,15 @@ const OLD_KEYS = {
 
 const source = between('<script>', '</script>')
 
-describe('せりふと品物が前の版と同じ', () => {
+describe('せりふと品物に、前の版の物が残っている', () => {
   test('LINE・MUR・POKE', () => {
     const oldKey = (key: string) => Object.entries(OLD_KEYS).find(([name]) => name === key)?.[1] ?? key
     const renamed = Object.fromEntries(Object.entries(LINES).map(([key, lines]) => [oldKey(key), lines]))
-    expect(renamed).toEqual(oldGame.LINE)
     expect(Object.keys(renamed)).toEqual(Object.keys(oldGame.LINE))
-    expect(MURMURS).toEqual(oldGame.MUR)
-    expect(POKE_REPLIES).toEqual(oldGame.POKE)
+    for (const [key, lines] of Object.entries(oldGame.LINE))
+      expect(renamed[key]).toEqual(expect.arrayContaining([lines].flat()))
+    expect(MURMURS).toEqual(expect.arrayContaining(oldGame.MUR))
+    expect(POKE_REPLIES).toEqual(expect.arrayContaining(oldGame.POKE))
   })
 
   test('品物の名前と並び', () => {
@@ -99,6 +101,27 @@ describe('せりふと品物が前の版と同じ', () => {
       expectKnownKanji(text, 1)
     }
   })
+})
+
+test('どのせりふも、前後の文とつなげて枠に入る。同じ文は2つ無い', () => {
+  const claims = [SPEECH.answered(99999, true), SPEECH.heard, SPEECH.thought, SPEECH.wrote]
+  const learned = Object.values(COURSES).flatMap(({ skills }) => skills.map(({ teaching }) => teaching.learned))
+  const said = [
+    ...LINES.retry.flatMap((line) => learned.map((name) => line.replace('@', name))),
+    ...LINES.proud.flatMap((line) => claims.map((claim) => SPEECH.isItRight(line, claim))),
+    ...LINES.caught.map(SPEECH.whatIsIt),
+    ...LINES.askWhy.map((line) => `${SPEECH.thatsTheWord('basketball')} ${line}`),
+    ...LINES.understood.map(SPEECH.rewriting),
+    ...LINES.thanks.map(SPEECH.drawFlower),
+    ...LINES.leaveIt.map(SPEECH.lookElsewhere),
+    ...LINES.goodbye,
+    ...MURMURS,
+    ...POKE_REPLIES,
+  ]
+  for (const text of said) expectFits('せりふ', text)
+  for (const line of LINES.retry) expect(line).toContain('「@」')
+  const all = [...Object.values(LINES).flat(), ...MURMURS, ...POKE_REPLIES]
+  expect(new Set(all).size).toBe(all.length)
 })
 
 describe('図鑑の文', () => {

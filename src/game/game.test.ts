@@ -3,7 +3,7 @@ import { COURSES } from '../lessons'
 import type { CourseId } from '../lessons/types'
 import { differs, Game, plainVoice, sameText, sentences, type GameNote, type Page, type Stage } from './game'
 import { BOSS_FORMS, changeForm, FORMS, type FormId } from './growth'
-import { BOSS_LINES, SPEECH } from './lines'
+import { BOSS_LINES, POKE_REPLIES, SPEECH } from './lines'
 import { newSaveData, type SaveData } from './save'
 import { redrawQuestion } from '../record/read'
 
@@ -598,6 +598,17 @@ test('英語は、聞いてから書く。書いている途中で聞き直す�
   expect(page().written).toBe(question.pon.length)
 })
 
+test('ふきだしの長い文は、読み終わるくらいまで出しておく', async () => {
+  const play = setUp()
+  play.game.open('1')
+  await play.until('asking')
+  play.game.unclear()
+  await pass(2500)
+  expect(play.page().say.text).toBe(SPEECH.toldUnclear)
+  await pass(1000)
+  expect(play.page().say.text).not.toBe(SPEECH.toldUnclear)
+})
+
 test('つつくと、ふきだしが少しの間だけ入れ替わる', async () => {
   const play = setUp()
   play.game.open('1')
@@ -605,8 +616,8 @@ test('つつくと、ふきだしが少しの間だけ入れ替わる', async ()
   play.game.hold()
   const before = play.page().say.text
   play.game.poke()
-  expect(play.page().say.text).not.toBe(before)
-  await pass(1300)
+  expect(POKE_REPLIES).toContain(play.page().say.text)
+  await pass(3000)
   expect(play.page().say.text).toBe(before)
 })
 

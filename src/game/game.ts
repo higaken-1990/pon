@@ -816,13 +816,13 @@ export class Game {
     this.#cutIn(SPEECH.toldUnclear)
   }
 
-  /** ふきだしを少しの間だけ入れ替える */
+  /** ふきだしを、読み終わるくらいの間だけ入れ替える */
   #cutIn(text: string) {
     const { phase, say } = this.#page()
     const id = ++this.#says
     this.#patch({ say: { id, text, pose: 'shock' } })
     if (phase === 'goodbye') return
-    void this.#stage.wait(1200).then(() => {
+    void this.#stage.wait(Math.max(1200, text.length * 110)).then(() => {
       if (this.#state.page?.say.id === id) this.#patch({ say: { ...say, id: ++this.#says } })
     })
   }
