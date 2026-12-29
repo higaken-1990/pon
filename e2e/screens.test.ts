@@ -67,7 +67,9 @@ test.concurrent.for([
   await until('ready')
   await look('親玉が来た時')
   await press('おやだまに いどむ！')
+  // 急かす字はゆれるので、待たせてから測る。ゆれている間は layout.test.parts.tsx が測る
   await child.until('asking')
+  await press('まって！')
   await look('親玉との勝負')
   await press('おわる')
   await press('ひょうしへ')
