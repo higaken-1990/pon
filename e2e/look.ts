@@ -10,6 +10,15 @@ const axeSource = readFileSync(createRequire(import.meta.url).resolve('axe-core/
 /** 今の画面の困った所を、全部集める */
 export async function lookOver(page: Page): Promise<string[]> {
   await page.waitForTimeout(300)
+  // ハンコのように縮みながら出る物は、止まってから測る。混んだ機械では、決まった秒数では足りない
+  await page.evaluate(() =>
+    Promise.allSettled(
+      document
+        .getAnimations()
+        .filter((each) => Number.isFinite(each.effect?.getComputedTiming().endTime))
+        .map((each) => each.finished),
+    ),
+  )
   await page.evaluate(axeSource)
   const unreadable = await page.evaluate(async () => {
     const { violations } = await window.axe.run(document, {

@@ -115,6 +115,8 @@ function makeScreen(name: string, width: number, height: number, scene: number):
     transform: 'translate(0)',
     width: `${width}px`,
     height: `${height}px`,
+    // 場所と大きさだけを測る。16枚を描くのは遅く、GitHub の機械では2分半かかる
+    opacity: '0',
   })
   const notebook = document.createElement('div')
   notebook.className = 'notebook'
