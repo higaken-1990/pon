@@ -7,6 +7,7 @@
 - `npm run check` … lint・型・テスト・組み立てを全部流す。**終わったと言う前に必ず通す**
 - `npm run fix` … 書き方を自動で直す
 - `npm run fonts` … 使う字だけの字のファイルを作り直す。新しい漢字を使うと `test/fonts.test.ts` が落ちるので、その時に流す
+- `main` に push すると、GitHub Actions が `npm run check` を流し、通った時だけ公開版（https://higaken-1990.github.io/pon/）が入れ替わる。ほかのブランチは検査だけ
 - `npm run storybook` … 部品の見本。`http://localhost:6006/mcp` で、AI が部品の一覧と使い方を読める
 
 ## どこに何を書くか
@@ -34,6 +35,7 @@
 - 新しい値が要る時は、`theme.css` に名前をつけて足し、`DESIGN.md` に使い分けを1行書く
 - ポンの考えを足す時は、数のつながりに矢印の印を付ける（`src/lessons/marked.ts`）
 - 教えることの `id`、`localStorage` の名前 `pon` と中身の形は変えない。遊んでいる子の記録が消える
+- `vite.config.ts` の manifest の `id` と `start_url` は変えない。ホーム画面に入れてあるアプリが別のアプリになる
 - 問題の答えは、作る計算と別の方法で解いて確かめる。習っていない漢字、声が読めない字、枠に入らない長さは `test/rules.ts` を使って止める
 - 実在のキャラクターの名前と絵、個人が分かる情報を入れない（このリポジトリは公開されている）
 
