@@ -4,7 +4,19 @@ import { expect } from 'vitest'
 import type { ColumnQuestion, Figure, Question, Rich, RichPart, Skill, ThinkingQuestion } from '../src/lessons/types'
 import { seeded } from './seeded'
 
-const html = readFileSync(new URL('../old/index.html', import.meta.url), 'utf8')
+/** 前の版から、わざと変えた文。[前, 今]。もらう話なのに「あげた」と言っていた */
+const REWORDED = [
+  ['は もう あげたから、のこりは…？', 'は もう つかったから、のこりは…？'],
+  ['あげた ぶんは もう ないから、', '10を つくるのに つかったから、'],
+  ['あげても へらないよ。まほうだよ', 'つかっても へらないよ。まほうだよ'],
+] as const
+const html = REWORDED.reduce(
+  (text, [before, after]) => {
+    if (text.split(before).length !== 2) throw new Error(`前の版に1つだけあるはず: ${before}`)
+    return text.replace(before, after)
+  },
+  readFileSync(new URL('../old/index.html', import.meta.url), 'utf8'),
+)
 export const between = (from: string, to: string) => {
   const body = html.split(from)[1]?.split(to)[0]
   if (body === undefined) throw new Error(`前の版に見つからない: ${from}`)

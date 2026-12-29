@@ -20,7 +20,7 @@ export const tasu = (thing: string) =>
       ],
       slips: [null, null, line(`{>b:10}と ${second}で ${10 + second}`)],
       decoys: [`10と ${toTen}で ${10 + toTen}`, `${first}と ${over}で ${first + over}`],
-      hint: `${second}を ${toTen}と ${over}に わけたよ。${toTen}は もう あげたから、のこりは…？`,
+      hint: `${second}を ${toTen}と ${over}に わけたよ。${toTen}は もう つかったから、のこりは…？`,
       oops: `${10 + second}こも つくったら、${toTen}こ あまっちゃった！`,
     }
   })
