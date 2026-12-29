@@ -18,6 +18,7 @@
   --color-redpen-soft: #ffe6e4; /* 赤ペンのボタンを押している間 */
   --color-rule: #d3e9ee; /* ノートのます目 */
   --color-tape: #cfdde3;
+  --color-print: #fff4d1; /* 貼ったプリントの紙。白いノートの上で、すぐ見つかる色 */
   --color-focus: #2f7bff;
 
   --font-print: 'Klee One', 'Hiragino Maru Gothic ProN', sans-serif; /* プリントの字 */

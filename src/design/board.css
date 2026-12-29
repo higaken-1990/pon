@@ -39,7 +39,7 @@
   gap: 0;
 }
 .board[data-fit='5'] .slip {
-  padding-block: 0.15em;
+  padding-block: 8px 0.15em;
   line-height: 1.22;
 }
 .board[data-fit='5'] .line {

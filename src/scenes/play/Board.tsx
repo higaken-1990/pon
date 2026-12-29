@@ -50,7 +50,7 @@ export function Board({ page, game, children }: { page: Page; game: Game; childr
   const figure = thinking ? question.figure : undefined
   return (
     <div className="board" ref={board}>
-      <Slip>
+      <Slip label="もんだい">
         <p className="story">
           <Sentences text={story} reading={at('story')} />
         </p>

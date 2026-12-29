@@ -86,6 +86,18 @@ function troubles(screen: HTMLElement): string[] {
   }
   for (const text of all('.story, .passage, .line, .ink-button > span, .bubble p, .todo'))
     if (Number.parseFloat(getComputedStyle(text).fontSize) < 15) found.push(`字が小さい ${named(text)}`)
+  // ふだは、枠から出さず、問題の字にも重ねない
+  const label = all('.slip > .label')[0]?.getBoundingClientRect()
+  if (!label) found.push('「もんだい」のふだが無い')
+  const board = all('.board')[0]?.getBoundingClientRect()
+  if (label && board && board.top - label.top > 3) found.push('ふだが 枠から出た')
+  for (const text of all('.story')) {
+    const range = document.createRange()
+    range.selectNodeContents(text)
+    const top = Math.min(...[...range.getClientRects()].map((box) => box.top))
+    if (label && label.bottom - top > 3)
+      found.push(`ふだが ${Math.round(label.bottom - top)}px 重なった ${named(text)}`)
+  }
   for (const group of ['.words', '.bar > *']) {
     const each = all(group).map((element) => ({ element, box: element.getBoundingClientRect() }))
     each.forEach((one, index) => {
