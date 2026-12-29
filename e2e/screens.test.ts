@@ -1,5 +1,5 @@
 // 遊ぶ所のほかの画面も、4つの大きさで、はみ出さず、押せて、読めること。遊ぶ所は src/scenes/play/layout.test.parts.tsx が測る
-import { expect, inject, test } from 'vitest'
+import { expect, test } from 'vitest'
 import { sitDown, useBrowser } from './child'
 import { lookOver } from './look'
 
@@ -19,6 +19,7 @@ test.concurrent.for([
 ] as const)('%s', async ([, width, height]) => {
   const child = await sitDown({
     size: { width, height },
+    sends: true,
     save: JSON.stringify({ '1': beforeSnack, '3': boss, k1: beforeSnack, k3: fresh, e3: beforeSnack }),
   })
   const { page, press, until } = child
@@ -78,9 +79,9 @@ test.concurrent.for([
   await child.until('egg')
   await look('たまご')
 
-  await page.goto(`${inject('url')}#ouchi`)
-  await page.reload()
-  await press('記録を送る')
+  await press('おわる')
+  await press('ひょうしへ')
+  await press('おうちの方へ（記録を送っています）')
   await look('おうちの方へ')
 
   expect(found).toEqual([])

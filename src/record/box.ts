@@ -1,7 +1,9 @@
-// ログを端末にためて、受け口に送る。「送る」を選んだ端末だけが、この箱を持つ
+// ログを端末にためて、受け口に送る。初めて開いた端末は送る。「やめて」を選んだ端末だけが、箱を持たない
 import { errorName, isDevice, isLine, MOST_LINES, type Line, type Note } from './log'
 
 const STORAGE_KEY = 'pon-log'
+/** 「やめて」を選んだ印。消すだけだと、次に開いた時に、また送り始める */
+const STOPPED = 'off'
 /** 電波が無いまま、これより多くたまったら、古い物から捨てる */
 const MOST_KEPT = 3000
 
@@ -50,6 +52,19 @@ export function startSending() {
   putStart()
 }
 
+/** 開いた時に呼ぶ。何も選んでいない端末は、ここから送る */
+export function startUnlessStopped() {
+  if (isNew()) startSending()
+  else putStart()
+}
+function isNew() {
+  try {
+    return localStorage.getItem(STORAGE_KEY) === null
+  } catch {
+    return false
+  }
+}
+
 /** 届いたら返事の番号、届かなければ 0 */
 const request = (method: 'POST' | 'DELETE', body: unknown) =>
   // keepalive: 画面を閉じた後も、送り終わるまで続ける
@@ -71,13 +86,13 @@ function inOrder<T>(act: () => Promise<T>): Promise<T> {
   return mine
 }
 
-/** 送ったログも、端末の番号も消す。電波が無くて消せなければ false で、何も変えない */
+/** 送ったログも、端末の番号も消し、次に開いた時も送らない。電波が無くて消せなければ false で、何も変えない */
 export const stopSending = () => inOrder(stop)
 async function stop(): Promise<boolean> {
   const box = load()
   if (!box) return true
   if ((await request('DELETE', { device: box.device })) !== 204) return false
-  localStorage.removeItem(STORAGE_KEY)
+  localStorage.setItem(STORAGE_KEY, STOPPED)
   return true
 }
 

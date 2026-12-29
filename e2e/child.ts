@@ -11,8 +11,8 @@ type Saved = Record<'1' | '3', { saved: number; known: string[]; got: string[] }
 type Options = {
   size?: { width: number; height: number }
   save?: string
-  /** 開く URL の後ろに付ける印 */
-  at?: string
+  /** 遊んだ記録を送る。送るのが初めの形だが、公開した直後の確かめで本番の記録に混ざらないよう、頼んだ時だけ送る */
+  sends?: boolean
   /** ひっこしの前の URL から始める */
   from?: string
 }
@@ -42,23 +42,24 @@ function watch(context: BrowserContext, page: Page, urls: readonly string[]) {
 }
 
 /** 新しい端末で開く */
-export async function sitDown({ size = TABLET, save, at = '', from }: Options = {}) {
+export async function sitDown({ size = TABLET, save, sends = false, from }: Options = {}) {
   const url = inject('url')
   const context = await browser.newContext({ viewport: size, acceptDownloads: true })
   await context.addInitScript(
-    ([speed, stored]) => {
+    ([speed, stored, quiet]) => {
       const wait = window.setTimeout.bind(window)
       window.setTimeout = ((run: TimerHandler, ms = 0, ...rest: unknown[]) =>
         wait(run, ms / speed, ...rest)) as typeof window.setTimeout
       // 渡さなかった時は null になって届く
       if (stored && localStorage.getItem('pon') === null) localStorage.setItem('pon', stored)
+      if (quiet && localStorage.getItem('pon-log') === null) localStorage.setItem('pon-log', 'off')
     },
-    [SPEED, save] as const,
+    [SPEED, save, !sends] as const,
   )
   const page = await context.newPage()
   page.setDefaultTimeout(15_000)
   const troubles = watch(context, page, from ? [url, from] : [url])
-  await page.goto((from ?? url) + at)
+  await page.goto(from ?? url)
   await page.locator('main').waitFor()
 
   const phase = () => page.locator('.tool').getAttribute('data-phase')

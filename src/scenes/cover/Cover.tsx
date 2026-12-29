@@ -8,6 +8,7 @@ import { InkFrame } from '../../parts/Ink'
 import { InkButton } from '../../parts/InkButton'
 import { Pon } from '../../parts/Pon'
 import { petalsInk, spiralInk } from '../../parts/strokes'
+import { isSending } from '../../record/box'
 import { effects, wakeAudio } from '../../sound/audio'
 import { hasEnglishVoice, speak, waitForVoices } from '../../sound/voice'
 
@@ -18,6 +19,7 @@ type Props = {
   onStartOver: (course: CourseId) => void
   onBook: (course: CourseId) => void
   onHomework: (() => void) | null
+  onParents: () => void
 }
 
 const SUBJECTS: readonly { id: Subject; name: string }[] = [
@@ -133,7 +135,7 @@ function VoiceCheck() {
   )
 }
 
-export function Cover({ save, onSubject, onOpen, onStartOver, onBook, onHomework }: Props) {
+export function Cover({ save, onSubject, onOpen, onStartOver, onBook, onHomework, onParents }: Props) {
   const install = useInstall()
   const courses = Object.values(COURSES).filter(({ subject }) => subject === save.subject)
   return (
@@ -189,6 +191,9 @@ export function Cover({ save, onSubject, onOpen, onStartOver, onBook, onHomework
               アプリとして いれる
             </InkButton>
           )}
+          <InkButton tone="link" onPress={onParents}>
+            おうちの方へ{isSending() && '（記録を送っています）'}
+          </InkButton>
         </div>
       </footer>
     </main>

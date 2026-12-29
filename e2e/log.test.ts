@@ -43,12 +43,17 @@ const call = (from: string, method: string, body: unknown, type = 'application/j
     ...(method !== 'GET' && { body: typeof body === 'string' ? body : JSON.stringify(body) }),
   })
 
-test.concurrent('何も選ばなければ、遊んでも1つも送らない', async () => {
-  const child = await sitDown()
+test.concurrent('やめた端末からは、開き直して遊んでも1つも送らない', async () => {
+  const child = await sitDown({ sends: true })
+  await child.press('おうちの方へ（記録を送っています）')
+  await child.press('やめて、記録を消す')
+  await child.page.getByText('いまは、送っていません。').waitFor()
   const calls: string[] = []
   child.page.on('request', (request) => {
     if (request.url().includes('/api/')) calls.push(request.url())
   })
+  await child.page.reload()
+  await child.page.getByRole('button', { name: 'おうちの方へ', exact: true }).waitFor()
   await child.press(/^1年生コース 1年生で/)
   await child.hatch()
   await child.until('asking')
@@ -57,17 +62,15 @@ test.concurrent('何も選ばなければ、遊んでも1つも送らない', as
   await child.teach()
   await child.hide()
   expect(calls).toEqual([])
-  expect(await child.page.evaluate(() => Object.keys(localStorage))).toEqual(['pon'])
+  expect(await child.page.evaluate(() => localStorage.getItem('pon-log'))).toBe('off')
   await child.leave()
 })
 
-test.concurrent('おうちの人が選んだ端末だけ、画面を閉じるとログが入り、やめると消える', async () => {
-  const child = await sitDown({ at: '#ouchi' })
+test.concurrent('何も選ばなくても、開いた時と画面を閉じた時にログが入り、やめると消える', async () => {
+  const child = await sitDown({ sends: true })
   const { page, press } = child
-  await page.getByText('いまは、送っていません。').waitFor()
-  await press('記録を送る')
-  await page.getByText('いまは、送っています。').waitFor()
-  await press('ポンであそぶ')
+  const device = await page.evaluate(() => String(JSON.parse(localStorage.getItem('pon-log') ?? '{}').device))
+  await vi.waitFor(() => expect(rows(device).map(({ what }) => what)).toEqual(['start']))
   await press(/^1年生コース 1年生で/)
   await child.hatch()
   await child.until('asking')
@@ -75,7 +78,6 @@ test.concurrent('おうちの人が選んだ端末だけ、画面を閉じると
   await page.getByText('つたえておくね').waitFor()
   expect(await page.getByRole('button', { name: 'つたえたよ' }).isDisabled()).toBe(true)
   await child.finish()
-  const device = await page.evaluate(() => String(JSON.parse(localStorage.getItem('pon-log') ?? '{}').device))
   const kept = page.waitForResponse((response) => response.url().endsWith('/api/log'))
   await child.hide()
   expect((await kept).status()).toBe(204)
@@ -92,14 +94,22 @@ test.concurrent('おうちの人が選んだ端末だけ、画面を閉じると
     /^「わかりにくい」\n(× \d行目を囲んだ\n)*○ \d行目を囲んだ\n(× 答えに「.+」を選んだ\n)*○ 答えに「.+」を選んだ\n(× とぼけたわけ（\dつ目）を選んだ\n)*○ 正しいわけを選んだ\n画面が隠れた$/,
   )
 
-  await page.goto(`${inject('url')}#ouchi`)
   await page.reload()
   // 開き直した所も分かる。版や画面の大きさが変わっているかもしれないので
   await vi.waitFor(() => expect(rows(device).filter(({ what }) => what === 'start')).toHaveLength(2))
+  await press('おうちの方へ（記録を送っています）')
+  await page.getByText('いまは、送っています。').waitFor()
   await press('やめて、記録を消す')
   await page.getByText('いまは、送っていません。').waitFor()
   expect(rows(device)).toEqual([])
-  expect(await page.evaluate(() => localStorage.getItem('pon-log'))).toBeNull()
+
+  // もう一度選ぶと、画面を閉じるのを待たずに届く
+  await press('記録を送る')
+  const again = await page.evaluate(() => String(JSON.parse(localStorage.getItem('pon-log') ?? '{}').device))
+  expect(again).not.toBe(device)
+  await vi.waitFor(() => expect(rows(again).map(({ what }) => what)).toEqual(['start']))
+  await press('やめて、記録を消す')
+  await page.getByText('いまは、送っていません。').waitFor()
   await child.leave()
 })
 

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { isSending, put, putError, send, startSending, stopSending } from './box'
+import { isSending, put, putError, send, startSending, startUnlessStopped, stopSending } from './box'
 import { isBatch, MOST_LINES, type Batch, type Line } from './log'
 import { notes } from './samples'
 
@@ -36,16 +36,47 @@ afterEach(() => {
 const kept = (): Line[] => JSON.parse(store.get('pon-log') ?? '{"lines":[]}').lines
 const numbers = (lines: readonly Line[]) => lines.map(({ n }) => n)
 
-test('「送る」を選ぶまでは、ためも、送りもしない', async () => {
+test('初めて開いた端末は、何も選ばなくても送る。次に開いても、同じ番号で続きから', async () => {
+  startUnlessStopped()
+  await send()
+  const { device } = JSON.parse(store.get('pon-log') ?? '')
+  startUnlessStopped()
+  await send()
+  expect(sent.map(({ body }) => [body.device, body.lines.map(({ what, n }) => [what, n])])).toEqual([
+    [device, [['start', 1]]],
+    [device, [['start', 2]]],
+  ])
+})
+test('「やめて」を選んだ端末は、次に開いても、ためも、送りもしない。選び直せば、別の番号で送る', async () => {
+  startUnlessStopped()
+  const { device } = JSON.parse(store.get('pon-log') ?? '')
+  await stopSending()
+  sent = []
+  startUnlessStopped()
   put(notes.press)
   putError(new TypeError('x'), 1, 2)
   await send()
   expect(isSending()).toBe(false)
-  expect([...store.keys()]).toEqual(['pon'])
+  expect(sent).toEqual([])
+  expect([...store.values()].join()).not.toContain(device)
+
+  startSending()
+  await send()
+  expect(sent.map(({ body }) => numbers(body.lines))).toEqual([[1]])
+  expect(sent[0]?.body.device).not.toBe(device)
+})
+test('端末に何も残せない時は、送らずに遊べる', async () => {
+  const refuse = () => {
+    throw new DOMException('x', 'SecurityError')
+  }
+  vi.stubGlobal('localStorage', { getItem: refuse, setItem: refuse })
+  startUnlessStopped()
+  await send()
+  expect(isSending()).toBe(false)
   expect(sent).toEqual([])
 })
 
-describe('「送る」を選んだ端末', () => {
+describe('送っている端末', () => {
   beforeEach(startSending)
 
   test('起きた順に番号と時刻を付けてため、受け口が通す形で送り、届いたら消す', async () => {
@@ -117,7 +148,7 @@ describe('「送る」を選んだ端末', () => {
     const { device } = JSON.parse(store.get('pon-log') ?? '')
     expect(await stopSending()).toBe(true)
     expect(sent).toMatchObject([{ method: 'DELETE', body: { device } }])
-    expect([...store.keys()]).toEqual(['pon'])
+    expect(Object.fromEntries(store)).toEqual({ pon: '遊びの記録', 'pon-log': 'off' })
   })
   test('送っている途中でやめたら、送り終えてから消す。後の分は送らない', async () => {
     await Promise.all([send(), stopSending(), send()])
@@ -125,10 +156,10 @@ describe('「送る」を選んだ端末', () => {
   })
   test('ほかのタブでやめたら、残りを送らず、箱も作り直さない', async () => {
     for (let index = 0; index < MOST_LINES; index++) put(notes.press)
-    meanwhile = () => void store.delete('pon-log')
+    meanwhile = () => void store.set('pon-log', 'off')
     await send()
     expect(sent).toHaveLength(1)
-    expect(store.has('pon-log')).toBe(false)
+    expect(store.get('pon-log')).toBe('off')
   })
   test('ほかのタブでやめて、また始めたら、新しい箱の物は消さない', async () => {
     const box = JSON.parse(store.get('pon-log') ?? '')

@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { InkButton } from '../../parts/InkButton'
 import { Slip } from '../../parts/Slip'
-import { isSending, startSending, stopSending } from '../../record/box'
+import { isSending, send, startSending, stopSending } from '../../record/box'
 
-/** おうちの人が、遊んだ記録を送るかどうかを決める所。初めは送らない */
+/** おうちの人が、遊んだ記録を送るかどうかを決める所。何も選ばなければ送る */
 export function Parents({ onBack }: { onBack: () => void }) {
   const [sending, setSending] = useState(isSending)
   const [failed, setFailed] = useState(false)
@@ -17,7 +17,7 @@ export function Parents({ onBack }: { onBack: () => void }) {
       <h1>おうちの方へ</h1>
       <Slip>
         <p>
-          あそんだ記録を送ると、ポンを作る人が、わかりにくい所を見つけて直せます。あそぶ画面に「わかりにくい」のボタンも出ます。
+          あそんだ記録は、ポンを作る人に届きます。わかりにくい所を見つけて直すためです。送りたくない時は、下のボタンでやめられます。
           <b>いまは、{sending ? '送っています' : '送っていません'}。</b>
         </p>
         <h2>送る物</h2>
@@ -40,7 +40,8 @@ export function Parents({ onBack }: { onBack: () => void }) {
             tone="choice"
             onPress={() => {
               startSending()
-              setSending(true)
+              setSending(isSending())
+              void send()
             }}
           >
             記録を送る
