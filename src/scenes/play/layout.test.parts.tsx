@@ -1,4 +1,4 @@
-// どの問題も、画面を動かさずに読めて押せること。全種類を、4つの大きさの画面に並べて測る。
+// どの問題も、画面を動かさずに読めて押せること。全種類を、5つの大きさの画面に並べて測る。
 // 時間がかかるので、layout.1.test.tsx などに分けて同時に流す。どれが何を測るかは、ファイルの数から決める
 import { createPortal } from 'react-dom'
 import { createRoot, type Root } from 'react-dom/client'
@@ -16,6 +16,8 @@ import { Play } from './Play'
 const SCREENS = [
   ['タブレットの縦', 800, 1180],
   ['タブレットの横', 1180, 760],
+  // 遊んだ記録に残っていた大きさ。ブラウザの帯の分だけ、背が低い
+  ['背の低い横', 1280, 627],
   ['スマホ', 390, 760],
   ['小さいスマホ', 360, 640],
 ] as const
@@ -135,7 +137,7 @@ function makeScreen(name: string, width: number, height: number, scene: number):
     transform: 'translate(0)',
     width: `${width}px`,
     height: `${height}px`,
-    // 場所と大きさだけを測る。16枚を描くのは遅く、GitHub の機械では2分半かかる
+    // 場所と大きさだけを測る。20枚を描くのは遅く、GitHub の機械では2分半かかる
     opacity: '0',
   })
   const notebook = document.createElement('div')

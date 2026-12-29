@@ -1,4 +1,4 @@
-// 遊ぶ所のほかの画面も、4つの大きさで、はみ出さず、押せて、読めること。遊ぶ所は src/scenes/play/layout.test.parts.tsx が測る
+// 遊ぶ所のほかの画面も、5つの大きさで、はみ出さず、押せて、読めること。遊ぶ所は src/scenes/play/layout.test.parts.tsx が測る
 import { expect, test } from 'vitest'
 import { sitDown, useBrowser } from './child'
 import { lookOver } from './look'
@@ -14,6 +14,7 @@ const boss = { ...fresh, known: ['carry'], saved: 49, n: 20, form: 'hoshizora', 
 test.concurrent.for([
   ['タブレットの縦', 800, 1180],
   ['タブレットの横', 1180, 760],
+  ['背の低い横', 1280, 627],
   ['スマホ', 390, 760],
   ['小さいスマホ', 360, 640],
 ] as const)('%s', async ([, width, height]) => {

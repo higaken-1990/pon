@@ -133,7 +133,8 @@
       'says board' minmax(0, 0.75fr)
       'pon board' minmax(0, 1.2fr)
       'tool tool' var(--tool) / minmax(0, 0.62fr) minmax(0, 1fr);
-    --tool: clamp(116px, 27cqh, 230px);
+    /* 194px は、わけの選択肢3つが入る高さ。背の低い画面でも、入るならそこまで広げる */
+    --tool: clamp(116px, max(27cqh, min(31cqh, 194px)), 230px);
     position: relative;
   }
   /* 上の段は左の列の幅しか無い。育つまでの数は、ポンの足元に置く */
