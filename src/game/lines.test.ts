@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { between, oldGame, oldLogic } from '../../test/old'
-import { seeded } from '../../test/seeded'
+import { seeded } from '../lessons/random'
 import { expectKnownKanji, expectSpeakable } from '../../test/rules'
 import { int, pick } from '../lessons/random'
 import type { ColumnQuestion, Operator } from '../lessons/types'
@@ -41,8 +41,8 @@ describe('せりふと品物が前の版と同じ', () => {
 
   test('流れの中のせりふの文が、前の版にある', () => {
     const MARK = '◆'
-    // はなまるを指でかくようになって、増えたせりふ
-    const NEW_LINES = ['drawFlower', 'biggerFlower', 'gotFlower', 'watchedOnly']
+    // 前の版には無い、増えたせりふ
+    const NEW_LINES = ['drawFlower', 'biggerFlower', 'gotFlower', 'watchedOnly', 'toldUnclear']
     for (const [name, line] of Object.entries(SPEECH)) {
       const text: string = typeof line === 'string' ? line : Reflect.apply(line, undefined, [MARK, MARK])
       // answered は円と個の分かれを持つので、下で別に見る

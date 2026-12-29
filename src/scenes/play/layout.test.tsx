@@ -33,6 +33,7 @@ const still: Stage = {
   now: () => new Date(),
   calm: () => true,
   store() {},
+  note() {},
 }
 
 /** 1ページの、字がいちばん多くなる4つの場面 */
@@ -64,7 +65,7 @@ const named = (element: HTMLElement) => `「${(element.ariaLabel ?? element.inne
 function troubles(screen: HTMLElement): string[] {
   const all = (selector: string) => [...screen.querySelectorAll<HTMLElement>(selector)].filter(seen)
   const found: string[] = []
-  for (const frame of all('.says, .board, .tool')) {
+  for (const frame of all('.bar, .says, .board, .tool')) {
     const outer = frame.getBoundingClientRect()
     for (const each of frame.querySelectorAll<HTMLElement>('.bubble, .slip, .words, .sum, .todo, button')) {
       if (!seen(each)) continue
@@ -85,6 +86,11 @@ function troubles(screen: HTMLElement): string[] {
     const { width, height } = button.getBoundingClientRect()
     if (Math.min(width, height) < FINGER) found.push(`押す所が小さい ${named(button)}`)
   }
+  const inBar = all('.bar > *').map((element) => ({ element, box: element.getBoundingClientRect() }))
+  inBar.forEach(({ element, box }, index) => {
+    const next = inBar[index + 1]
+    if (next && box.right > next.box.left + 1) found.push(`重なった ${named(element)} ${named(next.element)}`)
+  })
   for (const text of all('.story, .passage, .line, .ink-button > span, .bubble p, .todo'))
     if (Number.parseFloat(getComputedStyle(text).fontSize) < 15) found.push(`字が小さい ${named(text)}`)
   const words = all('.words').map((element) => ({ element, box: element.getBoundingClientRect() }))
@@ -185,7 +191,9 @@ test.for(Object.values(COURSES).flatMap((course) => course.skills.map((skill) =>
           {screens.map(({ name, scene, notebook }) => {
             const page = scenes[scene]
             const progress = game.getState().save.courses[course.id]
-            const play = page && <Play page={page} game={game} course={course} progress={progress} onBook={() => {}} />
+            const play = page && (
+              <Play page={page} game={game} course={course} progress={progress} onBook={() => {}} canSend />
+            )
             return play && createPortal(play, notebook, `${name} ${scene} ${skill.id} ${time}`)
           })}
         </>,

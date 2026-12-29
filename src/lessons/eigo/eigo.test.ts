@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert'
 import { describe, expect, test } from 'vitest'
 import { expectSameAsOld, expectSameTeaching, oldGame } from '../../../test/old'
-import { seeded } from '../../../test/seeded'
+import { seeded } from '../random'
 import { LINES } from '../../game/lines'
 import { expectFits, expectKnownKanji, expectSpeakable } from '../../../test/rules'
 import type { Line, Rich, RichPart, Skill, ThinkingQuestion } from '../types'

@@ -12,9 +12,9 @@ import { useFit } from '../../parts/useFit'
 import { SoundButton } from '../SoundButton'
 import { Board } from './Board'
 import { Tool } from './Tool'
-import { canHurry, canReread, isGrowing } from './view'
+import { canHurry, canReread, canTell, isGrowing } from './view'
 
-type Props = { page: Page; game: Game; course: Course; progress: CourseProgress; onBook: () => void }
+type Props = { page: Page; game: Game; course: Course; progress: CourseProgress; onBook: () => void; canSend: boolean }
 
 /** 育つまで、あといくつか。はなまるの数で見せる */
 function Gauge({ progress }: { progress: CourseProgress }) {
@@ -34,7 +34,7 @@ function useSwipeUp(onSwipe: () => void) {
   }
 }
 
-export function Play({ page, game, course, progress, onBook }: Props) {
+export function Play({ page, game, course, progress, onBook, canSend }: Props) {
   const [auto, setAuto] = useState(0)
   const swipe = useSwipeUp(() => page.phase === 'ready' && void game.next())
   const say = useFit<HTMLDivElement>(page.say.id)
@@ -54,6 +54,11 @@ export function Play({ page, game, course, progress, onBook }: Props) {
         {canReread(page) && (
           <InkButton tone="link" onPress={() => void game.reread()}>
             ゆっくり よむ
+          </InkButton>
+        )}
+        {canSend && canTell(page) && (
+          <InkButton tone="link" disabled={page.toldUnclear} onPress={() => game.unclear()}>
+            {page.toldUnclear ? 'つたえたよ' : 'わかりにくい'}
           </InkButton>
         )}
         <SoundButton />

@@ -25,6 +25,9 @@
   margin-inline: -10px;
   color: var(--color-ink);
 }
+.bar .link-button {
+  white-space: nowrap;
+}
 .bar > :last-child:not(:first-child) {
   margin-left: auto;
 }

@@ -1,17 +1,22 @@
-// 本番の版を調べて戻す手順（scripts/release.sh）。本物の cf を、偽の Cloudflare につないで動かす
+// 本番の版を調べて戻す手順と、ログを読む手順。本物の cf を、偽の Cloudflare につないで動かす
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { createServer, type Server } from 'node:http'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, test } from 'vitest'
+import type { Row } from '../src/record/read'
+import { batch, notes } from '../src/record/samples'
 
 const id = (letter: string) => `${letter.repeat(8)}-0000-4000-8000-000000000000`
 let server: Server
 let released: string[][]
+let logged: Row[]
 let asked: { method: string | undefined; url: string | undefined; body: string }[]
 
 beforeEach(async () => {
   asked = []
+  released = []
+  logged = []
   server = createServer((request, response) => {
     let body = ''
     request.on('data', (chunk) => (body += String(chunk)))
@@ -22,7 +27,11 @@ beforeEach(async () => {
         strategy: 'percentage',
         versions: versions.map((version) => ({ version_id: id(version), percentage: 100 / versions.length })),
       }))
-      const result = request.method === 'POST' ? {} : { deployments }
+      const result = request.url?.includes('/d1/')
+        ? [{ success: true, meta: {}, results: logged }]
+        : request.method === 'POST'
+          ? {}
+          : { deployments }
       response.setHeader('content-type', 'application/json')
       response.end(JSON.stringify({ success: true, errors: [], messages: [], result }))
     })
@@ -31,11 +40,12 @@ beforeEach(async () => {
 })
 afterEach(() => void server.close())
 
-async function release(...args: string[]) {
+const release = (...args: string[]) => run('scripts/release.sh', args)
+async function run(command: string, args: readonly string[], more: Readonly<Record<string, string>> = {}) {
   const address = server.address()
   const port = typeof address === 'object' ? address?.port : 0
   const root = join(import.meta.dirname, '..')
-  const child = spawn(join(root, 'scripts/release.sh'), args, {
+  const child = spawn(join(root, command), args, {
     cwd: root,
     env: {
       ...process.env,
@@ -43,6 +53,7 @@ async function release(...args: string[]) {
       CLOUDFLARE_API_BASE_URL: `http://localhost:${port}/client/v4`,
       CLOUDFLARE_API_TOKEN: 'fake',
       CLOUDFLARE_ACCOUNT_ID: '0'.repeat(32),
+      ...more,
     },
     stdio: ['ignore', 'pipe', 'ignore'],
   })
@@ -70,7 +81,6 @@ test('前の版が無ければ、止まる', async () => {
 })
 
 test('選んだ版に、全部の人を戻す', async () => {
-  released = []
   expect((await release('back', id('a'))).ok).toBe(true)
   expect(asked).toHaveLength(1)
   expect(asked[0]).toMatchObject({
@@ -84,8 +94,33 @@ test('選んだ版に、全部の人を戻す', async () => {
 })
 
 test('戻す版が空や変な字なら、何も頼まずに止まる', async () => {
-  released = []
   for (const strange of ['', 'null', `${id('a')}","percentage":0},{"version_id":"${id('b')}`])
     expect((await release('back', strange)).ok).toBe(false)
+  expect(asked).toEqual([])
+})
+
+test('ログを、起きた順の文で出す', async () => {
+  const more = { PON_DB_ID: id('d') }
+  expect(await run('scripts/log.mjs', [], more)).toEqual({ ok: true, output: 'ログはまだ無い' })
+  expect(asked[0]?.url).toMatch(/\/d1\/database\/dddddddd-0000-4000-8000-000000000000\/query$/)
+  expect(asked[0]?.body).toContain("date('now', '-7 days')")
+
+  const { what, ...detail } = notes.start
+  logged = [{ device: batch.device, n: 1, at: 0, what, detail: JSON.stringify(detail) }]
+  const { ok, output } = await run('scripts/log.mjs', ['30'], more)
+  expect(ok).toBe(true)
+  expect(output).toMatch(/^■ 端末 3f0c2f0e\n.*開いた（版 573d9a0、画面 800×1180）$/)
+  expect(asked[1]?.body).toContain("date('now', '-30 days')")
+
+  // 「わかりにくい」だけを出す時も、日数は同じように渡せる
+  expect(await run('scripts/log.mjs', ['--unclear', '30'], more)).toEqual({
+    ok: true,
+    output: '「わかりにくい」は、まだ無い',
+  })
+  expect(asked[2]?.body).toContain("date('now', '-30 days')")
+})
+test('日数が数でなければ、何も頼まずに止まる', async () => {
+  expect((await run('scripts/log.mjs', ["1') OR 1=1 --"], { PON_DB_ID: id('d') })).ok).toBe(false)
+  expect((await run('scripts/log.mjs', [], { PON_DB_ID: '' })).ok).toBe(false)
   expect(asked).toEqual([])
 })

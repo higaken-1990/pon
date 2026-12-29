@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { between, oldGame } from '../../test/old'
-import { seeded } from '../../test/seeded'
+import { seeded } from '../lessons/random'
 import { COURSES as LESSONS } from '../lessons'
 import { int, pick, take } from '../lessons/random'
 import type { CourseId } from '../lessons/types'

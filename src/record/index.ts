@@ -1,14 +1,12 @@
-// 記録係を、本物の画面につなぐ
-import type { Game } from '../game/game'
-import { putError, putPlay, send } from './box'
-import { watchGame } from './watch'
+// ログの箱を、本物の画面につなぐ
+import { put, putError, putStart, send } from './box'
 
-export function keepRecord(game: Game) {
-  const watcher = watchGame(game, () => performance.now(), putPlay)
+export function keepLog() {
+  putStart()
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') return watcher.show()
-    watcher.hide()
-    void send()
+    const hidden = document.visibilityState === 'hidden'
+    put({ what: hidden ? 'hide' : 'show' })
+    if (hidden) void send()
   })
   window.addEventListener('error', ({ error, lineno, colno }) => putError(error, lineno, colno))
   // 前に送れなかった分

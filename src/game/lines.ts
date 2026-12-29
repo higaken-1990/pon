@@ -81,6 +81,7 @@ export const POKE_REPLIES = [
 
 /** 遊びの流れの中で、決まった時に言うせりふ */
 export const SPEECH = {
+  toldUnclear: 'わかりにくかった？ つくる人に つたえておくね！',
   listening: 'しーっ… いま きいてる',
   rereadHeard: 'ゆっくり 聞くね。メモと くらべてね',
   rereadWritten: 'ゆっくり よむね。いっしょに 見てね',

@@ -1,7 +1,7 @@
 // 遊びの進行。画面も音も知らない。声・音・待ち時間は Stage で受け取り、今の様子を State で出す
 import { COURSES } from '../lessons'
 import { forFirstGrade } from '../lessons/kana'
-import { deal, take } from '../lessons/random'
+import { deal, int, seeded, take } from '../lessons/random'
 import type { Course, CourseId, Joke, Question, Rich, RichPart, Skill } from '../lessons/types'
 import { columnHint, columnNumber, columnOops, columnStory } from './column-lines'
 import {
@@ -55,6 +55,8 @@ export type Stage = {
   /** 動きを減らす設定の端末か */
   calm(): boolean
   store(save: SaveData): void
+  /** 起きたことを、順に書きとめる */
+  note(note: GameNote): void
 }
 
 export type Tension = 0 | 1 | 2
@@ -84,6 +86,36 @@ export type Phase =
   /** 次のページへ進める */
   | 'ready'
   | 'goodbye'
+
+/** 後から調べるためのログの1つ。文は入れず、数と決まった名前だけで表す（src/record/log.ts が確かめる） */
+export type GameNote =
+  /** 問題が出た。seed と thing から同じ問題を作り直せる。print は、作り直した物が同じかを確かめる数 */
+  | { what: 'question'; course: CourseId; skill: string; thing: ThingName; seed: number; print: number; right: boolean }
+  | { what: 'phase'; phase: Phase }
+  /** ちがうと思う所を囲んだ。line は何行目か（筆算では右からの位） */
+  | { what: 'circle'; line: number; right: boolean }
+  /** 答えを選んだ。choice は、問題の choices の何番目か（筆算では選んだ数字） */
+  | { what: 'choose'; choice: number; right: boolean }
+  /** わけを選んだ。joke は jokes の何番目か。正しいわけは -1 */
+  | { what: 'teach'; joke: number }
+  | { what: 'press'; button: Button }
+
+export type Button =
+  | 'hold'
+  | 'approve'
+  | 'hurry'
+  | 'reread'
+  | 'listen'
+  | 'poke'
+  | 'flower'
+  | 'smallFlower'
+  | 'snack'
+  | 'newEgg'
+  | 'goodbye'
+  | 'close'
+  | 'startOver'
+  /** この問題はわかりにくい、と伝えた */
+  | 'unclear'
 
 export type Reading = { part: 'story' | 'passage' | 'line' | 'english'; index: number } | null
 
@@ -118,6 +150,8 @@ export type Page = {
   /** 子どもが自分で決めたか。見ていただけなら数えない */
   byChild: boolean
   reading: Reading
+  /** わかりにくいと伝えた後か */
+  toldUnclear: boolean
   say: { id: number; text: string; pose: Pose }
   look: FormId | 'egg'
   /** 育った時の知らせ */
@@ -198,6 +232,7 @@ export class Game {
 
   /** そのコースのポンも図鑑も、最初に戻す */
   startOver(course: CourseId) {
+    this.#press('startOver')
     const { save } = this.#state
     this.#store({ ...save, courses: { ...save.courses, [course]: newProgress() } })
   }
@@ -211,6 +246,7 @@ export class Game {
   }
 
   close() {
+    this.#press('close')
     this.#stop()
     this.#set({ course: null, page: null })
   }
@@ -307,7 +343,7 @@ export class Game {
     this.#stage.sound('oops')
     this.#say(`${this.#oops()} ${deal(LINES.excuse)}`, 'trip')
     void Promise.all([this.#stage.wait(3000), this.#talk]).then(() => {
-      if (me === this.#run) void this.reread()
+      if (me === this.#run) void this.#reread()
     })
   }
 
@@ -315,6 +351,12 @@ export class Game {
 
   /** 「まって！」 */
   hold() {
+    if (this.#page().phase !== 'asking') return
+    this.#press('hold')
+    this.#hold()
+  }
+
+  #hold() {
     if (this.#page().phase !== 'asking') return
     this.#begin()
     this.#stage.music('none')
@@ -324,6 +366,7 @@ export class Game {
   /** 「ぜんぶ あってる！」 */
   approve() {
     if (!['asking', 'waiting', 'lost'].includes(this.#page().phase)) return
+    this.#press('approve')
     this.#patch({ byChild: true })
     this.#submit()
   }
@@ -333,11 +376,13 @@ export class Game {
     const { phase, question, written, look } = this.#page()
     if (!['writing', 'asking', 'waiting', 'lost'].includes(phase) || index >= written) return
     const different = differs(question, index)
-    if (!different || (question.form === 'thinking' && index !== question.wrongAt)) {
+    const right = different && (question.form === 'column' || index === question.wrongAt)
+    this.#stage.note({ what: 'circle', line: index, right })
+    if (!right) {
       this.#stage.sound('nope')
       if (phase === 'writing') return
       this.#retried = true
-      this.hold()
+      this.#hold()
       const sameButForgot = voiceOf(question, 'pon', index) !== voiceOf(question, 'good', index)
       this.#say(
         different
@@ -380,7 +425,13 @@ export class Game {
     const choice = choices[number]
     const correct = question.form === 'column' ? String(question.good[found]?.digit) : question.good[found]?.text
     const digit = question.form === 'column' ? Number(choice) : null
-    if (!sameText(choice, correct)) {
+    const right = sameText(choice, correct)
+    this.#stage.note({
+      what: 'choose',
+      choice: question.form === 'column' ? Number(choice) : question.choices.findIndex((one) => sameText(one, choice)),
+      right,
+    })
+    if (!right) {
       this.#retried = true
       this.#stage.sound('wrong')
       this.#patch({ triedChoices: [...triedChoices, number] })
@@ -409,6 +460,7 @@ export class Game {
     const { phase, reasons, triedReasons, skill, question } = this.#page()
     const reason = reasons[number]
     if (phase !== 'teaching' || !reason) return
+    this.#stage.note({ what: 'teach', joke: skill.teaching.jokes.findIndex(({ say }) => say === reason.say) })
     if (reason.reply !== null) {
       this.#retried = true
       this.#stage.sound('joke')
@@ -471,12 +523,15 @@ export class Game {
 
   /** 小さすぎる丸だった */
   tooSmall() {
-    if (this.#page().phase === 'praise') this.#say(SPEECH.biggerFlower, 'dance', { quiet: true })
+    if (this.#page().phase !== 'praise') return
+    this.#press('smallFlower')
+    this.#say(SPEECH.biggerFlower, 'dance', { quiet: true })
   }
 
   /** はなまるをもらった。育つ時は、ここから育つ */
   async flower() {
     if (this.#page().phase !== 'praise') return
+    this.#press('flower')
     const me = this.#begin()
     this.#stage.sound('fanfare')
     const growth = nextGrowth(this.#progress(), true)
@@ -496,6 +551,7 @@ export class Game {
 
   async giveSnack(snack: Snack) {
     if (this.#page().phase !== 'snack') return
+    this.#press('snack')
     await this.#grow(formAfterSnack(this.#progress().form, snack))
   }
 
@@ -529,6 +585,7 @@ export class Game {
   /** さいごまで育ったポンを図鑑へ送り、新しいたまごから始める */
   async newEgg() {
     if (!canHatchEgg(this.#progress())) return
+    this.#press('newEgg')
     const me = this.#begin()
     const before = this.#progress().form
     this.#progressTo(hatchEgg, 'egg')
@@ -547,6 +604,7 @@ export class Game {
 
   /** 「はやく」。待ち時間を飛ばす */
   hurry() {
+    this.#press('hurry')
     this.#patch({ fast: true })
     this.#stage.hush()
     this.#hurry()
@@ -554,9 +612,14 @@ export class Game {
 
   /** 問題と考えを、色を付けながら1つずつゆっくり読む */
   async reread() {
+    if (!['asking', 'waiting', 'lost', 'choosing', 'teaching'].includes(this.#page().phase)) return
+    this.#press('reread')
+    await this.#reread()
+  }
+
+  async #reread() {
     const { phase, question, story } = this.#page()
-    if (!['asking', 'waiting', 'lost', 'choosing', 'teaching'].includes(phase)) return
-    if (phase === 'asking') this.hold()
+    if (phase === 'asking') this.#hold()
     const me = this.#begin()
     const listening = question.form === 'thinking' ? question.listening : undefined
     this.#say(listening ? SPEECH.rereadHeard : SPEECH.rereadWritten, 'think', { slow: true })
@@ -605,8 +668,9 @@ export class Game {
     const { phase, question, written, byChild } = this.#page()
     if (question.form !== 'thinking' || !question.listening) return
     if (['opening', 'growing', 'snack', 'rewriting'].includes(phase) || (byChild && phase === 'writing')) return
+    this.#press('listen')
     const writing = phase === 'writing'
-    if (phase === 'asking') this.hold()
+    if (phase === 'asking') this.#hold()
     const me = writing || phase === 'lost' ? this.#begin() : this.#run
     this.#listen(question.listening.english)
     if (!writing) return
@@ -614,14 +678,30 @@ export class Game {
     if (me === this.#run) await this.#write(written)
   }
 
-  /** ポンをつつく。ふきだしを少しの間だけ入れ替える */
+  /** ポンをつつく */
   poke() {
-    const { phase, say } = this.#page()
+    this.#press('poke')
     this.#stage.sound('boing')
     this.#progressTo((progress) => ({ ...progress, pokes: progress.pokes + 1 }), this.#page().look)
-    if (!['asking', 'waiting', 'lost', 'ready', 'goodbye'].includes(phase)) return
+    if (['asking', 'waiting', 'lost', 'ready', 'goodbye'].includes(this.#page().phase)) this.#cutIn(deal(POKE_REPLIES))
+  }
+
+  /** この問題はわかりにくい、と作る人に伝える。答えを出してしまわないように、ポンは待たせる */
+  unclear() {
+    const { phase, toldUnclear } = this.#page()
+    if (toldUnclear || !['asking', 'waiting', 'lost', 'choosing', 'teaching', 'praise', 'ready'].includes(phase)) return
+    this.#press('unclear')
+    this.#hold()
+    this.#stage.sound('stamp')
+    this.#patch({ toldUnclear: true })
+    this.#cutIn(SPEECH.toldUnclear)
+  }
+
+  /** ふきだしを少しの間だけ入れ替える */
+  #cutIn(text: string) {
+    const { phase, say } = this.#page()
     const id = ++this.#says
-    this.#patch({ say: { id, text: deal(POKE_REPLIES), pose: 'shock' } })
+    this.#patch({ say: { id, text, pose: 'shock' } })
     if (phase === 'goodbye') return
     void this.#stage.wait(1200).then(() => {
       if (this.#state.page?.say.id === id) this.#patch({ say: { ...say, id: ++this.#says } })
@@ -629,6 +709,7 @@ export class Game {
   }
 
   async goodbye() {
+    this.#press('goodbye')
     const me = this.#begin()
     this.#stage.music('goodbye')
     this.#patch({ phase: 'goodbye', look: this.#progress().form, grown: null })
@@ -645,19 +726,17 @@ export class Game {
   #newPage(skill: Skill, right: boolean): Page {
     const course = this.#course()
     const thing = deal(THING_NAMES)
-    const made = skill.make(thing)
-    const question = right ? makeRight(made) : made
-    const { story, priceInYen } =
-      question.form === 'column' ? columnStory(question, thing) : { story: question.story, priceInYen: false }
-    const page: Page = {
+    const seed = int(0, 2 ** 31 - 1)
+    const drawn = drawQuestion({ course, skill, thing, seed, right })
+    const { id } = skill
+    const print = fingerprint(drawn.question)
+    this.#stage.note({ what: 'question', course: course.id, skill: id, thing, seed, print, right })
+    return {
+      ...drawn,
       id: ++this.#pages,
       phase: 'opening',
       skill,
-      question,
-      story,
       thing,
-      priceInYen,
-      reason: (question.form === 'thinking' && question.reason) || skill.teaching.reason,
       written: 0,
       mended: null,
       found: null,
@@ -670,11 +749,11 @@ export class Game {
       fast: false,
       byChild: false,
       reading: null,
+      toldUnclear: false,
       say: { id: ++this.#says, text: '', pose: 'stand' },
       look: this.#progress().form,
       grown: null,
     }
-    return course.grade === 1 ? { ...page, ...inFirstGradeKana({ question, story, reason: page.reason }) } : page
   }
 
   #oops() {
@@ -722,6 +801,10 @@ export class Game {
     ])
   }
 
+  #press(button: Button) {
+    this.#stage.note({ what: 'press', button })
+  }
+
   #begin() {
     return ++this.#run
   }
@@ -767,9 +850,33 @@ export class Game {
   }
 
   #set(change: Partial<State>) {
+    const { page: before } = this.#state
     this.#state = { ...this.#state, ...change }
+    const { page } = this.#state
+    if (page && page.phase !== before?.phase) this.#stage.note({ what: 'phase', phase: page.phase })
     for (const listener of this.#listeners) listener()
   }
+}
+
+type Draw = { course: Course; skill: Skill; thing: ThingName; seed: number; right: boolean }
+
+/** 問題を作る。同じ種なら同じ問題になる（一覧から順に出す国語は、種だけでは決まらない） */
+export const drawQuestion = ({ course, skill, thing, seed, right }: Draw) =>
+  seeded(seed, () => {
+    const made = skill.make(thing)
+    const question = right ? makeRight(made) : made
+    const { story, priceInYen } =
+      question.form === 'column' ? columnStory(question, thing) : { story: question.story, priceInYen: false }
+    const reason = (question.form === 'thinking' && question.reason) || skill.teaching.reason
+    const texts = { question, story, reason }
+    return { ...(course.grade === 1 ? inFirstGradeKana(texts) : texts), priceInYen }
+  })
+
+/** 問題の中身を、1つの数に縮める。同じ問題なら同じ数になる */
+export function fingerprint(question: Question): number {
+  let print = 0x811c9dc5
+  for (const letter of JSON.stringify(question)) print = Math.imul(print ^ (letter.codePointAt(0) ?? 0), 0x01000193)
+  return print >>> 0
 }
 
 /** 1年生では習わない漢字を、問題の全部の文でひらがなにする */

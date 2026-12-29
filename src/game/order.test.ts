@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { seeded } from '../../test/seeded'
+import { seeded } from '../lessons/random'
 import { COURSES } from '../lessons'
 import { drawSkill, newOrder, type Order } from './order'
 

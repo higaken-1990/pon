@@ -82,6 +82,10 @@ export async function sitDown({ size = TABLET, save, at = '', from }: Options = 
     async teach() {
       await until('asking')
       await press('まって！')
+      await this.finish()
+    },
+    /** 待っているポンに教えて、はなまるを待つ所まで */
+    async finish() {
       const lines = page.locator('.board button.line')
       for (let row = 0; row < (await lines.count()) && (await phase()) === 'waiting'; row++) {
         await lines.nth(row).click()

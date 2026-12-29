@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import type { CourseId } from '../lessons/types'
-import { differs, Game, sameText, sentences, type Page, type Stage } from './game'
+import { differs, Game, sameText, sentences, type GameNote, type Page, type Stage } from './game'
+import { SPEECH } from './lines'
 import { newSaveData, type SaveData } from './save'
+import { redrawQuestion } from '../record/read'
 
 beforeEach(() => void vi.useFakeTimers({ now: new Date('2026-12-29T10:00:00') }))
 afterEach(() => void vi.useRealTimers())
@@ -15,6 +17,7 @@ function setUp(change: (save: SaveData) => SaveData = (save) => save) {
     combos: [] as unknown[],
     stored: [] as SaveData[],
     music: [] as string[],
+    notes: [] as GameNote[],
   }
   const stage: Stage = {
     speak: async (text) => void log.spoken.push(text),
@@ -28,6 +31,7 @@ function setUp(change: (save: SaveData) => SaveData = (save) => save) {
     now: () => new Date(),
     calm: () => false,
     store: (save) => void log.stored.push(save),
+    note: (note) => void log.notes.push(note),
   }
   const game = new Game(change(newSaveData()), stage)
   const page = () => {
@@ -453,4 +457,119 @@ test.each<CourseId>(['1', '3', 'k1', 'k3', 'e3'])('コース %s を25ページ�
 
 test('文の切れ目で分ける', () => {
   expect(sentences('あめだ。「はい。」と いう？ うん')).toEqual(['あめだ。', '「はい。」', 'と いう？ ', 'うん'])
+})
+
+describe('ログ', () => {
+  test('した事と場面を、起きた順に書きとめる。ポンが自分でした事は、押したことにしない', async () => {
+    const play = setUp()
+    const { game, page, until, log } = play
+    game.open('1')
+    await until('asking')
+    game.hold()
+    game.hold()
+    const wrong = wrongLine(play)
+    const fine = page().question.pon.findIndex((_, index) => index !== wrong)
+    game.circle(fine)
+    game.circle(wrong)
+    const correct = correctChoice(play)
+    const other = correct === 0 ? 1 : 0
+    const picked = page().choices[other]
+    game.choose(other)
+    game.choose(correct)
+    void game.teach(page().reasons.findIndex(({ say }) => say === page().skill.teaching.jokes[1].say))
+    void game.teach(reasonNumber(play))
+    await until('praise')
+    game.tooSmall()
+    void game.flower()
+    await pass(100)
+    game.close()
+    const [first] = log.notes
+    if (first?.what !== 'question') throw new Error('問題から始まらない')
+    expect(first).toMatchObject({ course: '1', right: false })
+    const asked = redrawQuestion(first)?.question
+    if (asked?.form !== 'thinking') throw new Error('同じ問題を作り直せない')
+    expect(log.notes.slice(1)).toEqual([
+      { what: 'phase', phase: 'opening' },
+      { what: 'phase', phase: 'writing' },
+      { what: 'phase', phase: 'asking' },
+      { what: 'press', button: 'hold' },
+      { what: 'phase', phase: 'waiting' },
+      { what: 'circle', line: fine, right: false },
+      { what: 'circle', line: wrong, right: true },
+      { what: 'phase', phase: 'choosing' },
+      { what: 'choose', choice: asked.choices.findIndex((choice) => sameText(choice, picked)), right: false },
+      { what: 'choose', choice: asked.choices.findIndex((c) => sameText(c, asked.good[wrong]?.text)), right: true },
+      { what: 'phase', phase: 'teaching' },
+      { what: 'teach', joke: 1 },
+      { what: 'teach', joke: -1 },
+      { what: 'phase', phase: 'rewriting' },
+      { what: 'phase', phase: 'praise' },
+      { what: 'press', button: 'smallFlower' },
+      { what: 'press', button: 'flower' },
+      { what: 'phase', phase: 'ready' },
+      { what: 'press', button: 'close' },
+    ])
+  })
+  test('見ているだけなら、押した物は1つも残らない', async () => {
+    const { game, until, log } = setUp()
+    game.open('1')
+    await until('lost')
+    await pass(30_000)
+    expect(log.notes.filter(({ what }) => what === 'press' || what === 'circle')).toEqual([])
+  })
+  test('「ゆっくり読む」は1回。その中でポンを止めた分は数えない', async () => {
+    const { game, until, log } = setUp()
+    game.open('1')
+    await until('asking')
+    void game.reread()
+    await pass(1000)
+    expect(log.notes.slice(-2)).toEqual([
+      { what: 'press', button: 'reread' },
+      { what: 'phase', phase: 'waiting' },
+    ])
+  })
+  test('待たせずに、いきなりちがう所を囲んでも、「まって！」を押したことにはしない', async () => {
+    const play = setUp()
+    const { game, page, until, log } = play
+    game.open('1')
+    await until('asking')
+    const wrong = wrongLine(play)
+    game.circle(page().question.pon.findIndex((_, index) => index !== wrong))
+    expect(log.notes.filter(({ what }) => what === 'press')).toEqual([])
+    expect(page().phase).toBe('waiting')
+  })
+})
+
+describe('「わかりにくい」', () => {
+  test('1問に1回だけ伝える。ポンは答えを出さずに待ち、お礼の後に元のせりふへ戻る', async () => {
+    const { game, page, until, log } = setUp()
+    game.open('1')
+    await until('writing')
+    game.unclear()
+    expect(page().toldUnclear, '書き終わるまでは、まだ伝えられない').toBe(false)
+    await until('asking')
+    const { text } = page().say
+    game.unclear()
+    game.unclear()
+    expect(page()).toMatchObject({ phase: 'waiting', toldUnclear: true, say: { text: SPEECH.toldUnclear } })
+    await pass(60_000)
+    expect(page()).toMatchObject({ phase: 'waiting', say: { text } })
+    expect(log.notes.filter(({ what }) => what === 'press')).toEqual([{ what: 'press', button: 'unclear' }])
+  })
+  test('答えを選ぶ所で押しても、場面も選んだ物もそのまま。次の問題では、また伝えられる', async () => {
+    const play = setUp()
+    const { game, page, until } = play
+    game.open('1')
+    await until('asking')
+    game.circle(wrongLine(play))
+    game.unclear()
+    expect(page()).toMatchObject({ phase: 'choosing', toldUnclear: true })
+    game.choose(correctChoice(play))
+    void game.teach(reasonNumber(play))
+    await until('praise')
+    void game.flower()
+    await pass(5000)
+    void game.next()
+    expect(page().toldUnclear).toBe(false)
+  })
 })

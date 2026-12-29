@@ -4,6 +4,7 @@ import { helpedToday, sheetChoices } from './game/homework'
 import { COURSES } from './lessons'
 import type { CourseId } from './lessons/types'
 import { Grain } from './parts/Grain'
+import { isSending } from './record/box'
 import { Book } from './scenes/book/Book'
 import { Cover } from './scenes/cover/Cover'
 import { Goodbye } from './scenes/goodbye/Goodbye'
@@ -75,7 +76,14 @@ export function App({ game }: { game: Game }) {
           onHomework={onHomework}
         />
       ) : (
-        <Play page={page} game={game} course={COURSES[course]} progress={progress} onBook={() => setBook(course)} />
+        <Play
+          page={page}
+          game={game}
+          course={COURSES[course]}
+          progress={progress}
+          onBook={() => setBook(course)}
+          canSend={isSending()}
+        />
       )}
       {book && <Book progress={save.courses[book]} onClose={() => setBook(null)} />}
     </div>

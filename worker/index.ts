@@ -1,14 +1,11 @@
-// 遊んだ記録の受け口。画面のファイルは Cloudflare が配るので、ここに来るのは /api/ だけ。
-// 読み出す口は作らない。記録を見るのは、鍵を持つ人だけ（cf d1 query）
-import { isDay, isDevice, MOST_BYTES } from '../src/record/plays'
+// 遊びのログの受け口。画面のファイルは Cloudflare が配るので、ここに来るのは /api/ だけ。
+// 読み出す口は作らない。ログを見るのは、鍵を持つ人だけ（npm run log）
+import { isBatch, isDevice, MOST_BYTES } from '../src/record/log'
 
 type Env = { DB: D1Database; LIMIT: RateLimit }
 
-/** 記録を残しておく日数 */
+/** ログを残しておく日数 */
 const KEEP_DAYS = 180
-
-/** 世界でいちばん早い所の、今日。これより先の日付を受け取ると、180日たっても消えない */
-const latestDay = () => new Date(Date.now() + 14 * 3_600_000).toISOString().slice(0, 10)
 
 const answer = (status: number) => new Response(null, { status })
 
@@ -23,16 +20,19 @@ async function readJson(request: Request): Promise<unknown> {
 }
 
 async function keep(value: unknown, db: D1Database) {
-  if (!isDay(value) || value.day > latestDay()) return answer(400)
-  const { device, day, version, ...body } = value
+  if (!isBatch(value)) return answer(400)
   await db.batch([
+    // 返事が届かずに同じ物がもう一度来ても、2つにしない
     db
       .prepare(
-        `INSERT INTO plays (device, day, version, body) VALUES (?, ?, ?, ?)
-         ON CONFLICT (device, day) DO UPDATE SET version = excluded.version, body = excluded.body`,
+        `INSERT INTO log (device, n, at, what, detail, received)
+         SELECT ?, value ->> 'n', value ->> 'at', value ->> 'what',
+           json_remove(value, '$.n', '$.at', '$.what'), date('now')
+         FROM json_each(?) WHERE true
+         ON CONFLICT (device, n) DO NOTHING`,
       )
-      .bind(device, day, version, JSON.stringify(body)),
-    db.prepare(`DELETE FROM plays WHERE day < date('now', ?)`).bind(`-${KEEP_DAYS} days`),
+      .bind(value.device, JSON.stringify(value.lines)),
+    db.prepare(`DELETE FROM log WHERE received < date('now', ?)`).bind(`-${KEEP_DAYS} days`),
   ])
   return answer(204)
 }
@@ -40,13 +40,13 @@ async function keep(value: unknown, db: D1Database) {
 async function forget(value: unknown, db: D1Database) {
   const device = typeof value === 'object' && value !== null ? Reflect.get(value, 'device') : null
   if (!isDevice(device)) return answer(400)
-  await db.prepare('DELETE FROM plays WHERE device = ?').bind(device).run()
+  await db.prepare('DELETE FROM log WHERE device = ?').bind(device).run()
   return answer(204)
 }
 
 export default {
   async fetch(request, env): Promise<Response> {
-    if (new URL(request.url).pathname !== '/api/plays') return answer(404)
+    if (new URL(request.url).pathname !== '/api/log') return answer(404)
     const act = { POST: keep, DELETE: forget }[request.method]
     if (!act) return answer(405)
     // よそのページから送らせない。この種類の中身は、ブラウザが先に許しを聞きに来て、ここが断る

@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { expect } from 'vitest'
 import type { ColumnQuestion, Figure, Question, Rich, RichPart, Skill, ThinkingQuestion } from '../src/lessons/types'
-import { seeded } from './seeded'
+import { seeded } from '../src/lessons/random'
 
 const html = readFileSync(new URL('../old/index.html', import.meta.url), 'utf8')
 export const between = (from: string, to: string) => {
