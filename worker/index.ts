@@ -27,18 +27,21 @@ async function readJson(request: Request): Promise<unknown> {
 
 async function keep(value: unknown, db: D1Database) {
   if (!isBatch(value)) return answer(400)
+  const keepOnly = `-${KEEP_DAYS} days`
   await db.batch([
-    // 返事が届かずに同じ物がもう一度来ても、2つにしない
+    // 返事が届かずに同じ物がもう一度来ても、2つにしない。消した端末の物は、後から着いても入れない
+    // （返事は 204 のまま。端末は送れたことにして、送り直さない）
     db
       .prepare(
         `INSERT INTO log (device, n, at, what, detail, received)
          SELECT ?, value ->> 'n', value ->> 'at', value ->> 'what',
            json_remove(value, '$.n', '$.at', '$.what'), date('now')
-         FROM json_each(?) WHERE true
+         FROM json_each(?) WHERE NOT EXISTS (SELECT 1 FROM forgotten WHERE device = ?)
          ON CONFLICT (device, n) DO NOTHING`,
       )
-      .bind(value.device, JSON.stringify(value.lines)),
-    db.prepare(`DELETE FROM log WHERE received < date('now', ?)`).bind(`-${KEEP_DAYS} days`),
+      .bind(value.device, JSON.stringify(value.lines), value.device),
+    db.prepare(`DELETE FROM log WHERE received < date('now', ?)`).bind(keepOnly),
+    db.prepare(`DELETE FROM forgotten WHERE received < date('now', ?)`).bind(keepOnly),
   ])
   return answer(204)
 }
@@ -46,7 +49,10 @@ async function keep(value: unknown, db: D1Database) {
 async function forget(value: unknown, db: D1Database) {
   const device = typeof value === 'object' && value !== null ? Reflect.get(value, 'device') : null
   if (!isDevice(device)) return answer(400)
-  await db.prepare('DELETE FROM log WHERE device = ?').bind(device).run()
+  await db.batch([
+    db.prepare(`INSERT INTO forgotten VALUES (?, date('now')) ON CONFLICT (device) DO NOTHING`).bind(device),
+    db.prepare('DELETE FROM log WHERE device = ?').bind(device),
+  ])
   return answer(204)
 }
 
