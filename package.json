@@ -9,7 +9,7 @@
     "storybook": "storybook dev -p 6006 --no-open",
     "check": "npm run lock && npm run lint && npm run type && npm test && npm run build",
     "lock": "npm ci --dry-run --os=linux --cpu=x64 --libc=glibc",
-    "lint": "oxlint --deny-warnings && oxfmt --check .",
+    "lint": "node scripts/private.ts && oxlint --deny-warnings && oxfmt --check .",
     "fix": "oxlint --fix && oxfmt .",
     "type": "tsc --noEmit && tsc --noEmit -p worker",
     "test": "vitest run",

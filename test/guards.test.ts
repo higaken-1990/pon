@@ -13,6 +13,7 @@ import {
 } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
+import { SECRETS } from '../scripts/private.ts'
 
 const root = join(import.meta.dirname, '..')
 let dir: string
@@ -114,14 +115,9 @@ const written = () =>
     )
     .map((file) => ({ file, text: readFileSync(join(root, file), 'utf8') }))
 
+/** コミットの名義と文と履歴は scripts/private.ts が見る */
 describe('公開してはいけない物が無い', () => {
-  // 見つける式そのものが引っかからないように、字を分けて書く
-  test.each([
-    ['鍵', /gh[pousr]_\w{20,}|github_pat_\w{20,}|sk-[\w-]{20,}|AKIA[0-9A-Z]{16}|AIza[\w-]{30,}|xox[abp]-[\w-]{10,}/],
-    ['秘密の鍵のファイル', /-{5}BEGIN [A-Z ]*PRIVATE KEY/],
-    ['メールアドレス', /[\w.+-]+@[\w-]+\.(?:com|jp|net|org|dev|io)\b/],
-    ['手元の置き場所', /\/(?:Users|home)\/[a-z][\w.]+\//],
-  ])('%s', (_, secret) => {
+  test.each(SECRETS)('%s', (_, secret) => {
     const files = written()
     expect(files.length).toBeGreaterThan(100)
     expect(files.filter(({ text }) => secret.test(text)).map(({ file }) => file)).toEqual([])

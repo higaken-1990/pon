@@ -15,6 +15,6 @@
     "skipLibCheck": true,
     "allowImportingTsExtensions": true
   },
-  "include": ["src", "test", "e2e", "moving", ".storybook", "*.ts"],
+  "include": ["src", "test", "e2e", "moving", "scripts", ".storybook", "*.ts"],
   "exclude": ["cloudflare.config.ts"]
 }
