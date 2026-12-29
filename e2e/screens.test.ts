@@ -59,6 +59,8 @@ test.concurrent.for([
   await look('宿題の紙')
   await press('もどる')
   await press('ひょうしへ')
+  await page.getByRole('button', { name: 'しゅくだいの かみを つくる' }).waitFor()
+  await look('宿題が作れる時の表紙')
 
   await press(/^3年生コース 3年生で/)
   await child.teach()
@@ -79,7 +81,7 @@ test.concurrent.for([
 
   await press('おわる')
   await press('ひょうしへ')
-  await press('おうちの方へ（記録を送っています）')
+  await press('おうちの方へ')
   await look('おうちの方へ')
   await press('コースを さいしょから')
   await look('さいしょから')

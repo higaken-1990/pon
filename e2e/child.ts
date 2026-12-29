@@ -44,7 +44,13 @@ function watch(context: BrowserContext, page: Page, urls: readonly string[]) {
 /** 新しい端末で開く */
 export async function sitDown({ size = TABLET, save, sends = false, from }: Options = {}) {
   const url = inject('url')
-  const context = await browser.newContext({ viewport: size, acceptDownloads: true })
+  // 1つの送り主が1分に送れる数を、テストどうしで分け合わない。本物では Cloudflare が付けるので、手元だけ
+  const sender = url.startsWith('http://localhost') && { 'cf-connecting-ip': crypto.randomUUID() }
+  const context = await browser.newContext({
+    viewport: size,
+    acceptDownloads: true,
+    ...(sender && { extraHTTPHeaders: sender }),
+  })
   await context.addInitScript(
     ([speed, stored, quiet]) => {
       const wait = window.setTimeout.bind(window)

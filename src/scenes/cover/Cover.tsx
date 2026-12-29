@@ -8,7 +8,6 @@ import { InkFrame } from '../../parts/Ink'
 import { InkButton } from '../../parts/InkButton'
 import { Pon } from '../../parts/Pon'
 import { petalsInk, spiralInk } from '../../parts/strokes'
-import { isSending } from '../../record/box'
 import { effects, wakeAudio } from '../../sound/audio'
 import { hasEnglishVoice, speak, waitForVoices } from '../../sound/voice'
 
@@ -153,20 +152,22 @@ export function Cover({ save, onSubject, onOpen, onBook, onHomework, onParents }
       </ul>
       <footer>
         {save.subject === 'eigo' && <VoiceCheck />}
-        <div className="links">
-          {onHomework && (
-            <InkButton tone="link" onPress={onHomework}>
-              しゅくだいの かみを つくる
-            </InkButton>
-          )}
-          {install && (
-            <InkButton tone="link" onPress={install}>
-              アプリとして いれる
-            </InkButton>
-          )}
-          <InkButton tone="link" onPress={onParents}>
-            おうちの方へ{isSending() && '（記録を送っています）'}
+        <div className="bottom">
+          <InkButton tone="small" onPress={onParents}>
+            おうちの方へ
           </InkButton>
+          <div className="links">
+            {onHomework && (
+              <InkButton tone="link" onPress={onHomework}>
+                しゅくだいの かみを つくる
+              </InkButton>
+            )}
+            {install && (
+              <InkButton tone="link" onPress={install}>
+                アプリとして いれる
+              </InkButton>
+            )}
+          </div>
         </div>
       </footer>
     </main>

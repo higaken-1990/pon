@@ -45,7 +45,7 @@ const call = (from: string, method: string, body: unknown, type = 'application/j
 
 test.concurrent('やめた端末からは、開き直して遊んでも1つも送らない', async () => {
   const child = await sitDown({ sends: true })
-  await child.press('おうちの方へ（記録を送っています）')
+  await child.press('おうちの方へ')
   await child.press('やめて、記録を消す')
   await child.page.getByText('いまは、送っていません。').waitFor()
   const calls: string[] = []
@@ -53,7 +53,7 @@ test.concurrent('やめた端末からは、開き直して遊んでも1つも�
     if (request.url().includes('/api/')) calls.push(request.url())
   })
   await child.page.reload()
-  await child.page.getByRole('button', { name: 'おうちの方へ', exact: true }).waitFor()
+  await child.page.locator('.cover').waitFor()
   await child.press(/^1年生コース 1年生で/)
   await child.hatch()
   await child.until('asking')
@@ -97,7 +97,7 @@ test.concurrent('何も選ばなくても、開いた時と画面を閉じた時
   await page.reload()
   // 開き直した所も分かる。版や画面の大きさが変わっているかもしれないので
   await vi.waitFor(() => expect(rows(device).filter(({ what }) => what === 'start')).toHaveLength(2))
-  await press('おうちの方へ（記録を送っています）')
+  await press('おうちの方へ')
   await page.getByText('いまは、送っています。').waitFor()
   await press('やめて、記録を消す')
   await page.getByText('いまは、送っていません。').waitFor()

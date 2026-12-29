@@ -328,6 +328,17 @@
   font-size: clamp(24px, 5cqmin, 42px);
   color: var(--color-redpen-deep);
 }
+.cover .bottom {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cover .bottom .ink-button {
+  flex: none;
+}
+.cover .bottom .links {
+  flex: 1;
+}
 .course .links,
 .cover footer {
   background: --alpha(var(--color-paper) / 82%);
