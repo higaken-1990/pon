@@ -95,7 +95,10 @@ describe('「送る」を選んだ端末', () => {
     expect(sent.map(({ body }) => numbers(body.lines))).toEqual([[1], [2]])
   })
   test('多ければ分けて送る。ためる量には上限があり、古い物から捨てる', async () => {
-    for (let index = 0; index < 3004; index++) put(notes.press)
+    // 1つずつためると遅いので、上限の手前までは先に入れておく
+    const lines = Array.from({ length: 2999 }, (_, index) => ({ ...notes.press, n: index + 1, at: 1 }))
+    store.set('pon-log', JSON.stringify({ ...JSON.parse(store.get('pon-log') ?? ''), next: 3000, lines }))
+    for (let index = 0; index < 6; index++) put(notes.press)
     expect(kept()).toHaveLength(3000)
     expect(kept()[0]?.n).toBe(6)
     await send()

@@ -139,6 +139,17 @@ describe('GitHub Actions', () => {
     expect(uses.length).toBeGreaterThan(4)
     expect(uses.filter((name) => !name.startsWith('./') && !/@[0-9a-f]{40}$/.test(name))).toEqual([])
   })
+  test('分けて流しても、npm run check にある物を全部流す', () => {
+    const { check }: Record<string, string> = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).scripts
+    const runs = [
+      ...(flows.find(({ file }) => file.endsWith('check.yml'))?.text.matchAll(/ run: (.*)/g) ?? []),
+    ].flatMap(([, run]) => run?.split(' && ') ?? [])
+    expect(runs).toEqual(expect.arrayContaining((check ?? '').split(' && ').filter((each) => each !== 'npm test')))
+    // テストは種類で分ける。最後の1台は「ほかの台が流した物のほか全部」
+    const named = runs.flatMap((run) => run.match(/^npm test -- --project (\w+)$/)?.[1] ?? [])
+    expect(named).not.toEqual([])
+    expect(runs).toContain(`npm test -- ${named.map((name) => `--project '!${name}'`).join(' ')}`)
+  })
   test.each(flows)('$file は、初めは読むだけ。外の人の変更では動かさない', ({ text }) => {
     expect(text).toMatch(/^permissions:\n {2}contents: read\n(?=\S)/m)
     expect(text).not.toMatch(/pull_request_target|workflow_run/)
