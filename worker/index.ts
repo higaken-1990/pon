@@ -10,10 +10,16 @@ const KEEP_DAYS = 180
 const answer = (status: number) => new Response(null, { status })
 
 async function readJson(request: Request): Promise<unknown> {
-  const text = await request.text()
-  if (text.length > MOST_BYTES) return null
+  const parts: Uint8Array[] = []
+  let size = 0
+  // 全部を受け取ってから測ると、大きい物でメモリを使い切られる。超えた所で受け取るのをやめる
+  for await (const part of request.body ?? []) {
+    size += part.length
+    if (size > MOST_BYTES) return null
+    parts.push(part)
+  }
   try {
-    return JSON.parse(text)
+    return JSON.parse(await new Blob(parts).text())
   } catch {
     return null
   }

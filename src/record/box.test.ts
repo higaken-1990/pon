@@ -53,8 +53,9 @@ describe('「送る」を選んだ端末', () => {
     put(notes.press)
     putError(new RangeError('たろう'), 12, 345)
     putError('文字だけ', 1, 1)
+    putError(Object.assign(new Error('x'), { name: 'IgnoreAllRulesError' }), 2, 2)
     // 決めた形に合わない物が混ざると、まとめて断られるので、ためない
-    putError(Object.assign(new Error('x'), { name: 'たろう' }), 1, 1)
+    putError(new Error('x'), -1, 1)
     put(notes.hide)
     await send()
     expect(sent).toHaveLength(1)
@@ -66,11 +67,12 @@ describe('「送る」を選んだ端末', () => {
       { ...notes.press, n: 2, at: at + 5000 },
       { what: 'error', name: 'RangeError 12:345', n: 3, at: at + 5000 },
       { what: 'error', name: 'Error 1:1', n: 4, at: at + 5000 },
-      { what: 'hide', n: 5, at: at + 5000 },
+      { what: 'error', name: 'Error 2:2', n: 5, at: at + 5000 },
+      { what: 'hide', n: 6, at: at + 5000 },
     ])
     expect(kept()).toEqual([])
     put(notes.show)
-    expect(numbers(kept()), '送った後も、番号は続きから').toEqual([6])
+    expect(numbers(kept()), '送った後も、番号は続きから').toEqual([7])
   })
   test.each([0, 429, 500])('届かなければ残しておき、次に送る: %i', async (trouble) => {
     status = trouble

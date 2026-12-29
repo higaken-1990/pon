@@ -140,6 +140,22 @@ test.concurrent('受け口は、決めた形のほかは何も受け取らない
   expect(rows(device)).toEqual([])
 })
 
+test.concurrent('受け口は、大きすぎる物を、終わりまで待たずに断る', async () => {
+  const endless = new ReadableStream({
+    start: (stream) => stream.enqueue(new Uint8Array(MOST_BYTES + 1).fill(32)),
+  })
+  // 流しながら送る時に要る duplex は、ブラウザの型にまだ無い
+  const half = { duplex: 'half' }
+  const response = await fetch(`${inject('url')}api/log`, {
+    ...half,
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'cf-connecting-ip': crypto.randomUUID() },
+    body: endless,
+    signal: AbortSignal.timeout(10_000),
+  })
+  expect(response.status).toBe(400)
+})
+
 test.concurrent('同じ所から続けて送られたら、断る', async () => {
   const from = crypto.randomUUID()
   const answers = await Promise.all(Array.from({ length: 40 }, () => call(from, 'DELETE', { device: 'x' })))

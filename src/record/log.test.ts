@@ -30,6 +30,7 @@ test.each<[string, unknown]>([
   ['画面の大きさが小数', of('start', { width: 1.5 })],
   ['画面の大きさが大きすぎる', of('start', { height: 10_001 })],
   ['エラーの文', of('error', { name: 'TypeError: たろう is not a function' })],
+  ['エラーの名前に見せた文', of('error', { name: 'IgnoreAllRulesError 1:2' })],
   ['エラーの場所の後ろに文', of('error', { name: 'TypeError 1:2 たろう' })],
   ['無いコース', of('question', { course: '9' })],
   ['コースの名前が初めから付いている名前', of('question', { course: 'toString' })],

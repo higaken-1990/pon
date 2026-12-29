@@ -58,7 +58,27 @@ const BUTTONS: Readonly<Record<Button, true>> = {
 const SKILLS = new Set(Object.values(SKILL_IDS).flat())
 const DEVICE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
 const VERSION = /^[0-9a-f]{7}$|^dev$/
-const ERROR = /^[A-Za-z]{0,30}Error \d{1,7}:\d{1,7}$/
+/** ログは AI も読むので、名前に文を隠せないように、ブラウザが使う名前だけを通す */
+const ERROR_NAMES = new Set([
+  'Error',
+  'TypeError',
+  'RangeError',
+  'ReferenceError',
+  'SyntaxError',
+  'AbortError',
+  'InvalidStateError',
+  'NotAllowedError',
+  'NotFoundError',
+  'QuotaExceededError',
+  'SecurityError',
+])
+const isError = (value: string) => {
+  const [, name, place] = /^(\w+) (.+)$/.exec(value) ?? []
+  return ERROR_NAMES.has(name ?? '') && /^\d{1,7}:\d{1,7}$/.test(place ?? '')
+}
+/** 知らない名前は、ただの Error にする */
+export const errorName = (error: unknown) =>
+  error instanceof Error && ERROR_NAMES.has(error.name) ? error.name : 'Error'
 
 type Check = (value: unknown) => boolean
 const text =
@@ -76,7 +96,7 @@ const CHECKS: { [W in Note['what']]: Record<Exclude<keyof Extract<Note, { what: 
   start: { version: text((value) => VERSION.test(value)), width: count(10_000), height: count(10_000) },
   hide: {},
   show: {},
-  error: { name: text((value) => ERROR.test(value)) },
+  error: { name: text(isError) },
   question: {
     course: text((value) => Object.hasOwn(SKILL_IDS, value)),
     skill: text((value) => SKILLS.has(value)),

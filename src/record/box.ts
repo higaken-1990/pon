@@ -1,5 +1,5 @@
 // ログを端末にためて、受け口に送る。「送る」を選んだ端末だけが、この箱を持つ
-import { isDevice, isLine, MOST_LINES, type Line, type Note } from './log'
+import { errorName, isDevice, isLine, MOST_LINES, type Line, type Note } from './log'
 
 const STORAGE_KEY = 'pon-log'
 /** 電波が無いまま、これより多くたまったら、古い物から捨てる */
@@ -42,7 +42,7 @@ export const putStart = () =>
   put({ what: 'start', version: __VERSION__, width: Math.round(innerWidth), height: Math.round(innerHeight) })
 
 export const putError = (error: unknown, line: number, column: number) =>
-  put({ what: 'error', name: `${error instanceof Error ? error.name : 'Error'} ${line}:${column}` })
+  put({ what: 'error', name: `${errorName(error)} ${line}:${column}` })
 
 export function startSending() {
   if (isSending()) return
