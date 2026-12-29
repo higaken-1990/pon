@@ -17,9 +17,18 @@ export default defineConfig({
       manifest: {
         name: 'ポンのやらかし',
         short_name: 'ポンのやらかし',
+        description: 'まちがえる ポンに べんきょうを おしえる ゲーム',
         lang: 'ja',
+        // 最初の版と同じ値のまま変えない。変わると、ホーム画面に入れてあるアプリが別のアプリとして扱われる
+        id: '/pon/index.html',
+        start_url: '/pon/index.html',
         display: 'fullscreen',
-        icons: [{ src: 'icon.png', sizes: '512x512', type: 'image/png', purpose: 'any' }],
+        background_color: '#ffffff',
+        theme_color: '#ffffff',
+        icons: [
+          { src: 'icon.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: 'icon.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
       },
     }),
   ],
