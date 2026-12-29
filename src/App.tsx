@@ -53,7 +53,7 @@ export function App({ game }: { game: Game }) {
     <div className="notebook">
       <Grain />
       {parents ? (
-        <Parents onBack={() => setParents(false)} />
+        <Parents save={save} onStartOver={(id) => game.startOver(id)} onBack={() => setParents(false)} />
       ) : homework ? (
         <Homework save={save} onBack={() => setHomework(false)} />
       ) : !page || !course || !progress ? (
@@ -61,7 +61,6 @@ export function App({ game }: { game: Game }) {
           save={save}
           onSubject={(subject) => game.chooseSubject(subject)}
           onOpen={(id) => void open(id)}
-          onStartOver={(id) => game.startOver(id)}
           onBook={setBook}
           onHomework={onHomework}
           onParents={() => setParents(true)}

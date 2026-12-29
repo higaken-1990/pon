@@ -44,7 +44,7 @@ test.concurrent('初めての子が、1問教えて、宿題の紙を作る。�
   expect(pdf.length).toBeGreaterThan(100_000)
 
   await page.reload()
-  await page.getByRole('button', { name: '1年生コースを さいしょから' }).waitFor()
+  await page.getByRole('button', { name: '1年生コースの ポンずかん' }).waitFor()
   await page.getByText('あと 1かいで そだつ').waitFor()
   expect((await child.saved())['1']).toMatchObject({ saved: 1, known: ['tasu'] })
   await child.leave()
@@ -71,6 +71,38 @@ test.concurrent('前の版で遊んだ記録の、続きから遊べる', async 
   expect(after['3'].saved).toBe(before['3'].saved + 1)
   expect(after['3'].known).toEqual(expect.arrayContaining(before['3'].known))
   expect(after['3'].got).toEqual(expect.arrayContaining(before['3'].got))
+  await child.leave()
+})
+
+test.concurrent('さいしょからは、おうちの方への中だけにあり、選んだコースだけが消える', async () => {
+  const played = { known: [], saved: 3, n: 3, f: 2, p: 0, b: 0, form: 'kado', got: ['kado'] }
+  const save = {
+    '1': { ...played, known: ['tasu'] },
+    '3': { ...played, known: ['carry'] },
+    k1: played,
+    k3: played,
+    e3: played,
+  }
+  const child = await sitDown({ save: JSON.stringify(save) })
+  const { page, press } = child
+  const before = await child.saved()
+  await page.getByRole('button', { name: '3年生コースの ポンずかん' }).waitFor()
+  expect(await page.getByRole('button', { name: 'さいしょから' }).count(), '表紙には置かない').toBe(0)
+
+  await press(/^おうちの方へ/)
+  await press('コースを さいしょから')
+  await press('さんすう 3年生コース')
+  await page.getByText('「さんすう 3年生コース」を消しますか？').waitFor()
+  await press('やめる')
+  expect(await child.saved()).toEqual(before)
+  await press('さんすう 3年生コース')
+  await press('消す')
+  await page.getByText('「さんすう 3年生コース」を消しました。').waitFor()
+  expect(await page.getByRole('button', { name: 'さんすう 3年生コース' }).count()).toBe(0)
+  const { 3: erased, ...rest } = await child.saved()
+  expect(erased).toMatchObject({ saved: 0, known: [], got: [] })
+  const { 3: _, ...others } = save
+  expect(rest).toMatchObject(others)
   await child.leave()
 })
 

@@ -30,9 +30,6 @@ test.concurrent.for([
   }
 
   await look('表紙')
-  await press('1年生コースを さいしょから')
-  await look('けす前の確かめ')
-  await press('やめる')
   await press('こくご')
   await look('表紙のこくご')
   await press('えいご')
@@ -84,6 +81,21 @@ test.concurrent.for([
   await press('ひょうしへ')
   await press('おうちの方へ（記録を送っています）')
   await look('おうちの方へ')
+  await press('コースを さいしょから')
+  await look('さいしょから')
+  // 急いで2度押しても、「消す」には当たらない
+  const before = await child.saved()
+  const courses = page.getByRole('button', { name: /^(さんすう|こくご|えいご) / })
+  expect(await courses.count()).toBe(4)
+  for (let index = 0; index < 4; index++) {
+    await courses.nth(index).dblclick()
+    if (await page.getByRole('button', { name: 'やめる' }).isVisible()) await press('やめる')
+  }
+  expect(await child.saved()).toEqual(before)
+  await press('さんすう 1年生コース')
+  await look('消す前の確かめ')
+  await press('消す')
+  await look('消した後')
 
   expect(found).toEqual([])
   await child.leave()

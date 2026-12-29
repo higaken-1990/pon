@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { gaugeOf, lookOf, NEW_FORM_IDS, type CourseProgress, hasPlayed } from '../../game/growth'
+import { gaugeOf, lookOf, NEW_FORM_IDS, type CourseProgress } from '../../game/growth'
 import { gaugeText } from '../../game/lines'
 import type { SaveData, Subject } from '../../game/save'
 import { COURSES } from '../../lessons'
@@ -16,13 +16,12 @@ type Props = {
   save: SaveData
   onSubject: (subject: Subject) => void
   onOpen: (course: CourseId) => void
-  onStartOver: (course: CourseId) => void
   onBook: (course: CourseId) => void
   onHomework: (() => void) | null
   onParents: () => void
 }
 
-const SUBJECTS: readonly { id: Subject; name: string }[] = [
+export const SUBJECTS: readonly { id: Subject; name: string }[] = [
   { id: 'sansu', name: 'さんすう' },
   { id: 'kokugo', name: 'こくご' },
   { id: 'eigo', name: 'えいご' },
@@ -63,10 +62,8 @@ function CourseCard({
   course: { id, name, description },
   progress,
   onOpen,
-  onStartOver,
   onBook,
-}: { course: Course; progress: CourseProgress } & Pick<Props, 'onOpen' | 'onStartOver' | 'onBook'>) {
-  const [asking, setAsking] = useState(false)
+}: { course: Course; progress: CourseProgress } & Pick<Props, 'onOpen' | 'onBook'>) {
   return (
     <li className="course">
       <button type="button" className="open" onClick={() => onOpen(id)}>
@@ -78,34 +75,11 @@ function CourseCard({
           <span>{gaugeText(gaugeOf(progress))}</span>
         </span>
       </button>
-      {asking ? (
-        <div className="links" role="alert">
-          <p>ポンも ずかんも きえるよ？</p>
-          <InkButton tone="link" onPress={() => setAsking(false)}>
-            やめる
-          </InkButton>
-          <InkButton
-            tone="link"
-            onPress={() => {
-              onStartOver(id)
-              setAsking(false)
-            }}
-          >
-            けす
-          </InkButton>
-        </div>
-      ) : (
-        <div className="links">
-          <InkButton tone="link" label={`${name}の ポンずかん`} onPress={() => onBook(id)}>
-            ずかん {NEW_FORM_IDS.filter((id) => progress.met.includes(id)).length}/{NEW_FORM_IDS.length}
-          </InkButton>
-          {hasPlayed(progress) && (
-            <InkButton tone="link" label={`${name}を さいしょから`} onPress={() => setAsking(true)}>
-              さいしょから
-            </InkButton>
-          )}
-        </div>
-      )}
+      <div className="links">
+        <InkButton tone="link" label={`${name}の ポンずかん`} onPress={() => onBook(id)}>
+          ずかん {NEW_FORM_IDS.filter((id) => progress.met.includes(id)).length}/{NEW_FORM_IDS.length}
+        </InkButton>
+      </div>
     </li>
   )
 }
@@ -135,7 +109,7 @@ function VoiceCheck() {
   )
 }
 
-export function Cover({ save, onSubject, onOpen, onStartOver, onBook, onHomework, onParents }: Props) {
+export function Cover({ save, onSubject, onOpen, onBook, onHomework, onParents }: Props) {
   const install = useInstall()
   const courses = Object.values(COURSES).filter(({ subject }) => subject === save.subject)
   return (
@@ -173,7 +147,6 @@ export function Cover({ save, onSubject, onOpen, onStartOver, onBook, onHomework
             course={course}
             progress={save.courses[course.id]}
             onOpen={onOpen}
-            onStartOver={onStartOver}
             onBook={onBook}
           />
         ))}

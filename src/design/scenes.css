@@ -563,6 +563,29 @@
   flex-wrap: wrap;
   gap: 12px;
 }
+/* 「消す」は右の端に離す。コースは左に並べ、続けて2度押しても「消す」に当たらないようにする */
+.parents .column {
+  display: grid;
+  gap: 6px;
+}
+.parents .column > * {
+  justify-self: start;
+}
+.parents .apart {
+  display: flex;
+  justify-content: space-between;
+}
+@container (max-width: 480px) and (max-height: 700px) {
+  .parents {
+    gap: 4px;
+  }
+  .parents p {
+    line-height: 1.35;
+  }
+  .parents .answers {
+    gap: 6px 12px;
+  }
+}
 
 /* 前の URL に置く、ひっこしの お知らせ */
 .moving {

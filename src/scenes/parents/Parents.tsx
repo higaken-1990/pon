@@ -1,10 +1,16 @@
 import { useState } from 'react'
+import type { SaveData } from '../../game/save'
+import type { CourseId } from '../../lessons/types'
 import { InkButton } from '../../parts/InkButton'
 import { Slip } from '../../parts/Slip'
 import { isSending, send, startSending, stopSending } from '../../record/box'
+import { StartOver } from './StartOver'
 
-/** おうちの人が、遊んだ記録を送るかどうかを決める所。何も選ばなければ送る */
-export function Parents({ onBack }: { onBack: () => void }) {
+type Props = { save: SaveData; onStartOver: (course: CourseId) => void; onBack: () => void }
+
+/** おうちの人が、遊んだ記録を送るかどうかを決め、コースを最初に戻す所。何も選ばなければ送る */
+export function Parents({ save, onStartOver, onBack }: Props) {
+  const [starting, setStarting] = useState(false)
   const [sending, setSending] = useState(isSending)
   const [failed, setFailed] = useState(false)
   const stop = async () => {
@@ -12,6 +18,7 @@ export function Parents({ onBack }: { onBack: () => void }) {
     setFailed(!stopped)
     setSending(!stopped)
   }
+  if (starting) return <StartOver save={save} onStartOver={onStartOver} onBack={() => setStarting(false)} />
   return (
     <main className="parents">
       <h1>おうちの方へ</h1>
@@ -49,6 +56,9 @@ export function Parents({ onBack }: { onBack: () => void }) {
         )}
         <InkButton tone="main" onPress={onBack}>
           ポンであそぶ
+        </InkButton>
+        <InkButton tone="link" onPress={() => setStarting(true)}>
+          コースを さいしょから
         </InkButton>
       </div>
     </main>
