@@ -1,0 +1,107 @@
+// 子どもの代わりに、本物の画面を触る
+import { chromium, type Browser, type BrowserContext, type Page } from 'playwright'
+import { afterAll, beforeAll, expect, inject } from 'vitest'
+
+const TABLET = { width: 800, height: 1180 }
+/** せりふや間を待つ時間を、何倍で進めるか */
+const SPEED = 8
+
+/** 保存の中で、テストが見る所 */
+type Saved = Record<'1' | '3', { saved: number; known: string[]; got: string[] }>
+type Options = { size?: { width: number; height: number }; save?: string }
+export type Child = Awaited<ReturnType<typeof sitDown>>
+
+let browser: Browser
+/** ファイルごとに1度呼ぶ */
+export function useBrowser() {
+  beforeAll(async () => {
+    browser = await chromium.launch({ channel: 'chrome' })
+  })
+  afterAll(() => browser.close())
+}
+
+/** エラー、止められた読み込み、外への通信。どのテストでも、1つも無いこと */
+function watch(context: BrowserContext, page: Page, url: string) {
+  const troubles: string[] = []
+  page.on('pageerror', (error) => troubles.push(`エラー ${error.message}`))
+  page.on('console', (message) => {
+    if (message.type() === 'error') troubles.push(`エラー ${message.text()}`)
+  })
+  context.on('request', (request) => {
+    const to = request.url()
+    if (!to.startsWith(url) && !/^(data|blob):/.test(to)) troubles.push(`外への通信 ${to}`)
+  })
+  return troubles
+}
+
+/** 新しい端末で開く */
+export async function sitDown({ size = TABLET, save }: Options = {}) {
+  const url = inject('url')
+  const context = await browser.newContext({ viewport: size, acceptDownloads: true })
+  await context.addInitScript(
+    ([speed, stored]) => {
+      const wait = window.setTimeout.bind(window)
+      window.setTimeout = ((run: TimerHandler, ms = 0, ...rest: unknown[]) =>
+        wait(run, ms / speed, ...rest)) as typeof window.setTimeout
+      if (stored !== undefined && localStorage.getItem('pon') === null) localStorage.setItem('pon', stored)
+    },
+    [SPEED, save] as const,
+  )
+  const page = await context.newPage()
+  page.setDefaultTimeout(15_000)
+  const troubles = watch(context, page, url)
+  await page.goto(url)
+  await page.locator('.cover').waitFor()
+
+  const phase = () => page.locator('.tool').getAttribute('data-phase')
+  const until = (name: string) => page.locator(`.tool[data-phase=${name}]`).waitFor()
+  const press = (name: string | RegExp) => page.getByRole('button', { name }).click()
+  /** 当たるまで、上から順に押す */
+  const pressUntilNot = async (name: string) => {
+    while ((await phase()) === name) {
+      await page.locator('.tool .ink-button:enabled').first().click()
+      await page.waitForTimeout(50)
+    }
+  }
+
+  return {
+    context,
+    page,
+    phase,
+    until,
+    press,
+    /** まちがいを囲み、答えとわけを教えて、はなまるを待つ所まで */
+    async teach() {
+      await until('asking')
+      await press('まって！')
+      const lines = page.locator('.board button.line')
+      for (let row = 0; row < (await lines.count()) && (await phase()) === 'waiting'; row++) {
+        await lines.nth(row).click()
+        await page.waitForTimeout(50)
+      }
+      await until('choosing')
+      await pressUntilNot('choosing')
+      await until('teaching')
+      await pressUntilNot('teaching')
+      await until('praise')
+    },
+    /** 紙のまん中に、指でぐるぐるとかく */
+    async drawFlower(size: number) {
+      const box = await page.locator('.pad').boundingBox()
+      if (!box) throw new Error('かく紙が無い')
+      const [x, y] = [box.x + box.width / 2, box.y + box.height / 2]
+      await page.mouse.move(x, y)
+      await page.mouse.down()
+      for (let step = 0; step <= 60; step++) {
+        const radius = (size * step) / 60
+        await page.mouse.move(x + Math.cos(step * 0.3) * radius, y + Math.sin(step * 0.3) * radius)
+      }
+      await page.mouse.up()
+    },
+    saved: (): Promise<Saved> => page.evaluate(() => JSON.parse(localStorage.getItem('pon') ?? 'null')),
+    async leave() {
+      await context.close()
+      expect(troubles).toEqual([])
+    },
+  }
+}

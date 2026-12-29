@@ -1,0 +1,116 @@
+// 公開するのと同じ物を、子どもと同じように触る。ここが通らない版は公開されない
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { expect, inject, test } from 'vitest'
+import { sitDown, useBrowser } from './child'
+
+useBrowser()
+const oldSave = readFileSync(join(import.meta.dirname, 'saveFromOldVersion.json'), 'utf8')
+
+test.concurrent('初めての子が、1問教えて、宿題の紙を作る。開き直しても続きから', async () => {
+  const child = await sitDown()
+  const { page, press } = child
+  await press(/^1年生コース 1年生で/)
+  await child.teach()
+
+  await child.drawFlower(10)
+  await page.waitForTimeout(200)
+  expect(await child.phase(), '小さい線では、はなまるにならない').toBe('praise')
+  await child.drawFlower(110)
+  await child.until('ready')
+  await page.getByText('はなまる 1こめ').waitFor()
+
+  await press('つぎの ページ')
+  await child.until('opening')
+  await press('おわる')
+  await page.getByRole('heading', { name: 'きょうは 1もん おしえた！' }).waitFor()
+
+  await press('しゅくだいの かみを つくる')
+  await page.locator('.picks button').first().click()
+  await page.locator('.homework img').waitFor()
+  // 端末の共有は開けないので、渡された物だけ見て断る。断られたら、保存に切り替わる
+  await page.evaluate(() => {
+    navigator.canShare = () => true
+    navigator.share = async (data) => {
+      document.title = data?.files?.[0]?.type ?? ''
+      throw new DOMException('共有できない端末', 'NotAllowedError')
+    }
+  })
+  const [download] = await Promise.all([page.waitForEvent('download'), press('PDFを おくる・ほぞんする')])
+  expect(await page.title(), '共有に PDF を渡す').toBe('application/pdf')
+  const pdf = readFileSync(await download.path())
+  expect(pdf.subarray(0, 5).toString()).toBe('%PDF-')
+  expect(pdf.length).toBeGreaterThan(100_000)
+
+  await page.reload()
+  await page.getByRole('button', { name: '1年生コースを さいしょから' }).waitFor()
+  await page.getByText('あと 1かいで そだつ').waitFor()
+  expect((await child.saved())['1']).toMatchObject({ saved: 1, known: ['tasu'] })
+  await child.leave()
+})
+
+test.concurrent('前の版で遊んだ記録の、続きから遊べる', async () => {
+  const child = await sitDown({ save: oldSave })
+  const { page } = child
+  await page.getByRole('button', { name: '3年生コースの ポンずかん' }).getByText('2/19').waitFor()
+  expect(await page.evaluate(() => localStorage.getItem('pon-before-rebuild'))).toBe(oldSave)
+
+  const before = JSON.parse(oldSave)
+  await child.press(/^3年生コース 3年生で/)
+  await child.teach()
+  await child.press('かわりに かいて もらう')
+  await page.getByText('はなまる 4こめ').waitFor()
+  const after = await child.saved()
+  expect(after['3'].saved).toBe(before['3'].saved + 1)
+  expect(after['3'].known).toEqual(expect.arrayContaining(before['3'].known))
+  expect(after['3'].got).toEqual(expect.arrayContaining(before['3'].got))
+  expect(await page.evaluate(() => localStorage.getItem('pon-before-rebuild'))).toBe(oldSave)
+  await child.leave()
+})
+
+test.concurrent('電波が無くても、字が出て、遊べる', async () => {
+  const child = await sitDown()
+  const { page, context } = child
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  await page.reload()
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null)
+  await context.setOffline(true)
+  await page.reload()
+  await child.press(/^1年生コース 1年生で/)
+  await child.teach()
+  const fonts = await page.evaluate(async () => {
+    const loaded = await Promise.all([...document.fonts].map((font) => font.load()))
+    return loaded.map(({ status }) => status)
+  })
+  expect(fonts).toEqual(['loaded', 'loaded', 'loaded'])
+  await child.leave()
+})
+
+test.concurrent('ホーム画面に入れてあるアプリが、同じアプリのまま', async () => {
+  const child = await sitDown()
+  const session = await child.context.newCDPSession(child.page)
+  const { appId } = await session.send('Page.getAppId')
+  // 最初の版の値。変わると、入れてある子の端末では別のアプリになる
+  expect(appId).toBe(`${inject('url')}index.html`)
+  await child.leave()
+})
+
+test.concurrent('悪い物が混ざっても、外へ送れず、差し込んだプログラムも動かない', async () => {
+  const { context, page } = await sitDown()
+  // 外につながったことにしておく。それでも送れなければ、ブラウザが止めている
+  await context.route('https://example.com/**', (route) =>
+    route.fulfill({ body: 'ok', headers: { 'access-control-allow-origin': '*' } }),
+  )
+  const result = await page.evaluate(async () => {
+    const sent = await fetch('https://example.com/').then(
+      () => true,
+      () => false,
+    )
+    const script = document.createElement('script')
+    script.textContent = "document.title = '動いた'"
+    document.head.append(script)
+    return { sent, title: document.title }
+  })
+  expect(result).toEqual({ sent: false, title: 'ポンのやらかし' })
+  await context.close()
+})

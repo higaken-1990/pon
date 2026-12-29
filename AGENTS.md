@@ -5,6 +5,8 @@
 ## コマンド
 
 - `npm run check` … lint・型・テスト・組み立てを全部流す。**終わったと言う前に必ず通す**
+- `npx vitest run --project <名前>` … 一部だけ流す。`logic`（画面なし）、`parts`（部品の見本）、`screens`（遊ぶ画面の形）、`e2e`（公開する物を組み立てて触る）
+- `npm run safety` … 使っている部品に、知られた弱点やすり替えが無いか調べる。push のたびと、毎週 GitHub が流す
 - `npm run fix` … 書き方を自動で直す
 - `npm run fonts` … 使う字だけの字のファイルを作り直す。新しい漢字を使うと `test/fonts.test.ts` が落ちるので、その時に流す
 - `main` に push すると、GitHub Actions が `npm run check` を流し、通った時だけ公開版（https://higaken-1990.github.io/pon/）が入れ替わる。ほかのブランチは検査だけ
@@ -20,13 +22,18 @@
 | `src/design/`  | 値の正本は `theme.css`。ほかの css は、`theme.css` の名前だけを使う                            | －                                  |
 | `src/parts/`   | 画面の部品。1つにつき見本（`.stories.tsx`）を1つ置く                                           | `design` `lessons` の型             |
 | `src/scenes/`  | 画面。部品を並べる                                                                             | 全部                                |
+| `e2e/`         | 公開するのと同じ物を、子どもと同じように触るテスト。触り方は `child.ts`                        | －                                  |
 | `old/`         | 作り直す前の版。照らす相手。直さない                                                           | －                                  |
 
 ## 決まり
 
 機械が止めるもの（破ると `npm run check` が落ちる。止まること自体も `test/guards.test.ts` で確かめている）:
 どの問題でも枠からはみ出さず、押せて、字が重ならないこと（`src/scenes/play/layout.test.tsx` が全種類を4つの大きさの画面で測る）、
+表紙・図鑑・おわりなども同じ（`e2e/screens.test.ts`）、1問を教えて記録が残ること、前の版の記録の続き、電波なし（`e2e/play.test.ts`）、
+外との通信、HTML やプログラムの差し込み、鍵・メールアドレス・手元の置き場所の混入、固定していない GitHub Actions の部品、
 色や大きさの直書き、`theme.css` に無い名前、`style` の直書き、HTML の直接の差し込み、読んではいけない相手の読み込み、押せない・読みにくい部品。
+
+新しい決まりを作る時は、まず機械で止められないかを考える。止める仕組みを足したら、わざと破って落ちることを確かめる。
 
 機械が止められないもの:
 

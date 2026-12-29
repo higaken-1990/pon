@@ -4,6 +4,9 @@ on:
   push:
     branches-ignore: [main]
   workflow_call:
+  # 何も変えていなくても、使っている部品に新しく弱点が見つかることがある。週に1度調べる
+  schedule:
+    - cron: '0 0 * * 1'
 permissions:
   contents: read
 jobs:
@@ -19,3 +22,16 @@ jobs:
           node-version: 24
       - run: npm ci
       - run: npm run check
+  # 使っている部品に、知られた弱点が無く、すり替わってもいないこと
+  safety:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run safety

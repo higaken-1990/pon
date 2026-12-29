@@ -30,6 +30,35 @@
   "rules": {
     "typescript/no-explicit-any": "error",
     "react/no-danger": "error",
+    "react/jsx-no-target-blank": "error",
+    "no-eval": "error",
+    "no-implied-eval": "error",
+    "no-new-func": "error",
+    "no-script-url": "error",
+    "no-restricted-properties": [
+      "error",
+      {
+        "property": "innerHTML",
+        "message": "文字列を HTML として差し込まない"
+      },
+      {
+        "property": "outerHTML",
+        "message": "文字列を HTML として差し込まない"
+      },
+      {
+        "property": "insertAdjacentHTML",
+        "message": "文字列を HTML として差し込まない"
+      },
+      {
+        "property": "createContextualFragment",
+        "message": "文字列を HTML として差し込まない"
+      },
+      {
+        "object": "document",
+        "property": "write",
+        "message": "文字列を HTML として差し込まない"
+      }
+    ],
     "react/forbid-dom-props": [
       "error",
       {
@@ -80,13 +109,21 @@
     {
       "files": ["test/old.ts"],
       "rules": {
-        "typescript/no-explicit-any": "off"
+        "typescript/no-explicit-any": "off",
+        "no-new-func": "off"
       }
     },
     {
       "files": ["src/scenes/homework/Sheet.tsx"],
       "rules": {
         "better-tailwindcss/no-unknown-classes": "off"
+      }
+    },
+    {
+      "files": ["src/**/*.test.ts", "src/game/old-play.ts"],
+      "rules": {
+        "no-new-func": "off",
+        "no-restricted-properties": "off"
       }
     }
   ]
