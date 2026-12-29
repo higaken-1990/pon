@@ -1,3 +1,0 @@
-#!/bin/sh
-# 公開してはいけない物があれば、push を止める（npm run lint が、この置き場所を git に教える）
-exec node scripts/private.ts --push

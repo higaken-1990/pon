@@ -1,17 +1,19 @@
 // 公開してはいけない物が、コミットの名義・文・中身に無いか、履歴の最初から調べる。
-// npm run lint と、push の直前（.githooks/pre-push）と、GitHub の検査で流れる。push した後では、消しても番号で開けてしまう
+// npm run lint と、push の直前（.git/hooks/pre-push）と、GitHub の検査で流れる。push した後では、消しても番号で開けてしまう
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
-import { pathToFileURL } from 'node:url'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 type Kind = readonly [name: string, pattern: RegExp]
 
+const MAIL = 'メールアドレス'
 /** 見つける式そのものが引っかからないように、字を分けて書く */
 export const SECRETS: readonly Kind[] = [
   ['鍵', /gh[pousr]_\w{20,}|github_pat_\w{20,}|sk-[\w-]{20,}|AKIA[0-9A-Z]{16}|AIza[\w-]{30,}|xox[abp]-[\w-]{10,}/],
   ['秘密の鍵のファイル', /-{5}BEGIN [A-Z ]*PRIVATE KEY/],
   [
-    'メールアドレス',
+    MAIL,
     /(?<![\w.+-])(?!noreply@)[\w.+-]+@(?!users\.noreply\.github\.com)(?:[\w-]+\.)+(?:com|jp|net|org|dev|io|app|me|biz|info|co|ai)\b/,
   ],
   ['手元の置き場所', /\/(?:Users|home)\/[a-z][\w.]+\//],
@@ -22,7 +24,8 @@ const HOW_TO_FIX = `
 もう作ったコミットは、後から消すコミットを足しても履歴に残るので、push の前に、そのコミット自体を書き直す。
 鍵がもう push されていたら、消すより先に、その鍵を使えなくして作り直す`
 
-const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8', maxBuffer: 2 ** 30 })
+const git = (...args: string[]) =>
+  execFileSync('git', ['-c', 'core.quotePath=false', ...args], { encoding: 'utf8', maxBuffer: 2 ** 30 })
 
 /** GitHub の匿名用のアドレスで、名前もそこに入っている物と同じ。本名を止める代わりに、これだけを通す */
 export const isAnonymous = (name: string, email: string) =>
@@ -46,29 +49,56 @@ function ownWords(): Kind[] {
 function search(from: readonly string[]): string[] {
   if (from.length === 0) return []
   const kinds = [...SECRETS, ...ownWords()]
+  // 部品の作者のアドレスが入っている。git に除かせると、これだけを変えたコミットの名義も見なくなる
+  const lockKinds = kinds.filter(([name]) => name !== MAIL)
   const format = `--format=%x00${['%h', '%an', '%ae', '%cn', '%ce', '%B', ''].join('%x1f')}`
-  const log = git('log', '-p', '--no-color', '--diff-merges=first-parent', format, ...from, '--')
-  return log
+  return git('log', '-p', '--no-color', '--diff-merges=first-parent', format, ...from, '--')
     .split('\0')
     .slice(1)
     .flatMap((commit) => {
       const [id, author = '', authorMail = '', committer = '', committerMail = '', message = '', ...diff] =
         commit.split('\x1f')
       const found = new Set<string>()
-      const look = (text: string, place: string) => {
-        for (const [name, pattern] of kinds) if (pattern.test(text)) found.add(`${id} の${place}に、${name}`)
+      const look = (text: string, place: string, by: readonly Kind[]) => {
+        for (const [name, pattern] of by) if (pattern.test(text)) found.add(`${id} の${place}に、${name}`)
       }
       if (!isAnonymous(author, authorMail) || !isAnonymous(committer, committerMail))
         found.add(`${id} の名義が、匿名用ではない`)
-      look(message, '文')
-      let file = ''
+      look(message, '文', kinds)
+      let place = '中身'
+      let by: readonly Kind[] = kinds
       for (const line of diff.join('\x1f').split('\n')) {
-        if (line.startsWith('+++ ')) file = line.slice(6)
-        // 部品の作者のアドレスが入っている。git に除かせると、これだけを変えたコミットの名義も見なくなる
-        if (line.startsWith('+') && file !== 'package-lock.json') look(line.slice(1), `中身（${file}）`)
+        if (line.startsWith('diff --git ')) {
+          look(line, 'ファイルの名前', kinds)
+        } else if (line.startsWith('+++ ')) {
+          place = `中身（${line.slice(6)}）`
+          by = line === '+++ b/package-lock.json' ? lockKinds : kinds
+        } else if (line.startsWith('+')) {
+          look(line.slice(1), place, by)
+        } else if (/^Binary files .* and b\/.* differ$/.test(line) && !/\.(?:png|woff2) differ$/.test(line)) {
+          // 絵と字の形のほかは、字として読めない物を入れない
+          found.add(`${id} に、中身を調べられないファイル`)
+        }
       }
       return [...found]
     })
+}
+
+/**
+ * push の直前に、この検査を流すようにする。
+ * hook をリポジトリの中に置くと、よその人の枝を開いただけで、その中の hook が動く。だから .git の中に写す
+ */
+function watchPush(): string[] {
+  const hooks = join(git('rev-parse', '--git-common-dir').trim(), 'hooks')
+  if (git('rev-parse', '--git-path', 'hooks').trim() !== hooks)
+    return ['hook の置き場所が変えてあるので、push の前に調べられない。git config --unset core.hooksPath で戻す']
+  const hook = join(hooks, 'pre-push')
+  if (existsSync(hook) && !readFileSync(hook, 'utf8').includes('private.ts'))
+    return [`${hook} に別の hook があるので、push の前に調べられない`]
+  mkdirSync(hooks, { recursive: true })
+  copyFileSync(fileURLToPath(import.meta.url), join(hooks, 'private.ts'))
+  writeFileSync(hook, '#!/bin/sh\nexec node "$(dirname "$0")/private.ts" --push\n', { mode: 0o755 })
+  return []
 }
 
 function check(): string[] {
@@ -77,17 +107,19 @@ function check(): string[] {
     const ids = readFileSync(0, 'utf8')
       .split('\n')
       .map((line) => line.split(' ')[1] ?? '')
-    return search(ids.filter((id) => /[1-9a-f]/.test(id)))
+      .filter((id) => /[1-9a-f]/.test(id))
+    // 説明つきのタグには、別の名義と文が付く。使っていないので、調べずに断る
+    if (ids.some((id) => git('cat-file', '-t', id).trim() !== 'commit')) return ['説明つきのタグは、調べられない']
+    return search(ids)
   }
   if (git('rev-parse', '--is-shallow-repository').trim() === 'true') return ['履歴が途中までしか無いので、調べられない']
   if (process.env.CI) return search(['HEAD'])
-  git('config', 'core.hooksPath', '.githooks')
   const [, name = '', email = ''] = /^(.*) <(.*)> /.exec(git('var', 'GIT_AUTHOR_IDENT')) ?? []
   const now = isAnonymous(name, email) ? [] : ['これから作るコミットの名義が、匿名用ではない']
-  return [...now, ...search(['HEAD'])]
+  return [...watchPush(), ...now, ...search(['HEAD'])]
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const found = check()
   if (found.length > 0) {
     console.error(`公開してはいけない物がある\n${found.map((each) => `- ${each}`).join('\n')}\n${HOW_TO_FIX}`)

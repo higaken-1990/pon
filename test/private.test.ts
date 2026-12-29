@@ -1,6 +1,6 @@
 // 公開してはいけない物が、push の前に止まること。使い捨ての git の中で、わざと漏らして確かめる
 import { spawnSync } from 'node:child_process'
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
@@ -15,11 +15,10 @@ let dir: string
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'pon-private-'))
   cpSync(join(root, 'scripts/private.ts'), join(dir, 'repo/scripts/private.ts'))
-  cpSync(join(root, '.githooks'), join(dir, 'repo/.githooks'), { recursive: true })
   git('init', '-q', '-b', 'main')
   be(ME)
   commit('はじめ')
-  spawnSync('git', ['init', '-q', '--bare', join(dir, 'github')])
+  spawnSync('git', ['init', '-q', '--bare', '-b', 'main', join(dir, 'github')])
   git('remote', 'add', 'origin', join(dir, 'github'))
 })
 afterEach(() => rmSync(dir, { recursive: true, force: true }))
@@ -88,6 +87,32 @@ const leaks: [string, () => void, RegExp][] = [
     /中身（memo\.txt）に、鍵/,
   ],
   [
+    '部品の一覧に混ざった鍵',
+    () => {
+      write('package-lock.json', KEY)
+      commit('x')
+    },
+    /中身（package-lock\.json）に、鍵/,
+  ],
+  [
+    '字として読めないファイル',
+    () => {
+      write('memo.bin', `\0${KEY}`)
+      commit('x')
+    },
+    /中身を調べられないファイル/,
+  ],
+  [
+    '名前を変えただけのファイル',
+    () => {
+      write('.git/info/private-words', 'やまだ')
+      renameSync(join(dir, 'repo/scripts/private.ts'), join(dir, 'repo/scripts/やまだ.ts'))
+      commit('x')
+      cpSync(join(root, 'scripts/private.ts'), join(dir, 'repo/scripts/private.ts'))
+    },
+    /ファイルの名前に、止めたい言葉の 1つ目/,
+  ],
+  [
     'この端末だけの、止めたい言葉',
     () => {
       mkdirSync(join(dir, 'repo/.git/info'), { recursive: true })
@@ -123,6 +148,28 @@ test('今いない枝を push しても見る。枝を消すのは止めない',
   expect(git('push', 'origin', 'other').ok).toBe(false)
   expect(git('push', 'origin', 'main').ok).toBe(true)
   expect(git('push', 'origin', ':other').ok).toBe(true)
+})
+
+test('説明つきのタグは、名義と文を調べられないので断る', () => {
+  lint()
+  git('tag', '-a', 'v1', '-m', MAIL)
+  expect(git('push', 'origin', 'v1').output).toMatch(/説明つきのタグ/)
+  expect(git('ls-remote', 'origin').output).toBe('')
+})
+
+test('リポジトリの中の hook は動かさない。前からある別の hook は、上書きせずに知らせる', () => {
+  lint()
+  mkdirSync(join(dir, 'repo/.githooks'))
+  writeFileSync(join(dir, 'repo/.githooks/post-checkout'), '#!/bin/sh\ntouch ran\n', { mode: 0o755 })
+  git('switch', '-q', '-c', 'other')
+  expect(existsSync(join(dir, 'repo/ran'))).toBe(false)
+
+  git('config', 'core.hooksPath', '.githooks')
+  expect(lint().output).toMatch(/hook の置き場所が変えてある/)
+  git('config', '--unset', 'core.hooksPath')
+  write('.git/hooks/pre-push', '#!/bin/sh\n# 別の用事\n')
+  expect(lint().output).toMatch(/別の hook がある/)
+  expect(readFileSync(join(dir, 'repo/.git/hooks/pre-push'), 'utf8')).toMatch(/別の用事/)
 })
 
 test('コミットを作る前でも、名義が匿名用でなければ lint で止まる', () => {

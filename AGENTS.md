@@ -8,7 +8,7 @@
 - `npx vitest run --project <名前>` … 一部だけ流す。`logic`（画面なし）、`parts`（部品の見本）、`screens`（遊ぶ画面の形）、`e2e`（公開する物を組み立てて触る）
 - `npm run safety` … 使っている部品に、知られた弱点やすり替えが無いか調べる。push のたびと、毎週 GitHub が流す
 - `npm run lock` … `check` の最初に流れる。Mac で部品を足すと、npm が Linux 用の部品の行を `package-lock.json` から消すことがあり、GitHub で入らなくなる。落ちたら `git diff package-lock.json` を見て、消えた行を戻す
-- `npm run lint` … 書き方と、公開してはいけない物が履歴に無いかを調べる。一度流すと、その端末では push の直前にも自動で調べる（`.githooks/`）。**clone したら、コミットを作る前に1度流す**。本名などの止めたい言葉は、公開されない `.git/info/private-words` に1行ずつ書く
+- `npm run lint` … 書き方と、公開してはいけない物が履歴に無いかを調べる。一度流すと、その端末では push の直前にも自動で調べる（`.git/hooks/` に写しが入る）。**clone したら、コミットを作る前に1度流す**。本名などの止めたい言葉は、公開されない `.git/info/private-words` に1行ずつ書く
 - `npm run fix` … 書き方を自動で直す
 - `npm run fonts` … 使う字だけの字のファイルを作り直す。新しい漢字を使うと `test/fonts.test.ts` が落ちるので、その時に流す
 - `main` に push すると、GitHub Actions が `npm run check` を流し、通った時だけ公開版（Cloudflare）が入れ替わる。出した後に本物を触って確かめ、だめなら前の版に戻る。手で戻す時は、GitHub の Actions の「前の版に戻す」を押す
