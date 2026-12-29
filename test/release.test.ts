@@ -56,20 +56,20 @@ test.for([
   ['ふつうに出した後', [['b'], ['a']], 'b', 'a'],
   ['だめな版から戻した後は、だめな版を選ばない', [['b'], ['c'], ['b'], ['a']], 'b', 'a'],
   ['2つの版に分けて出していた時は数えない', [['c'], ['b', 'c'], ['a']], 'c', 'a'],
-] as const)('%s', { timeout: 30_000 }, async ([, list, now, last]) => {
+] as const)('%s', async ([, list, now, last]) => {
   released = list.map((versions) => [...versions])
   expect(await release('now')).toEqual({ ok: true, output: id(now) })
   expect(await release('last')).toEqual({ ok: true, output: id(last) })
 })
 
-test('前の版が無ければ、止まる', { timeout: 30_000 }, async () => {
+test('前の版が無ければ、止まる', async () => {
   released = [['a']]
   expect((await release('last')).ok).toBe(false)
   released = []
   expect((await release('now')).ok).toBe(false)
 })
 
-test('選んだ版に、全部の人を戻す', { timeout: 30_000 }, async () => {
+test('選んだ版に、全部の人を戻す', async () => {
   released = []
   expect((await release('back', id('a'))).ok).toBe(true)
   expect(asked).toHaveLength(1)
@@ -83,7 +83,7 @@ test('選んだ版に、全部の人を戻す', { timeout: 30_000 }, async () =>
   })
 })
 
-test('戻す版が空や変な字なら、何も頼まずに止まる', { timeout: 30_000 }, async () => {
+test('戻す版が空や変な字なら、何も頼まずに止まる', async () => {
   released = []
   for (const strange of ['', 'null', `${id('a')}","percentage":0},{"version_id":"${id('b')}`])
     expect((await release('back', strange)).ok).toBe(false)

@@ -7,6 +7,9 @@ type Env = { DB: D1Database; LIMIT: RateLimit }
 /** 記録を残しておく日数 */
 const KEEP_DAYS = 180
 
+/** 世界でいちばん早い所の、今日。これより先の日付を受け取ると、180日たっても消えない */
+const latestDay = () => new Date(Date.now() + 14 * 3_600_000).toISOString().slice(0, 10)
+
 const answer = (status: number) => new Response(null, { status })
 
 async function readJson(request: Request): Promise<unknown> {
@@ -20,7 +23,7 @@ async function readJson(request: Request): Promise<unknown> {
 }
 
 async function keep(value: unknown, db: D1Database) {
-  if (!isDay(value)) return answer(400)
+  if (!isDay(value) || value.day > latestDay()) return answer(400)
   const { device, day, version, ...body } = value
   await db.batch([
     db

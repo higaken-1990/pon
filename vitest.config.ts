@@ -21,7 +21,13 @@ export default defineConfig({
       },
       {
         extends: true,
-        test: { name: 'logic', include: ['src/**/*.test.ts', 'test/**/*.test.ts'], environment: 'node' },
+        test: {
+          name: 'logic',
+          include: ['src/**/*.test.ts', 'test/**/*.test.ts'],
+          environment: 'node',
+          // lint や cf を起動するテストは、全部を同時に流すと5秒を超えることがある
+          testTimeout: 30_000,
+        },
       },
       {
         extends: true,

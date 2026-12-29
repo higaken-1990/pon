@@ -108,6 +108,27 @@ describe('「おくる」を選んだ端末', () => {
     expect(sent).toMatchObject([{ method: 'DELETE', body: { device } }])
     expect([...store.keys()]).toEqual(['pon'])
   })
+  test('送っている途中でやめたら、送り終えてから消す。後の分は送らない', async () => {
+    putPlay(play, false)
+    const sending = send()
+    const stopping = stopSending()
+    const later = send()
+    await Promise.all([sending, stopping, later])
+    expect(sent.map(({ method }) => method)).toEqual(['POST', 'DELETE'])
+  })
+  test('ほかのタブでやめたら、残りの日を送らない', async () => {
+    putPlay(play, false)
+    vi.setSystemTime(new Date('2026-12-30T10:00:00'))
+    putPlay(play, false)
+    vi.stubGlobal('fetch', async (_: string, { method, body }: RequestInit) => {
+      sent.push({ method: method ?? '', body: JSON.parse(String(body)), keepalive: true })
+      store.delete('pon-plays')
+      return { ok: true }
+    })
+    await send()
+    expect(sent).toHaveLength(1)
+    expect(store.has('pon-plays')).toBe(false)
+  })
   test('電波が無くて消せない時は、消したことにしない', async () => {
     online = false
     expect(await stopSending()).toBe(false)

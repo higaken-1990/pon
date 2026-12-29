@@ -46,8 +46,17 @@ const request = (method: 'POST' | 'DELETE', body: unknown) =>
     () => false,
   )
 
+/** 送ると消すを、頼まれた順に1つずつ行う。同時に動くと、消した後に、送りかけの記録が届く */
+let last: Promise<unknown> = Promise.resolve()
+function inOrder<T>(act: () => Promise<T>): Promise<T> {
+  const mine = last.then(act)
+  last = mine.catch(() => {})
+  return mine
+}
+
 /** 送った記録も、端末の番号も消す。電波が無くて消せなければ false で、何も変えない */
-export async function stopSending(): Promise<boolean> {
+export const stopSending = () => inOrder(stop)
+async function stop(): Promise<boolean> {
   const box = load()
   if (!box) return true
   if (!(await request('DELETE', { device: box.device }))) return false
@@ -84,9 +93,12 @@ export function putError(error: unknown, line: number, column: number) {
 }
 
 /** たまっている日を送る。今日の分は、まだ増えるので残しておく */
-export async function send() {
+export const send = () => inOrder(sendDays)
+async function sendDays() {
   const today = dayOf(new Date())
   for (const day of load()?.days ?? []) {
+    // ほかのタブで「やめる」を押したかもしれない
+    if (load()?.device !== day.device) return
     if (!(await request('POST', day)) || day.day === today) continue
     const box = load()
     if (box) save({ ...box, days: box.days.filter((other) => other.day !== day.day) })

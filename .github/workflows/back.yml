@@ -9,6 +9,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   back:
+    # 作業中のブランチからは動かさない
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: production

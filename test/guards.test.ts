@@ -156,9 +156,15 @@ describe('GitHub Actions', () => {
       'preview.yml preview branches-ignore: [main]',
       'publish.yml production branches: [main]',
     ])
-    for (const { file, text } of flows)
+    for (const { file, text } of flows) {
+      if (/environment:(\n {6}name:)? production/.test(text))
+        expect(text, file).toMatch(/^ {4}if: github\.ref == 'refs\/heads\/main'$/m)
       for (const line of text.split('\n').filter((each) => /secrets/.test(each)))
         expect(line, file).toMatch(/^ {10}(CLOUDFLARE_API_TOKEN|PON_DB_ID): \$\{\{ secrets\.\1 \}\}$/)
+    }
+  })
+  test('確認用の鍵では、DB を直接触らない', () => {
+    expect(flows.find(({ file }) => file.endsWith('preview.yml'))?.text).not.toMatch(/cf d1/)
   })
 })
 

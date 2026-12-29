@@ -102,6 +102,7 @@ test.concurrent('受け口は、決めた形のほかは何も受け取らない
   const good = { ...day, device }
   const tries: [number, Promise<Response>][] = [
     [400, call(from, 'POST', { ...good, note: 'x' })],
+    [400, call(from, 'POST', { ...good, day: '2099-01-01' })],
     [400, call(from, 'POST', 'こわれた')],
     [400, call(from, 'POST', JSON.stringify(good) + ' '.repeat(MOST_BYTES))],
     [400, call(from, 'DELETE', { device: "' OR 1=1 --" })],

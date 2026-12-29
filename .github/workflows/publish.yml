@@ -14,6 +14,8 @@ jobs:
     uses: ./.github/workflows/check.yml
   publish:
     needs: check
+    # 作業中のブランチからは動かさない
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     # この場所の鍵は、main からしか使えない
