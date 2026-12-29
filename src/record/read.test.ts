@@ -3,7 +3,7 @@ import { drawQuestion, fingerprint, type GameNote } from '../game/game'
 import { THING_NAMES } from '../game/lines'
 import { COURSES } from '../lessons'
 import { int } from '../lessons/random'
-import { isLine, type Note } from './log'
+import { isLine, LATEST, type Note } from './log'
 import { readLog, readUnclear, redrawQuestion } from './read'
 import { batch, notes } from './samples'
 
@@ -162,4 +162,30 @@ describe('「わかりにくい」と伝えられた問題', () => {
     const text = readUnclear(rowsOf([notes.start, notes.question, unclear])).join('\n')
     expect(text).toContain('git switch --detach 573d9a0')
   })
+})
+
+test('受け口を通る物なら、でたらめな値でも、読む時に止まらない', () => {
+  const course = COURSES['1']
+  const [skill, thing, seed] = [course.skills[0], THING_NAMES[0], 5]
+  if (!skill) throw new Error('種類が無い')
+  const print = fingerprint(drawQuestion({ course, skill, thing, seed, right: false }).question)
+  const largest = (note: Note, field: string) => {
+    const sizes = Array.from({ length: 54 }, (_, power) => 2 ** power - 1)
+    return sizes.findLast((size) => isLine({ ...note, [field]: size, n: 1, at: 1 })) ?? 0
+  }
+  const extreme: Note[] = [
+    { ...notes.question, skill: skill.id, thing, seed, print },
+    { ...notes.circle, line: largest(notes.circle, 'line') },
+    { ...notes.choose, choice: largest(notes.choose, 'choice') },
+    { ...notes.teach, joke: largest(notes.teach, 'joke') },
+    { what: 'press', button: 'unclear' },
+  ]
+  // 問題より先に答えが来る、順番のおかしい物も混ぜる
+  const rows = rowsOf([...extreme.slice(1), ...extreme]).map((row) => ({ ...row, at: LATEST }))
+  for (const { detail, ...row } of rows)
+    expect(isLine({ ...JSON.parse(detail), what: row.what, n: row.n, at: row.at })).toBe(true)
+  expect(readLog(rows).length).toBeGreaterThan(rows.length)
+  expect(readUnclear(rows).join('\n')).toContain('「わかりにくい」')
+  // 前に入ってしまった物があっても、その行だけを読めないと言う
+  expect(readLog(rows.map((row) => ({ ...row, at: LATEST + 1 })))).toContain('（読めない行 1）')
 })

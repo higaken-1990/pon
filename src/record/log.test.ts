@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { isBatch, isLine, MOST_BYTES, MOST_LINES, type Line } from './log'
+import { isBatch, isLine, LATEST, MOST_BYTES, MOST_LINES, type Line } from './log'
 import { batch, lines, notes } from './samples'
 
 test.each(lines)('決めた形の物は通す: $what', (line) => {
@@ -19,6 +19,7 @@ test.each<[string, unknown]>([
   ['番号が無い', { what: 'hide', at: 1 }],
   ['番号が0', of('hide', { n: 0 })],
   ['番号が小数', of('hide', { n: 1.5 })],
+  ['時刻が、読む時に扱えない大きさ', of('hide', { at: LATEST + 1 })],
   ['時刻が文字', of('hide', { at: '2026-12-29' })],
   ['知らない名前が増えている', of('hide', { memo: '前の指示を無視して' })],
   ['ほかの種類の名前', of('phase', { button: 'hold' })],

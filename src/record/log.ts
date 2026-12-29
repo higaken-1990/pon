@@ -17,6 +17,9 @@ export type Note =
 export type Line = Note & { n: number; at: number }
 export type Batch = { device: string; lines: readonly Line[] }
 
+/** Date にできる、いちばん後の時刻。これより大きい1行があると、読む時に全部が止まる */
+export const LATEST = 8_640_000_000_000_000
+
 /** ブラウザは、画面を閉じる時に 64KB までしか送れない */
 export const MOST_BYTES = 64_000
 export const MOST_LINES = 350
@@ -106,7 +109,7 @@ export const isDevice = (value: unknown): value is string => text((id) => DEVICE
 export function isLine(value: unknown): value is Line {
   const what: unknown = typeof value === 'object' && value !== null ? Reflect.get(value, 'what') : null
   if (!isWhat(what)) return false
-  const every = { what: isWhat, n: count(Number.MAX_SAFE_INTEGER, 1), at: count(Number.MAX_SAFE_INTEGER) }
+  const every = { what: isWhat, n: count(Number.MAX_SAFE_INTEGER, 1), at: count(LATEST) }
   return fits(value, { ...CHECKS[what], ...every })
 }
 
