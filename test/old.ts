@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { expect } from 'vitest'
 import type { ColumnQuestion, Figure, Question, Rich, RichPart, Skill, ThinkingQuestion } from '../src/lessons/types'
+import { seeded } from './seeded'
 
 const html = readFileSync(new URL('../old/index.html', import.meta.url), 'utf8')
 export const between = (from: string, to: string) => {
@@ -21,23 +22,6 @@ export const oldGame = run(
     `\nconst NEED${between('const NEED', 'const EGG')};const LINE${between('const LINE', 'let voice')}` +
     `;const fresh${between('const fresh', 'let DB')};return{TEACH,COURSE,HIRA,NEED,FORM,LAST,child,LINE,MUR,POKE,fresh,load}`,
 )
-
-/** Math.random を決まった並びにして実行する。失敗した種をそのまま再現できる */
-export function seeded<T>(seed: number, work: () => T): T {
-  const original = Math.random
-  let state = seed >>> 0
-  Math.random = () => {
-    state = (state + 0x6d2b79f5) >>> 0
-    let t = Math.imul(state ^ (state >>> 15), 1 | state)
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
-  try {
-    return work()
-  } finally {
-    Math.random = original
-  }
-}
 
 const partToHtml = (part: RichPart): string => {
   if (typeof part === 'string') return part

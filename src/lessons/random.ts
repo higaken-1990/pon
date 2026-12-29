@@ -28,3 +28,12 @@ export function deal<T>(items: readonly T[]): T {
   bag.last = item
   return item
 }
+
+/** 条件に合うものが出るまで引き直す。合うものが無い作りになっていたら、固まらずに止める */
+export function redraw<T>(draw: () => T | null): T {
+  for (let i = 0; i < 1000; i++) {
+    const drawn = draw()
+    if (drawn !== null) return drawn
+  }
+  throw new Error('1000回引いても、条件に合う問題が無い')
+}
