@@ -1,3 +1,4 @@
+import { HandIcon } from '../parts/HandIcon'
 import { InkButton } from '../parts/InkButton'
 import { setSoundOn, soundState, wakeAudio } from '../sound/audio'
 import { hush } from '../sound/voice'
@@ -16,7 +17,8 @@ export function SoundButton() {
   }
   return (
     <InkButton tone="link" pressed={sound === 'on'} onPress={toggle}>
-      {LABELS[sound]}
+      <HandIcon name={sound === 'on' ? 'soundOn' : 'soundOff'} />
+      <span className="with-icon">{LABELS[sound]}</span>
     </InkButton>
   )
 }

@@ -14,6 +14,7 @@ const quiet: Stage = {
   now: () => new Date(2026, 11, 29),
   calm: () => true,
   store() {},
+  note() {},
 }
 /** 本物の進行が作ったページを土台にする */
 function pageWith(change: Partial<Page>): Page {

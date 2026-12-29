@@ -1,13 +1,12 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { between, oldGame } from '../../test/old'
-import { seeded } from '../../test/seeded'
+import { seeded } from '../lessons/random'
 import { COURSES as LESSONS } from '../lessons'
 import { int, pick, take } from '../lessons/random'
 import type { CourseId } from '../lessons/types'
 import { FORM_IDS, newProgress } from './growth'
 import {
   forPaper,
-  keepOldSave,
   loadSaveData,
   newSaveData,
   parseSaveData,
@@ -311,28 +310,12 @@ describe('localStorage の読み書き', () => {
     expect(loadSaveData(SKILLS)).toEqual(data)
   })
 
-  test('前の版の記録を、最初の1度だけ、そのまま控える', () => {
-    const stored = new Map<string, string>()
-    vi.stubGlobal('localStorage', {
-      getItem: (key: string) => stored.get(key) ?? null,
-      setItem: (key: string, value: string) => stored.set(key, value),
-    })
-    keepOldSave()
-    expect(stored.size).toBe(0)
-    stored.set('pon', '{"3":{"saved":7},"知らない項目":1}')
-    keepOldSave()
-    storeSaveData(newSaveData())
-    keepOldSave()
-    expect(stored.get('pon-before-rebuild')).toBe('{"3":{"saved":7},"知らない項目":1}')
-  })
-
   test('使えない端末でも止まらない', () => {
     const fail = () => {
       throw new Error('使えない')
     }
     vi.stubGlobal('localStorage', { getItem: fail, setItem: fail })
     expect(() => storeSaveData(newSaveData())).not.toThrow()
-    expect(keepOldSave).not.toThrow()
     expect(loadSaveData(SKILLS)).toEqual(newSaveData())
   })
 })

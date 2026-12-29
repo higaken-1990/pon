@@ -1,15 +1,9 @@
-// 遊ぶ所のほかの画面も、4つの大きさで、はみ出さず、押せて、読めること。遊ぶ所は src/scenes/play/layout.test.tsx が測る
-import { readFileSync } from 'node:fs'
-import { createRequire } from 'node:module'
-import type axe from 'axe-core'
-import { expect, test } from 'vitest'
+// 遊ぶ所のほかの画面も、4つの大きさで、はみ出さず、押せて、読めること。遊ぶ所は src/scenes/play/layout.test.parts.tsx が測る
+import { expect, inject, test } from 'vitest'
 import { sitDown, useBrowser } from './child'
-import { findTroubles } from './look'
-
-declare const window: { axe: typeof axe }
+import { lookOver } from './look'
 
 useBrowser()
-const axeSource = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8')
 
 const fresh = { known: [], saved: 0, n: 0, f: 0, p: 0, form: 'chibi', got: ['chibi'] }
 /** 次の1問で、おやつをもらって2段目に育つ */
@@ -30,16 +24,7 @@ test.concurrent.for([
   const { page, press, until } = child
   const found: string[] = []
   const look = async (name: string) => {
-    await page.waitForTimeout(300)
-    await page.evaluate(axeSource)
-    const unreadable = await page.evaluate(async () => {
-      const { violations } = await window.axe.run(document, {
-        runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa', 'best-practice'],
-      })
-      return violations.map(({ id, nodes }) => `${id} ${nodes[0]?.html.slice(0, 80)}`)
-    })
-    const troubles = await page.evaluate(findTroubles)
-    found.push(...[...new Set([...troubles, ...unreadable])].map((trouble) => `${name}: ${trouble}`))
+    found.push(...(await lookOver(page)).map((trouble) => `${name}: ${trouble}`))
   }
 
   await look('表紙')
@@ -79,6 +64,11 @@ test.concurrent.for([
   await press('かわりに かいて もらう')
   await until('ready')
   await look('たまごを選べる時')
+
+  await page.goto(`${inject('url')}#ouchi`)
+  await page.reload()
+  await press('記録を送る')
+  await look('おうちの方へ')
 
   expect(found).toEqual([])
   await child.leave()

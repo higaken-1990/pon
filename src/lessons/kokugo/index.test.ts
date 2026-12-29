@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { expectSameTeaching, fromOld, oldGame, oldLogic, toOld } from '../../../test/old'
-import { seeded } from '../../../test/seeded'
+import { seeded } from '../random'
 import { LINES } from '../../game/lines'
 import { expectFits, expectKnownKanji, expectSpeakable, KANJI } from '../../../test/rules'
 import { plain } from '../rich'

@@ -1,7 +1,7 @@
 // 答えの正しさは、作る側の計算を使わず、問題に出ている数から別の解き方で確かめる
 import assert from 'node:assert/strict'
 import { describe, expect, test } from 'vitest'
-import { seeded } from '../../../test/seeded'
+import { seeded } from '../random'
 import { plain } from '../rich'
 import type { ColumnQuestion, Digit, Figure, Line, Operator, Rich, ThinkingQuestion } from '../types'
 import { digitsToNumber, makeColumnQuestion, solveColumn, type Mistake } from './column'

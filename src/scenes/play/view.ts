@@ -39,6 +39,8 @@ export const tiersOf = (question: ThinkingQuestion) => question.arrange ?? quest
 
 /** 見直したり、教えたりできる間だけ「よむ」を出す */
 export const canReread = ({ phase }: Page) => ['asking', 'waiting', 'lost', 'choosing', 'teaching'].includes(phase)
+/** わかりにくいと伝えられる時 */
+export const canTell = (page: Page) => canReread(page) || page.phase === 'praise' || page.phase === 'ready'
 export const canHurry = ({ phase, fast }: Page) => !fast && ['opening', 'writing', 'rewriting'].includes(phase)
 
 const CIRCLING = ['writing', 'asking', 'waiting', 'lost']

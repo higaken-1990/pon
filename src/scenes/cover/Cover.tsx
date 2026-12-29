@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { FORM_IDS, growthGauge, type CourseProgress } from '../../game/growth'
+import { FORM_IDS, growthGauge, type CourseProgress, hasPlayed } from '../../game/growth'
 import type { SaveData, Subject } from '../../game/save'
 import { COURSES } from '../../lessons'
 import type { Course, CourseId } from '../../lessons/types'
@@ -55,8 +55,6 @@ function useInstall() {
     })
   )
 }
-
-const hasPlayed = ({ helped, known, pokes }: CourseProgress) => helped > 0 || known.length > 0 || pokes > 0
 
 function CourseCard({
   course: { id, name, description },

@@ -183,3 +183,6 @@ export function growthGauge({ form, growth }: CourseProgress): { remaining: numb
   const start = GROWTH_NEEDS[level - 1] ?? 0
   return { remaining: Math.max(1, need - growth), ratio: Math.min(1, (growth - start) / (need - start)) }
 }
+
+/** 1度でも遊んだ記録か */
+export const hasPlayed = ({ helped, known, pokes }: CourseProgress) => helped > 0 || known.length > 0 || pokes > 0

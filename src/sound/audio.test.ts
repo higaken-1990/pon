@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { between } from '../../test/old'
-import { seeded } from '../../test/seeded'
+import { seeded } from '../lessons/random'
 import { createFakeAudio } from './fakes'
 
 let fake: ReturnType<typeof createFakeAudio>

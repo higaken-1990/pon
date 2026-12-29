@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { seeded } from '../../../test/seeded'
+import { seeded } from '../random'
 import { memoQuestion } from './listening'
 import { BODY_PARTS, COLORS, COUNTS, FEW_COUNTS, FOODS, LETTERS, MOODS, NAMES, SHAPES, SPORTS } from './words'
 

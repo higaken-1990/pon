@@ -1,6 +1,6 @@
 // 子どもに見せる文と、声に出す文の決まり
 import { describe, test } from 'vitest'
-import { seeded } from '../../../test/seeded'
+import { seeded } from '../random'
 import { LINES } from '../../game/lines'
 import { expectFits, expectKnownKanji, expectSpeakable } from '../../../test/rules'
 import { plain } from '../rich'

@@ -8,7 +8,14 @@ const SPEED = 8
 
 /** 保存の中で、テストが見る所 */
 type Saved = Record<'1' | '3', { saved: number; known: string[]; got: string[] }>
-type Options = { size?: { width: number; height: number }; save?: string }
+type Options = {
+  size?: { width: number; height: number }
+  save?: string
+  /** 開く URL の後ろに付ける印 */
+  at?: string
+  /** ひっこしの前の URL から始める */
+  from?: string
+}
 export type Child = Awaited<ReturnType<typeof sitDown>>
 
 let browser: Browser
@@ -21,7 +28,7 @@ export function useBrowser() {
 }
 
 /** エラー、止められた読み込み、外への通信。どのテストでも、1つも無いこと */
-function watch(context: BrowserContext, page: Page, url: string) {
+function watch(context: BrowserContext, page: Page, urls: readonly string[]) {
   const troubles: string[] = []
   page.on('pageerror', (error) => troubles.push(`エラー ${error.message}`))
   page.on('console', (message) => {
@@ -29,13 +36,13 @@ function watch(context: BrowserContext, page: Page, url: string) {
   })
   context.on('request', (request) => {
     const to = request.url()
-    if (!to.startsWith(url) && !/^(data|blob):/.test(to)) troubles.push(`外への通信 ${to}`)
+    if (!urls.some((url) => to.startsWith(url)) && !/^(data|blob):/.test(to)) troubles.push(`外への通信 ${to}`)
   })
   return troubles
 }
 
 /** 新しい端末で開く */
-export async function sitDown({ size = TABLET, save }: Options = {}) {
+export async function sitDown({ size = TABLET, save, at = '', from }: Options = {}) {
   const url = inject('url')
   const context = await browser.newContext({ viewport: size, acceptDownloads: true })
   await context.addInitScript(
@@ -43,15 +50,16 @@ export async function sitDown({ size = TABLET, save }: Options = {}) {
       const wait = window.setTimeout.bind(window)
       window.setTimeout = ((run: TimerHandler, ms = 0, ...rest: unknown[]) =>
         wait(run, ms / speed, ...rest)) as typeof window.setTimeout
-      if (stored !== undefined && localStorage.getItem('pon') === null) localStorage.setItem('pon', stored)
+      // 渡さなかった時は null になって届く
+      if (stored && localStorage.getItem('pon') === null) localStorage.setItem('pon', stored)
     },
     [SPEED, save] as const,
   )
   const page = await context.newPage()
   page.setDefaultTimeout(15_000)
-  const troubles = watch(context, page, url)
-  await page.goto(url)
-  await page.locator('.cover').waitFor()
+  const troubles = watch(context, page, from ? [url, from] : [url])
+  await page.goto((from ?? url) + at)
+  await page.locator('main').waitFor()
 
   const phase = () => page.locator('.tool').getAttribute('data-phase')
   const until = (name: string) => page.locator(`.tool[data-phase=${name}]`).waitFor()
@@ -74,6 +82,10 @@ export async function sitDown({ size = TABLET, save }: Options = {}) {
     async teach() {
       await until('asking')
       await press('まって！')
+      await this.finish()
+    },
+    /** 待っているポンに教えて、はなまるを待つ所まで */
+    async finish() {
       const lines = page.locator('.board button.line')
       for (let row = 0; row < (await lines.count()) && (await phase()) === 'waiting'; row++) {
         await lines.nth(row).click()
@@ -99,6 +111,14 @@ export async function sitDown({ size = TABLET, save }: Options = {}) {
       await page.mouse.up()
     },
     saved: (): Promise<Saved> => page.evaluate(() => JSON.parse(localStorage.getItem('pon') ?? 'null')),
+    /** ほかのアプリに切り替えて、画面が隠れた */
+    async hide() {
+      await page.evaluate(() => {
+        Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true })
+        document.dispatchEvent(new Event('visibilitychange'))
+      })
+      await page.waitForTimeout(200)
+    },
     async leave() {
       await context.close()
       expect(troubles).toEqual([])

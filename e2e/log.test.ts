@@ -1,0 +1,149 @@
+// 遊びのログが、画面から受け口を通って DB に入り、やめると消えること。手元の DB だけで確かめる
+import { globSync } from 'node:fs'
+import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
+import { expect, inject, test, vi } from 'vitest'
+import { MOST_BYTES } from '../src/record/log'
+import { readLog, type Row } from '../src/record/read'
+import { batch, lines } from '../src/record/samples'
+import { sitDown, useBrowser } from './child'
+
+useBrowser()
+
+const state = join(import.meta.dirname, '../.cloudflare/state')
+/** 受け口が書いた、手元の DB を直接開く */
+function inDb<T>(work: (db: DatabaseSync) => T): T {
+  const found = globSync('**/*.sqlite', { cwd: state }).filter((file) => {
+    const db = new DatabaseSync(join(state, file), { readOnly: true })
+    const has = db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'log'").get()
+    db.close()
+    return has
+  })
+  const [file] = found
+  if (!file || found.length > 1) throw new Error(`DB が ${found.length} 個ある`)
+  const db = new DatabaseSync(join(state, file), { timeout: 5000 })
+  try {
+    return work(db)
+  } finally {
+    db.close()
+  }
+}
+const rows = (device: string) =>
+  inDb((db) =>
+    db
+      .prepare('SELECT device, n, at, what, detail FROM log WHERE device = ? ORDER BY n')
+      .all(device)
+      .map((row) => ({ ...row }) as Row),
+  )
+/** 1つの送り主が1分に送れる数を使い切らないよう、テストごとに送り主を変える。数は、流し直しても残っている */
+const call = (from: string, method: string, body: unknown, type = 'application/json') =>
+  fetch(`${inject('url')}api/log`, {
+    method,
+    headers: { 'content-type': type, 'cf-connecting-ip': from },
+    ...(method !== 'GET' && { body: typeof body === 'string' ? body : JSON.stringify(body) }),
+  })
+
+test.concurrent('何も選ばなければ、遊んでも1つも送らない', async () => {
+  const child = await sitDown()
+  const calls: string[] = []
+  child.page.on('request', (request) => {
+    if (request.url().includes('/api/')) calls.push(request.url())
+  })
+  await child.press(/^1年生コース 1年生で/)
+  await child.until('asking')
+  // 送らないのに「つたえておくね」と言わないように、ボタンも出さない
+  expect(await child.page.getByRole('button', { name: 'わかりにくい' }).count()).toBe(0)
+  await child.teach()
+  await child.hide()
+  expect(calls).toEqual([])
+  expect(await child.page.evaluate(() => Object.keys(localStorage))).toEqual(['pon'])
+  await child.leave()
+})
+
+test.concurrent('おうちの人が選んだ端末だけ、画面を閉じるとログが入り、やめると消える', async () => {
+  const child = await sitDown({ at: '#ouchi' })
+  const { page, press } = child
+  await page.getByText('いまは、送っていません。').waitFor()
+  await press('記録を送る')
+  await page.getByText('いまは、送っています。').waitFor()
+  await press('ポンであそぶ')
+  await press(/^1年生コース 1年生で/)
+  await child.until('asking')
+  await press('わかりにくい')
+  await page.getByText('つたえておくね').waitFor()
+  expect(await page.getByRole('button', { name: 'つたえたよ' }).isDisabled()).toBe(true)
+  await child.finish()
+  const device = await page.evaluate(() => String(JSON.parse(localStorage.getItem('pon-log') ?? '{}').device))
+  const kept = page.waitForResponse((response) => response.url().endsWith('/api/log'))
+  await child.hide()
+  expect((await kept).status()).toBe(204)
+
+  // 遊んだ通りに、問題つきで読める
+  const story = readLog(rows(device)).map((line) => line.replace(/^\S+ \S+ \(\d+秒\) /, ''))
+  expect(story[1]).toMatch(/^開いた（版 [0-9a-f]{7}、画面 800×1180）$/)
+  expect(story[2]).toMatch(/^問題: 1年生コース /)
+  expect(story.join('\n')).toMatch(/正しくは/)
+  // child.ts は、合うまで順に試す。まちがえた物も、押した順に残る
+  const did = story.filter((line) => /^「わかり|^「まって|^[○×]|^画面が隠れた/.test(line)).join('\n')
+  expect(did).toMatch(
+    /^「わかりにくい」\n(× \d行目を囲んだ\n)*○ \d行目を囲んだ\n(× 答えに「.+」を選んだ\n)*○ 答えに「.+」を選んだ\n(× とぼけたわけ（\dつ目）を選んだ\n)*○ 正しいわけを選んだ\n画面が隠れた$/,
+  )
+
+  await page.goto(`${inject('url')}#ouchi`)
+  await page.reload()
+  // 開き直した所も分かる。版や画面の大きさが変わっているかもしれないので
+  await vi.waitFor(() => expect(rows(device).filter(({ what }) => what === 'start')).toHaveLength(2))
+  await press('やめて、記録を消す')
+  await page.getByText('いまは、送っていません。').waitFor()
+  expect(rows(device)).toEqual([])
+  expect(await page.evaluate(() => localStorage.getItem('pon-log'))).toBeNull()
+  await child.leave()
+})
+
+test.concurrent('受け口は、同じ物を2度入れず、古い物を消し、頼まれた端末の分だけを消す', async () => {
+  const [mine, other] = [crypto.randomUUID(), crypto.randomUUID()]
+  const from = crypto.randomUUID()
+  expect((await call(from, 'POST', { device: mine, lines: lines.slice(0, 3) })).status).toBe(204)
+  // 返事が届かなかった時は、同じ物が続きと一緒にもう一度来る
+  expect((await call(from, 'POST', { device: mine, lines })).status).toBe(204)
+  const found = rows(mine).map(({ n, at, what, detail }) => ({ n, at, what, ...JSON.parse(detail) }))
+  expect(found).toEqual(lines)
+
+  inDb((db) => db.prepare("UPDATE log SET received = date('now', '-181 days') WHERE device = ? AND n = 1").run(mine))
+  inDb((db) => db.prepare("UPDATE log SET received = date('now', '-180 days') WHERE device = ? AND n = 2").run(mine))
+  expect((await call(from, 'POST', { device: other, lines })).status).toBe(204)
+  expect(rows(mine).map(({ n }) => n)).toEqual(lines.slice(1).map(({ n }) => n))
+
+  expect((await call(from, 'DELETE', { device: mine })).status).toBe(204)
+  expect(rows(mine)).toEqual([])
+  expect(rows(other)).toHaveLength(lines.length)
+  await call(from, 'DELETE', { device: other })
+})
+
+test.concurrent('受け口は、決めた形のほかは何も受け取らない', async () => {
+  const from = crypto.randomUUID()
+  const device = crypto.randomUUID()
+  const good = { ...batch, device }
+  const tries: [number, Promise<Response>][] = [
+    [400, call(from, 'POST', { ...good, note: 'x' })],
+    [400, call(from, 'POST', { ...good, lines: [...lines, { what: 'memo', n: 99, at: 1 }] })],
+    [400, call(from, 'POST', 'こわれた')],
+    [400, call(from, 'POST', JSON.stringify(good) + ' '.repeat(MOST_BYTES))],
+    [400, call(from, 'DELETE', { device: "' OR 1=1 --" })],
+    [400, call(from, 'DELETE', 'null')],
+    [415, call(from, 'POST', good, 'text/plain')],
+    [405, call(from, 'GET', null)],
+    [405, call(from, 'PUT', good)],
+    [404, fetch(`${inject('url')}api/other`)],
+  ]
+  for (const [status, response] of tries) expect((await response).status).toBe(status)
+  expect(rows(device)).toEqual([])
+})
+
+test.concurrent('同じ所から続けて送られたら、断る', async () => {
+  const from = crypto.randomUUID()
+  const answers = await Promise.all(Array.from({ length: 40 }, () => call(from, 'DELETE', { device: 'x' })))
+  const statuses = answers.map(({ status }) => status)
+  expect(statuses).toContain(400)
+  expect(statuses).toContain(429)
+})

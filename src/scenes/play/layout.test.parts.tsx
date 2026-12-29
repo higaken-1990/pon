@@ -1,4 +1,5 @@
-// どの問題も、画面を動かさずに読めて押せること。全種類を、4つの大きさの画面に並べて測る
+// どの問題も、画面を動かさずに読めて押せること。全種類を、4つの大きさの画面に並べて測る。
+// 時間がかかるので、layout.1.test.tsx などに分けて同時に流す。どれが何を測るかは、ファイルの数から決める
 import { createPortal } from 'react-dom'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterAll, beforeAll, expect, test } from 'vitest'
@@ -33,6 +34,7 @@ const still: Stage = {
   now: () => new Date(),
   calm: () => true,
   store() {},
+  note() {},
 }
 
 /** 1ページの、字がいちばん多くなる4つの場面 */
@@ -64,7 +66,7 @@ const named = (element: HTMLElement) => `「${(element.ariaLabel ?? element.inne
 function troubles(screen: HTMLElement): string[] {
   const all = (selector: string) => [...screen.querySelectorAll<HTMLElement>(selector)].filter(seen)
   const found: string[] = []
-  for (const frame of all('.says, .board, .tool')) {
+  for (const frame of all('.bar, .says, .board, .tool')) {
     const outer = frame.getBoundingClientRect()
     for (const each of frame.querySelectorAll<HTMLElement>('.bubble, .slip, .words, .sum, .todo, button')) {
       if (!seen(each)) continue
@@ -73,12 +75,9 @@ function troubles(screen: HTMLElement): string[] {
       if (out > SWAY) found.push(`${frame.className} から ${Math.round(out)}px 出た ${named(each)}`)
     }
   }
-  for (const label of all('.ink-button > span')) {
-    const button = label.parentElement
-    if (
-      button &&
-      (label.offsetHeight > button.clientHeight || label.offsetLeft + label.offsetWidth > button.clientWidth)
-    )
+  for (const label of all('button > [data-measure]')) {
+    const [inner, outer] = [label.getBoundingClientRect(), label.parentElement?.getBoundingClientRect()]
+    if (outer && (inner.height > outer.height || inner.left < outer.left || inner.right > outer.right))
       found.push(`ボタンから字が出た ${named(label)}`)
   }
   for (const button of all('button')) {
@@ -87,14 +86,16 @@ function troubles(screen: HTMLElement): string[] {
   }
   for (const text of all('.story, .passage, .line, .ink-button > span, .bubble p, .todo'))
     if (Number.parseFloat(getComputedStyle(text).fontSize) < 15) found.push(`字が小さい ${named(text)}`)
-  const words = all('.words').map((element) => ({ element, box: element.getBoundingClientRect() }))
-  words.forEach((one, index) => {
-    for (const other of words.slice(index + 1)) {
-      const wide = Math.min(one.box.right, other.box.right) - Math.max(one.box.left, other.box.left)
-      const high = Math.min(one.box.bottom, other.box.bottom) - Math.max(one.box.top, other.box.top)
-      if (wide > 4 && high > 4) found.push(`重なった ${named(one.element)} ${named(other.element)}`)
-    }
-  })
+  for (const group of ['.words', '.bar > *']) {
+    const each = all(group).map((element) => ({ element, box: element.getBoundingClientRect() }))
+    each.forEach((one, index) => {
+      for (const other of each.slice(index + 1)) {
+        const wide = Math.min(one.box.right, other.box.right) - Math.max(one.box.left, other.box.left)
+        const high = Math.min(one.box.bottom, other.box.bottom) - Math.max(one.box.top, other.box.top)
+        if (wide > 4 && high > 4) found.push(`重なった ${named(one.element)} ${named(other.element)}`)
+      }
+    })
+  }
   return found
 }
 
@@ -115,6 +116,8 @@ function makeScreen(name: string, width: number, height: number, scene: number):
     transform: 'translate(0)',
     width: `${width}px`,
     height: `${height}px`,
+    // 場所と大きさだけを測る。16枚を描くのは遅く、GitHub の機械では2分半かかる
+    opacity: '0',
   })
   const notebook = document.createElement('div')
   notebook.className = 'notebook'
@@ -122,14 +125,6 @@ function makeScreen(name: string, width: number, height: number, scene: number):
   document.body.append(frame)
   return { name, scene, notebook }
 }
-beforeAll(async () => {
-  screens = SCREENS.flatMap(([name, width, height]) =>
-    [0, 1, 2, 3].map((scene) => makeScreen(name, width, height, scene)),
-  )
-  root = createRoot(document.body.appendChild(document.createElement('div')))
-  await Promise.all([...document.fonts].map((font) => font.load()))
-})
-afterAll(() => root.unmount())
 
 const openOnly = (course: Course, skill: Skill) => {
   const game = new Game(newSaveData(), still)
@@ -171,31 +166,48 @@ function hardest(games: readonly Game[]) {
   })
 }
 
-test.for(Object.values(COURSES).flatMap((course) => course.skills.map((skill) => ({ course, skill }))))(
-  '$course.id $skill.id',
-  async ({ course, skill }) => {
-    const found: string[] = []
-    const games = Array.from({ length: DRAWS }, () => openOnly(course, skill))
-    for (const [time, game] of hardest(games).entries()) {
-      expect(game.getState().page?.skill.id).toBe(skill.id)
-      const scenes = scenesOf(game)
-      root.render(
-        <>
-          <Grain />
-          {screens.map(({ name, scene, notebook }) => {
-            const page = scenes[scene]
-            const progress = game.getState().save.courses[course.id]
-            const play = page && <Play page={page} game={game} course={course} progress={progress} onBook={() => {}} />
-            return play && createPortal(play, notebook, `${name} ${scene} ${skill.id} ${time}`)
-          })}
-        </>,
-      )
-      await settled()
-      for (const { name, scene, notebook } of screens) {
-        expect(notebook.querySelector('.story')?.textContent).toBeTruthy()
-        found.push(...troubles(notebook).map((trouble) => `${name} ${scenes[scene]?.phase}: ${trouble}`))
+const FILES = Object.keys(import.meta.glob('./layout.*.test.tsx'))
+
+/** url: 呼んだテストのファイル（import.meta.url） */
+export function testLayout(url: string) {
+  const mine = FILES.findIndex((file) => url.includes(file.slice(1)))
+  const all = Object.values(COURSES).flatMap((course) => course.skills.map((skill) => ({ course, skill })))
+  beforeAll(async () => {
+    screens = SCREENS.flatMap(([name, width, height]) =>
+      [0, 1, 2, 3].map((scene) => makeScreen(name, width, height, scene)),
+    )
+    root = createRoot(document.body.appendChild(document.createElement('div')))
+    await Promise.all([...document.fonts].map((font) => font.load()))
+  })
+  afterAll(() => root.unmount())
+  test.for(all.filter((_, index) => index % FILES.length === mine))(
+    '$course.id $skill.id',
+    async ({ course, skill }) => {
+      const found: string[] = []
+      const games = Array.from({ length: DRAWS }, () => openOnly(course, skill))
+      for (const [time, game] of hardest(games).entries()) {
+        expect(game.getState().page?.skill.id).toBe(skill.id)
+        const scenes = scenesOf(game)
+        root.render(
+          <>
+            <Grain />
+            {screens.map(({ name, scene, notebook }) => {
+              const page = scenes[scene]
+              const progress = game.getState().save.courses[course.id]
+              const play = page && (
+                <Play page={page} game={game} course={course} progress={progress} onBook={() => {}} canSend />
+              )
+              return play && createPortal(play, notebook, `${name} ${scene} ${skill.id} ${time}`)
+            })}
+          </>,
+        )
+        await settled()
+        for (const { name, scene, notebook } of screens) {
+          expect(notebook.querySelector('.story')?.textContent).toBeTruthy()
+          found.push(...troubles(notebook).map((trouble) => `${name} ${scenes[scene]?.phase}: ${trouble}`))
+        }
       }
-    }
-    expect(found).toEqual([])
-  },
-)
+      expect(found).toEqual([])
+    },
+  )
+}

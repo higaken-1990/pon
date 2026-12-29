@@ -10,7 +10,23 @@ on:
 permissions:
   contents: read
 jobs:
+  # npm run check と同じ物を、4台に分けて同時に流す。1台で全部流すと、テストどうしが機械を取り合って3倍かかる
   check:
+    name: ${{ matrix.name }}
+    strategy:
+      # 1つ落ちても、ほかの結果も見る
+      fail-fast: false
+      matrix:
+        include:
+          - name: 決まりと組み立て
+            run: npm run lock && npm run lint && npm run type && npm run build
+          - name: 計算と決まりのテスト
+            run: npm test -- --project logic
+          - name: 通しで遊ぶテスト
+            run: npm test -- --project e2e
+          # 残り全部。テストの種類を足しても、ここで必ず流れる
+          - name: 画面と部品のテスト
+            run: npm test -- --project '!logic' --project '!e2e'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -21,7 +37,7 @@ jobs:
         with:
           node-version: 24
       - run: npm ci
-      - run: npm run check
+      - run: ${{ matrix.run }}
   # 使っている部品に、知られた弱点が無く、すり替わってもいないこと
   safety:
     runs-on: ubuntu-latest

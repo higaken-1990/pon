@@ -4,10 +4,12 @@ import { helpedToday, sheetChoices } from './game/homework'
 import { COURSES } from './lessons'
 import type { CourseId } from './lessons/types'
 import { Grain } from './parts/Grain'
+import { isSending } from './record/box'
 import { Book } from './scenes/book/Book'
 import { Cover } from './scenes/cover/Cover'
 import { Goodbye } from './scenes/goodbye/Goodbye'
 import { Homework } from './scenes/homework/Homework'
+import { Parents } from './scenes/parents/Parents'
 import { Play } from './scenes/play/Play'
 import { wakeAudio, watchVisibility } from './sound/audio'
 import { waitForVoices } from './sound/voice'
@@ -36,6 +38,8 @@ export function App({ game }: { game: Game }) {
   const { save, course, page } = useSyncExternalStore(game.subscribe, game.getState)
   const [book, setBook] = useState<CourseId | null>(null)
   const [homework, setHomework] = useState(false)
+  // 表紙からは行けない。おうちの人だけが、#ouchi を付けた URL で開く
+  const [parents, setParents] = useState(() => location.hash === '#ouchi')
 
   const open = async (id: CourseId) => {
     // 待たないと、最初のせりふだけ声が出ない
@@ -49,7 +53,9 @@ export function App({ game }: { game: Game }) {
   return (
     <div className="notebook">
       <Grain />
-      {homework ? (
+      {parents ? (
+        <Parents onBack={() => setParents(false)} />
+      ) : homework ? (
         <Homework save={save} onBack={() => setHomework(false)} />
       ) : !page || !course || !progress ? (
         <Cover
@@ -70,7 +76,14 @@ export function App({ game }: { game: Game }) {
           onHomework={onHomework}
         />
       ) : (
-        <Play page={page} game={game} course={COURSES[course]} progress={progress} onBook={() => setBook(course)} />
+        <Play
+          page={page}
+          game={game}
+          course={COURSES[course]}
+          progress={progress}
+          onBook={() => setBook(course)}
+          canSend={isSending()}
+        />
       )}
       {book && <Book progress={save.courses[book]} onClose={() => setBook(null)} />}
     </div>

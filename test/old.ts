@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { expect } from 'vitest'
 import type { ColumnQuestion, Figure, Question, Rich, RichPart, Skill, ThinkingQuestion } from '../src/lessons/types'
-import { seeded } from './seeded'
+import { seeded } from '../src/lessons/random'
 
 /** 前の版から、わざと変えた文。[前, 今]。もらう話なのに「あげた」と言っていた */
 const REWORDED = [

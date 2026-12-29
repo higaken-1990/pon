@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { expectKnownKanji, expectSpeakable } from '../../test/rules'
 import { between, oldGame } from '../../test/old'
-import { seeded } from '../../test/seeded'
+import { seeded } from '../lessons/random'
 import { int, pick, take } from '../lessons/random'
 import {
   FINAL_FORMS,

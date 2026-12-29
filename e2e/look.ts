@@ -1,7 +1,36 @@
-// 画面の中で動かす関数。ほかの物を読み込まないこと
+// 画面を、大きさと読みやすさで見る
+import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import type axe from 'axe-core'
+import type { Page } from 'playwright'
 
-/** 画面から出た物、押しにくい物、小さい字、切れた字、重なった物 */
-export function findTroubles(): string[] {
+declare const window: { axe: typeof axe }
+const axeSource = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8')
+
+/** 今の画面の困った所を、全部集める */
+export async function lookOver(page: Page): Promise<string[]> {
+  await page.waitForTimeout(300)
+  // ハンコのように縮みながら出る物は、止まってから測る。混んだ機械では、決まった秒数では足りない
+  await page.evaluate(() =>
+    Promise.allSettled(
+      document
+        .getAnimations()
+        .filter((each) => Number.isFinite(each.effect?.getComputedTiming().endTime))
+        .map((each) => each.finished),
+    ),
+  )
+  await page.evaluate(axeSource)
+  const unreadable = await page.evaluate(async () => {
+    const { violations } = await window.axe.run(document, {
+      runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa', 'best-practice'],
+    })
+    return violations.map(({ id, nodes }) => `${id} ${nodes[0]?.html.slice(0, 80)}`)
+  })
+  return [...new Set([...(await page.evaluate(findTroubles)), ...unreadable])]
+}
+
+/** 画面から出た物、押しにくい物、小さい字、切れた字、重なった物。画面の中で動くので、ほかの物を使わないこと */
+function findTroubles(): string[] {
   const found: string[] = []
   const seen = (element: HTMLElement) =>
     element.offsetParent !== null && getComputedStyle(element).visibility !== 'hidden'
