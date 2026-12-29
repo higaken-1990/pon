@@ -43,6 +43,8 @@ const count = (table: 'log' | 'forgotten', device: string) =>
 
 const mine = '11111111-1111-4111-8111-111111111111'
 const other = '22222222-2222-4222-8222-222222222222'
+/** やめた後に、また「送る」を選んだ端末の、新しい番号 */
+const restarted = '44444444-4444-4444-8444-444444444444'
 
 test.each([
   ['消す前に送った物がある', true],
@@ -55,6 +57,9 @@ test.each([
   expect(await post(mine)).toBe(204)
   expect(count('log', mine)).toBe(0)
   expect(count('log', other)).toBe(lines.length)
+  // だれかが消した後でも、消していない番号の送信は入る
+  await post(restarted)
+  expect(count('log', restarted)).toBe(lines.length)
 })
 
 test('返事が届かず、もう一度消しに来ても通る', async () => {
