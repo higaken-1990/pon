@@ -1,0 +1,451 @@
+/* しゅくだいの紙。絵にして PDF にするので、画面の css は届かない。値は前の版と同じ。白黒で刷る */
+.k-sheet {
+  position: relative;
+  width: 210mm;
+  height: 297mm;
+  background: #fff;
+  color: #1f2328;
+  font:
+    600 10.5pt/1.5 'Klee One',
+    sans-serif;
+  overflow: hidden;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.k-sheet * {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.k-sheet small {
+  font-size: 9pt;
+  color: #4a4f57;
+}
+.k-sheet h1 {
+  font-size: 20pt;
+  line-height: 1.2;
+  font-weight: 900;
+}
+.k-sheet h2 {
+  font-size: 12pt;
+  font-weight: 900;
+  margin-bottom: 1mm;
+}
+.k-sheet h2 small {
+  margin-left: 2mm;
+}
+.k-sheet .k-cm {
+  position: absolute;
+  left: 19mm;
+  top: 6mm;
+}
+.k-sheet .k-cut {
+  position: absolute;
+  left: 19mm;
+  top: 12mm;
+  width: 172mm;
+  height: 246mm;
+  border: 1px dashed #8a8f98;
+  padding: 5mm 8mm;
+  display: grid;
+  grid-template-rows: 16mm 10mm 33mm 65mm 58mm 1fr;
+  row-gap: 3.5mm;
+}
+.k-sheet .k-cut > * {
+  min-height: 0;
+  overflow: hidden;
+}
+.k-sheet .k-ft {
+  position: absolute;
+  left: 19mm;
+  right: 19mm;
+  top: 261mm;
+  font-size: 8.5pt;
+  color: #4a4f57;
+  word-break: normal;
+  text-wrap: pretty;
+}
+.k-sheet .k-top {
+  display: grid;
+  grid-template-columns: 1fr 60mm;
+  align-items: end;
+}
+.k-sheet .k-na {
+  border-bottom: 1.2px solid;
+  height: 9mm;
+  align-self: start;
+  display: flex;
+  align-items: flex-end;
+}
+.k-sheet .k-me {
+  border: 1.5px solid;
+  border-radius: 2mm;
+  padding: 0 3mm;
+  display: flex;
+  align-items: center;
+  gap: 3mm;
+}
+.k-sheet .k-me b,
+.k-sheet .k-why b {
+  font-weight: 900;
+}
+.k-sheet .k-cnt {
+  display: grid;
+  grid-template: 20mm 12mm / auto minmax(0, 1fr);
+  column-gap: 5mm;
+  border: 1.5px solid;
+  border-radius: 3mm;
+  padding: 0 3mm;
+  align-items: center;
+}
+.k-sheet .k-cnt p:first-child {
+  font-size: 13pt;
+  font-weight: 900;
+  white-space: nowrap;
+}
+.k-sheet .k-cnt p:first-child b {
+  font-size: 38pt;
+  line-height: 1;
+  font-weight: 900;
+  margin: 0 1mm;
+}
+.k-sheet .k-paws {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1mm;
+  align-content: center;
+}
+.k-sheet .k-paws svg {
+  width: 2.5mm;
+  height: 2.5mm;
+}
+.k-sheet .k-paws[data-size='xl'] svg {
+  width: 10mm;
+  height: 10mm;
+}
+.k-sheet .k-paws[data-size='l'] svg {
+  width: 8.4mm;
+  height: 8.4mm;
+}
+.k-sheet .k-paws[data-size='m'] svg {
+  width: 5.5mm;
+  height: 5.5mm;
+}
+.k-sheet .k-paws[data-size='s'] svg {
+  width: 3.9mm;
+  height: 3.9mm;
+}
+.k-sheet .k-cnt .k-l {
+  grid-column: 1 / -1;
+  font-size: 9.5pt;
+  line-height: 1.35;
+  border-top: 1px dotted #8a8f98;
+  height: 100%;
+  display: flex;
+  gap: 4mm;
+  align-items: center;
+  justify-content: space-between;
+}
+.k-sheet .k-cnt .k-l span span {
+  display: inline-block;
+  margin-right: 3.5mm;
+}
+.k-sheet .k-cnt .k-l b {
+  white-space: nowrap;
+  font-weight: 900;
+  font-size: 12.5pt;
+  flex: none;
+}
+.k-sheet .k-cnt .k-l[data-tight] {
+  font-size: 8pt;
+  line-height: 1.2;
+}
+.k-sheet .k-cnt .k-l[data-tight] small {
+  font-size: 7.5pt;
+}
+.k-sheet .k-cnt .k-l[data-tight] b {
+  font-size: 11pt;
+  text-align: right;
+}
+.k-sheet .k-q {
+  display: flex;
+  flex-direction: column;
+}
+.k-sheet .k-bd {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 5mm;
+  align-items: center;
+  padding-top: 1mm;
+}
+.k-sheet .k-bd > svg {
+  flex: none;
+  width: auto !important;
+  height: auto !important;
+  max-width: 58mm;
+  max-height: 100%;
+}
+.k-sheet .k-bd > svg[viewBox='0 0 120 120'] {
+  height: 29mm !important;
+}
+.k-sheet .k-why {
+  background: #eef0f2;
+  border-radius: 2mm;
+  padding: 1mm 3mm;
+  margin-top: 1mm;
+  display: flex;
+  gap: 3mm;
+}
+.k-sheet ol {
+  list-style: none;
+  flex: 1;
+  display: grid;
+  gap: 0.6mm;
+  font-size: 11.5pt;
+  line-height: 1.35;
+}
+.k-sheet li {
+  display: grid;
+  grid-template-columns: 6mm 1fr;
+}
+.k-sheet li em {
+  font-style: normal;
+}
+.k-sheet s {
+  color: #4a4f57;
+  text-decoration-thickness: 1.6px;
+}
+.k-sheet .k-tg {
+  font-size: 8.5pt;
+  font-weight: 900;
+  color: #1f2328;
+  border: 1.2px solid;
+  border-radius: 9mm;
+  padding: 0 1.6mm;
+  margin: 0 1.5mm 0 0;
+  white-space: nowrap;
+}
+.k-sheet li b {
+  font-weight: 900;
+}
+.k-sheet .k-cmp {
+  flex: 1;
+  display: flex;
+  gap: 6mm;
+  align-items: center;
+  justify-content: center;
+}
+.k-sheet .k-cmp > div {
+  text-align: center;
+}
+.k-sheet .k-cmp > i {
+  font-style: normal;
+  font-size: 18pt;
+}
+.k-sheet .k-hs {
+  display: grid;
+  grid-template-columns: repeat(5, 9.5mm);
+  font:
+    400 21pt/9.5mm 'Yusei Magic',
+    'Klee One',
+    sans-serif;
+  text-align: center;
+  margin-top: 1mm;
+}
+.k-sheet .k-hs i {
+  font-style: normal;
+  height: 9.5mm;
+  position: relative;
+}
+.k-sheet .k-hs .k-a {
+  border-top: 1.8px solid;
+}
+.k-sheet .k-hs .k-x::after {
+  content: '';
+  position: absolute;
+  inset: 0.4mm;
+  border: 1.6px solid;
+  border-radius: 50%;
+}
+.k-sheet .k-gr {
+  border: solid #8a8f98;
+  border-width: 1px 0 0 1px;
+}
+.k-sheet .k-gr i {
+  border: solid #8a8f98;
+  border-width: 0 1px 1px 0;
+}
+.k-sheet .k-tx {
+  margin: 1mm auto 0;
+  font:
+    400 15pt/1.45 'Yusei Magic',
+    'Klee One',
+    sans-serif;
+  text-align: left;
+}
+.k-sheet .k-bun {
+  writing-mode: vertical-rl;
+  height: 34mm;
+  word-break: normal;
+  line-break: strict;
+}
+.k-sheet .k-tx b {
+  font-weight: 400;
+  border-right: 2px solid;
+}
+.k-sheet .k-yoko {
+  font-size: 21pt;
+}
+.k-sheet .k-yoko b {
+  border-right: 0;
+  border-bottom: 2px solid;
+}
+.k-sheet .k-para {
+  writing-mode: vertical-rl;
+  flex: none;
+  height: 100%;
+  max-height: 38mm;
+  font-size: 9.5pt;
+  line-height: 1.55;
+  border: 1px solid #8a8f98;
+  border-radius: 2mm;
+  padding: 1.5mm;
+  word-break: normal;
+  line-break: strict;
+}
+.k-sheet .k-wr {
+  border: 1px solid #8a8f98;
+  border-radius: 2mm;
+  flex: none;
+  width: 55mm;
+  height: 18mm;
+}
+.k-sheet .k-wr-bun {
+  width: 30mm;
+  height: 36mm;
+}
+.k-sheet .k-an {
+  display: flex;
+  gap: 4mm;
+  align-items: flex-end;
+  height: 9.5mm;
+  flex: none;
+}
+.k-sheet .k-an span {
+  border-bottom: 1px solid #8a8f98;
+  height: 8mm;
+  flex: 1;
+}
+.k-sheet .k-an span:first-of-type {
+  flex: 0 0 12mm;
+}
+.k-sheet .k-me2 {
+  width: 32mm;
+  text-align: center;
+  font-size: 9.5pt;
+  line-height: 1.4;
+  flex: none;
+}
+.k-sheet .k-me2 svg {
+  width: 20mm;
+  height: 21mm;
+  display: block;
+  margin: 0 auto 1mm;
+}
+.k-sheet .k-li {
+  border-bottom: 1px solid #8a8f98;
+  height: 9mm;
+  display: flex;
+  align-items: flex-end;
+  color: #4a4f57;
+}
+.k-sheet .k-en {
+  font-weight: 900;
+  font-size: 1.12em;
+}
+.k-sheet ol small {
+  font-size: 0.78em;
+  color: #4a4f57;
+  margin-right: 2mm;
+  font-weight: 600;
+}
+
+/* Klee One は 600 の字だけで、太字が作られない。太くする所は、ふちを足す */
+.k-sheet :is(h1, h2, .k-me b, .k-why b, li b, .k-tg, .k-en, .letter),
+.k-sheet .k-cnt p:first-child,
+.k-sheet .k-cnt .k-l b {
+  -webkit-text-stroke: 0.025em currentcolor;
+}
+.k-sheet h2 small {
+  -webkit-text-stroke: 0;
+}
+
+/* ここから下は、RichText が出す印 */
+.k-sheet .fraction {
+  display: inline-grid;
+  vertical-align: middle;
+  text-align: center;
+  line-height: 1;
+  margin: 0 1mm;
+  font-size: 0.8em;
+}
+.k-sheet .fraction span {
+  padding: 0 1mm;
+}
+.k-sheet .fraction span + span {
+  border-top: 1.5px solid;
+}
+.k-sheet .emoji {
+  margin-right: 1mm;
+}
+.k-sheet .shape {
+  width: 1.2em;
+  height: 1.2em;
+  vertical-align: -0.25em;
+  margin-right: 1.2mm;
+}
+.k-sheet .letter {
+  font-weight: 900;
+  font-size: 1.15em;
+}
+.k-sheet .swatch {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  border: 0.4mm solid #1f2328;
+  border-radius: 50%;
+  vertical-align: -0.12em;
+  margin-right: 1.2mm;
+}
+.k-sheet .swatch[data-color='red'] {
+  background: #e5484d;
+}
+.k-sheet .swatch[data-color='blue'] {
+  background: #3b82f6;
+}
+.k-sheet .swatch[data-color='green'] {
+  background: #36b35f;
+}
+.k-sheet .swatch[data-color='yellow'] {
+  background: #ffd84d;
+}
+.k-sheet .swatch[data-color='pink'] {
+  background: #ff9cc7;
+}
+.k-sheet .swatch[data-color='black'] {
+  background: #1f2328;
+}
+.k-sheet .swatch[data-color='white'] {
+  background: #fff;
+}
+.k-sheet .swatch[data-color='orange'] {
+  background: #ff9a3c;
+}
+.k-sheet .swatch[data-color='purple'] {
+  background: #9b6bdf;
+}
+.k-sheet .swatch[data-color='brown'] {
+  background: #8a5a33;
+}

@@ -29,7 +29,7 @@ const part = (className: string, extra = '') =>
   `const classNames = { main: '${className}' }\nexport const Part = () => <p className={classNames.main}${extra}>あ</p>\n`
 
 test('決まりどおりのコードは止めない', () => {
-  const { stopped, output } = lint('src/parts/Ok.tsx', part('bg-main text-body'))
+  const { stopped, output } = lint('src/parts/Ok.tsx', part('bg-redpen slip'))
   expect(output).not.toMatch(/No files found/)
   expect(stopped, output).toBe(false)
 })
@@ -40,7 +40,7 @@ describe('決まりを破ると止まる', () => {
     ['直書きの大きさ', 'src/parts/B.tsx', part('text-[17px]'), 'no-restricted-classes'],
     ['名前のつづり間違い', 'src/parts/C.tsx', part('bg-maim'), 'no-unknown-classes'],
     ['決めていない標準の色', 'src/parts/D.tsx', part('bg-red-500'), 'no-unknown-classes'],
-    ['style に直接書く', 'src/parts/E.tsx', part('bg-main', " style={{ color: 'red' }}"), 'forbid-dom-props'],
+    ['style に直接書く', 'src/parts/E.tsx', part('bg-redpen', " style={{ color: 'red' }}"), 'forbid-dom-props'],
     [
       '問題が画面を使う',
       'src/lessons/f.ts',

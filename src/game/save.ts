@@ -1,8 +1,10 @@
 // 保存データ。公開中の版で遊んだ記録をそのまま読めて、書いた記録は前の版に戻しても読めること
-import type { CourseId } from '../lessons/types'
+import type { ColorName, CourseId, Digit, Figure, Line, Question, Rich, RichPart, ShapeName } from '../lessons/types'
 import { FORM_IDS, isFormId, newProgress, type CourseProgress, type FormId } from './growth'
 
 const STORAGE_KEY = 'pon'
+/** 前の版の記録の控え。引き継ぎがうまくいかなかった時に、手で戻せるように1度だけ残す */
+const BEFORE_REBUILD_KEY = 'pon-before-rebuild'
 
 const COURSE_IDS: readonly CourseId[] = ['1', '3', 'k1', 'k3', 'e3']
 
@@ -13,16 +15,26 @@ export type SkillIds = Readonly<Record<CourseId, readonly string[]>>
 const SUBJECTS = ['sansu', 'kokugo', 'eigo'] as const
 export type Subject = (typeof SUBJECTS)[number]
 
+/** 紙に書く1問。新しい版が v に入れる。前の版は知らない名前を無視する */
+export type SavedQuestion = {
+  /** 問題に出た品物の名前 */
+  thing: string
+  story: string | readonly RichPart[]
+  /** 教えたわけ */
+  reason: string
+  question: Question
+}
+
 /**
  * 宿題の紙の1問。名前は保存の形のまま（k: 種類、c: コース、r: 考えなおしたか、q: 問題）。
- * q は前の版の形（HTML の文字列を含む）で残っている。新しい版で何を保存するかはまだ決めていないので、
- * 中を読まず、落とさずに持ち回るだけにするために unknown にしている
+ * q は前の版の形（HTML の文字列を含む）。新しい版は中を読まず、落とさずに持ち回るだけにする
  */
 export type HomeworkEntry = {
   readonly k: string
   readonly c: CourseId
   readonly r?: unknown
   readonly q?: unknown
+  readonly v?: SavedQuestion
 }
 
 /** 最後に遊んだ日の記録 */
@@ -97,6 +109,120 @@ function readProgress(stored: unknown, skillIds: readonly string[]): CourseProgr
   }
 }
 
+const isText = (value: unknown): value is string => typeof value === 'string'
+/** 図の数。負や大きすぎる数は、描く時に止まる */
+const isAmount = (value: unknown) => count(value) === value && count(value) <= 10_000
+const isListOf = (value: unknown, check: (item: unknown) => boolean) => Array.isArray(value) && value.every(check)
+const optional = (value: unknown, check: (item: unknown) => boolean) => value === undefined || check(value)
+const hasTexts = (value: unknown, keys: readonly string[]) => keys.every((key) => isText(field(value, key)))
+const hasAmounts = (value: unknown, keys: readonly string[]) => keys.every((key) => isAmount(field(value, key)))
+
+const COLORS: Record<ColorName, true> = {
+  red: true,
+  blue: true,
+  green: true,
+  yellow: true,
+  pink: true,
+  black: true,
+  white: true,
+  orange: true,
+  purple: true,
+  brown: true,
+}
+const SHAPES: Record<ShapeName, true> = {
+  stars: true,
+  squares: true,
+  circles: true,
+  triangles: true,
+  rectangles: true,
+  hearts: true,
+}
+const isName = (names: object, value: unknown) => isText(value) && Object.hasOwn(names, value)
+
+const PARTS: Record<Exclude<RichPart, string>['type'], (part: unknown) => boolean> = {
+  fraction: (part) => hasAmounts(part, ['top', 'bottom']),
+  label: (part) => hasTexts(part, ['text']),
+  emoji: (part) => hasTexts(part, ['char']),
+  letter: (part) => hasTexts(part, ['char']),
+  swatch: (part) => isName(COLORS, field(part, 'color')),
+  shape: (part) => isName(SHAPES, field(part, 'shape')),
+}
+
+/** type や form の名前で、調べ方を選ぶ */
+const matches = (checks: Record<string, (value: unknown) => boolean>, name: unknown, value: unknown) =>
+  isText(name) && Object.hasOwn(checks, name) && checks[name]?.(value) === true
+
+const isPart = (part: unknown) => isText(part) || matches(PARTS, field(part, 'type'), part)
+const isRich = (value: unknown): value is Rich => isText(value) || isListOf(value, isPart)
+
+/** 矢印の印と段の並びは紙で使わないので、調べずに forPaper で落とす */
+const isLine = (line: unknown): line is Line => isRich(field(line, 'text')) && hasTexts(line, ['voice'])
+
+const FIGURES: Record<Figure['type'], (figure: unknown) => boolean> = {
+  clock: (figure) => hasAmounts(figure, ['hour', 'minute']),
+  graph: (figure) => hasAmounts(figure, ['unit']) && isListOf(field(figure, 'values'), isAmount),
+  cake: (figure) => hasAmounts(figure, ['first', 'second', 'pieces']),
+  balls: (figure) => hasAmounts(figure, ['radius', 'count']),
+  triangle: (figure) => hasAmounts(figure, ['side', 'base']),
+  dots: (figure) => isListOf(field(figure, 'groups'), isAmount) && typeof field(figure, 'compare') === 'boolean',
+  tens: (figure) => hasAmounts(figure, ['tens', 'ones', 'added']),
+  queue: (figure) => hasAmounts(figure, ['people']),
+  ruler: (figure) => hasAmounts(figure, ['start', 'end']),
+  passage: (figure) => hasTexts(figure, ['text']),
+}
+
+/** 紙の筆算は4けたの欄。それより大きい数は書けない */
+const isOperand = (value: unknown) => isAmount(value) && count(value) <= 9999
+const isDigit = (digit: unknown): digit is Digit =>
+  hasAmounts(digit, ['digit', 'carry']) && count(field(digit, 'digit')) <= 9 && hasTexts(digit, ['voice'])
+const isDigits = (value: unknown) =>
+  Array.isArray(value) && value.length >= 1 && value.length <= 5 && value.every(isDigit)
+
+const QUESTIONS: Record<Question['form'], (question: unknown) => boolean> = {
+  column: (question) =>
+    ['＋', '－', '×'].some((operator) => operator === field(question, 'operator')) &&
+    ['a', 'b'].every((key) => isOperand(field(question, key))) &&
+    hasAmounts(question, ['answer']) &&
+    isDigits(field(question, 'good')) &&
+    isDigits(field(question, 'pon')),
+  thinking: (question) => {
+    const good = list(field(question, 'good'))
+    const pon = list(field(question, 'pon'))
+    const wrongAt = field(question, 'wrongAt')
+    return (
+      ['rows', 'sentence', 'equation'].some((layout) => layout === field(question, 'layout')) &&
+      isRich(field(question, 'story')) &&
+      good.length === pon.length &&
+      good.every(isLine) &&
+      pon.every(isLine) &&
+      isAmount(wrongAt) &&
+      count(wrongAt) < good.length &&
+      isListOf(field(question, 'choices'), isRich) &&
+      hasTexts(question, ['hint', 'oops']) &&
+      optional(field(question, 'reason'), isText) &&
+      optional(field(question, 'figure'), (figure) => matches(FIGURES, field(figure, 'type'), figure)) &&
+      optional(field(question, 'listening'), (heard) => hasTexts(heard, ['english', 'focus', 'word', 'opening']))
+    )
+  },
+}
+
+/** 紙に使わない、画面だけの項目を外す。記録には残さない */
+export function forPaper(question: Question): Question {
+  if (question.form === 'column') return question
+  const { arrange: _arrange, chained: _chained, good, pon, ...rest } = question
+  const bare = ({ text, voice }: Line): Line => ({ text, voice })
+  return { ...rest, good: good.map(bare), pon: pon.map(bare) }
+}
+
+function isSavedQuestion(value: unknown): value is SavedQuestion {
+  const question = field(value, 'question')
+  return (
+    hasTexts(value, ['thing', 'reason']) &&
+    isRich(field(value, 'story')) &&
+    matches(QUESTIONS, field(question, 'form'), question)
+  )
+}
+
 /** こわれた問題が混ざると紙が作れないので、その1問だけ捨てる */
 function isEntry(entry: unknown, skillIds: SkillIds): entry is HomeworkEntry {
   const kind = field(entry, 'k')
@@ -108,6 +234,13 @@ function isEntry(entry: unknown, skillIds: SkillIds): entry is HomeworkEntry {
   )
 }
 
+/** v だけがこわれている時は、v を捨てて、教えた1問としては数える */
+function withoutBrokenQuestion(entry: HomeworkEntry): HomeworkEntry {
+  const { v, ...rest } = entry
+  if (v === undefined) return entry
+  return isSavedQuestion(v) ? { ...rest, v: { ...v, question: forPaper(v.question) } } : rest
+}
+
 function readLog(stored: unknown, skillIds: SkillIds): HomeworkLog | undefined {
   const date = field(stored, 'd')
   const entries = field(stored, 'q')
@@ -116,7 +249,7 @@ function readLog(stored: unknown, skillIds: SkillIds): HomeworkLog | undefined {
     date,
     startedAt: count(field(stored, 't')),
     playedMs: count(field(stored, 'ms')),
-    entries: entries.filter((entry) => isEntry(entry, skillIds)),
+    entries: entries.filter((entry) => isEntry(entry, skillIds)).map(withoutBrokenQuestion),
   }
 }
 
@@ -174,5 +307,16 @@ export function storeSaveData(data: SaveData): void {
     localStorage.setItem(STORAGE_KEY, serializeSaveData(data))
   } catch {
     // 保存できなくても、遊びは続ける
+  }
+}
+
+/** 新しい版が初めて書く前に、前の版の記録をそのまま控える */
+export function keepOldSave(): void {
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY)
+    if (stored !== null && localStorage.getItem(BEFORE_REBUILD_KEY) === null)
+      localStorage.setItem(BEFORE_REBUILD_KEY, stored)
+  } catch {
+    // 控えが残せなくても、遊びは始める
   }
 }

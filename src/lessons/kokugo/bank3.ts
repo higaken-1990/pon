@@ -92,6 +92,7 @@ export const BANK3: readonly BankSkill[] = [
   },
   {
     id: 'onkun',
+    flow: 'join',
     teaching: {
       reason: '漢字を 組み合わせた 言葉は、音読みどうしが 多いんだよ',
       jokes: [
@@ -324,6 +325,7 @@ export const BANK3: readonly BankSkill[] = [
   },
   {
     id: 'jisho',
+    flow: 'chain',
     teaching: {
       reason: '国語じてんは、五十音じゅんに ならんで いるんだよ',
       jokes: [
@@ -396,6 +398,7 @@ export const BANK3: readonly BankSkill[] = [
   },
   {
     id: 'shugo',
+    flow: 'chain',
     teaching: {
       reason: '「だれが」「何が」に あたる 言葉が、主語なんだよ',
       jokes: [
@@ -460,6 +463,7 @@ export const BANK3: readonly BankSkill[] = [
   },
   {
     id: 'kakari',
+    flow: 'chain',
     teaching: {
       reason: 'つなげて 読んで、意味が 通る 言葉を さがすんだよ',
       jokes: [
@@ -521,6 +525,7 @@ export const BANK3: readonly BankSkill[] = [
   },
   {
     id: 'kosoado',
+    flow: 'chain',
     teaching: {
       reason: 'さして いる 言葉を 入れて 読んで、意味が 通るか たしかめるんだよ',
       jokes: [
@@ -714,6 +719,7 @@ export const BANK3: readonly BankSkill[] = [
   },
   {
     id: 'kotowaza',
+    flow: 'chain',
     teaching: {
       reason: '言葉どおりじゃ なくて、何を たとえて いるか 考えるんだよ',
       jokes: [
@@ -781,6 +787,7 @@ export const BANK3: readonly BankSkill[] = [
   },
   {
     id: 'kimochi',
+    flow: 'chain',
     teaching: {
       reason: '行動や 会話、ようすを 表す 言葉から、気持ちが わかるんだよ',
       jokes: [

@@ -1,0 +1,19 @@
+/* 使う字だけを入れた字のファイル。字を足したら npm run fonts（足りない字は test/fonts.test.ts が見つける） */
+@font-face {
+  font-family: 'Klee One';
+  font-weight: 600;
+  font-display: block;
+  src: url('./fonts/klee-one.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Yomogi';
+  font-weight: 100 900;
+  font-display: block;
+  src: url('./fonts/yomogi.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Yusei Magic';
+  font-weight: 100 900;
+  font-display: block;
+  src: url('./fonts/yusei-magic.woff2') format('woff2');
+}

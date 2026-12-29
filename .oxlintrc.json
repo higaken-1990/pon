@@ -22,7 +22,8 @@
             ]
           }
         ]
-      }
+      },
+      "detectComponentClasses": true
     }
   },
   "ignorePatterns": ["old/**", "dist/**", ".guards/**"],
@@ -80,6 +81,12 @@
       "files": ["test/old.ts"],
       "rules": {
         "typescript/no-explicit-any": "off"
+      }
+    },
+    {
+      "files": ["src/scenes/homework/Sheet.tsx"],
+      "rules": {
+        "better-tailwindcss/no-unknown-classes": "off"
       }
     }
   ]

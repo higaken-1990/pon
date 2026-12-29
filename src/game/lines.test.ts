@@ -41,10 +41,12 @@ describe('せりふと品物が前の版と同じ', () => {
 
   test('流れの中のせりふの文が、前の版にある', () => {
     const MARK = '◆'
+    // はなまるを指でかくようになって、増えたせりふ
+    const NEW_LINES = ['drawFlower', 'biggerFlower', 'gotFlower', 'watchedOnly']
     for (const [name, line] of Object.entries(SPEECH)) {
       const text: string = typeof line === 'string' ? line : Reflect.apply(line, undefined, [MARK, MARK])
       // answered は円と個の分かれを持つので、下で別に見る
-      if (name === 'answered') continue
+      if (name === 'answered' || NEW_LINES.includes(name)) continue
       for (const piece of text.split(MARK).map((p) => p.trim())) expect(source, `${name}: ${piece}`).toContain(piece)
     }
     expect(SPEECH.answered(12, true)).toBe('こたえは 12円')

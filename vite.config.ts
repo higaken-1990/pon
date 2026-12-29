@@ -12,6 +12,8 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
+      // 字のファイルも持っておかないと、電波が無い時に端末の字になる
+      workbox: { globPatterns: ['**/*.{js,css,html,woff2,png,svg}'] },
       manifest: {
         name: 'ポンのやらかし',
         short_name: 'ポンのやらかし',
@@ -26,6 +28,20 @@ export default defineConfig({
       {
         extends: true,
         test: { name: 'logic', include: ['src/**/*.test.ts', 'test/**/*.test.ts'], environment: 'node' },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'screens',
+          include: ['src/**/*.test.tsx'],
+          browser: {
+            enabled: true,
+            headless: true,
+            screenshotFailures: false,
+            provider: playwright({ launchOptions: { channel: 'chrome' } }),
+            instances: [{ browser: 'chromium' }],
+          },
+        },
       },
       {
         extends: true,

@@ -61,13 +61,13 @@ test('186問すべてが、前の版と同じ', () => {
 })
 
 describe.each(courses)('$course.id の出し方', ({ course, bank }) => {
-  test.each(bank.map((skill, i) => ({ id: skill.id, i, entries: skill.entries })))(
+  test.each(bank.map((skill, i) => ({ id: skill.id, i, entries: skill.entries, flow: skill.flow })))(
     '$id は全部出しきるまで同じ問題を出さない',
-    ({ id, i, entries }) => {
+    ({ id, i, entries, flow }) => {
       const skill = course.skills[i]
       if (!skill) throw new Error(`${id} が無い`)
       expectSameTeaching(skill)
-      const everything = entries.map((entry) => JSON.stringify(toQuestion(entry, id))).sort()
+      const everything = entries.map((entry) => JSON.stringify(toQuestion(entry, id, flow))).sort()
       seeded(i, () => {
         let previous = ''
         for (let round = 0; round < 3; round++) {

@@ -2,11 +2,17 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './design/theme.css'
 import { App } from './App'
+import { Game } from './game/game'
+import { keepOldSave, loadSaveData } from './game/save'
+import { SKILL_IDS } from './lessons'
+import { browserStage } from './scenes/stage'
 
 const root = document.getElementById('root')
 if (!root) throw new Error('#root が無い')
+keepOldSave()
+const game = new Game(loadSaveData(SKILL_IDS), browserStage)
 createRoot(root).render(
   <StrictMode>
-    <App />
+    <App game={game} />
   </StrictMode>,
 )

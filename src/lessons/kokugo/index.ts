@@ -4,10 +4,10 @@ import { BANK1 } from './bank1'
 import { BANK3 } from './bank3'
 import { toQuestion, type BankSkill } from './notation'
 
-const toSkill = ({ id, teaching, entries }: BankSkill): Skill => ({
+const toSkill = ({ id, teaching, flow, entries }: BankSkill): Skill => ({
   id,
   teaching,
-  make: () => toQuestion(deal(entries), id),
+  make: () => toQuestion(deal(entries), id, flow),
 })
 
 export const kokugo1: Course = {

@@ -14,6 +14,8 @@ type ListeningParts = {
   good: readonly Line[]
   pon: readonly Line[]
   wrongAt: number
+  /** 前の全部の行を合わせて、最後の行を考える */
+  joined?: boolean
   /** 正しい答えとポンの答えのほかの、2つの選択肢 */
   otherChoices: readonly Rich[]
 }
@@ -33,6 +35,10 @@ export function listeningQuestion(parts: ListeningParts): ThinkingQuestion {
     story,
     good,
     pon,
+    ...(parts.joined && {
+      chained: true,
+      arrange: [good.slice(0, -1).map((_, index) => index), [good.length - 1]],
+    }),
     wrongAt,
     choices: [correct.text, mistaken.text, ...otherChoices],
     hint: `もう いちど 聞いて。${spoken}`,

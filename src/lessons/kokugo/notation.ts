@@ -9,7 +9,13 @@ export type Entry = {
   passage?: string
 }
 
-export type BankSkill = { id: string; teaching: Teaching; entries: readonly Entry[] }
+export type BankSkill = {
+  id: string
+  teaching: Teaching
+  /** 1行ずつ考える問題の、考えの進み方。chain: 上から順に ／ join: 前の全部を合わせて最後の行。無ければ、ただの並び */
+  flow?: 'chain' | 'join'
+  entries: readonly Entry[]
+}
 
 const MARKED = /\{([^=}]*)=([^|}]*)[^}]*\}/g
 const CHOICES = /\{[^}]*\|[^}]*\}/g
@@ -17,8 +23,11 @@ const CHOICES = /\{[^}]*\|[^}]*\}/g
 const layoutOf = (text: string): ThinkingQuestion['layout'] =>
   text.startsWith('＞') ? 'rows' : text.startsWith('＝') ? 'equation' : 'sentence'
 
+/** 最後の行だけを下の段に置く */
+export const joined = (count: number) => [Array.from({ length: count - 1 }, (_, index) => index), [count - 1]]
+
 /** 書き方が壊れていたら、どの問題かが分かる文で止める */
-export function toQuestion(entry: Entry, skillId: string): ThinkingQuestion {
+export function toQuestion(entry: Entry, skillId: string, flow?: BankSkill['flow']): ThinkingQuestion {
   const fail = (why: string): never => {
     throw new Error(`${skillId}: ${why}: ${entry.text}`)
   }
@@ -51,6 +60,8 @@ export function toQuestion(entry: Entry, skillId: string): ThinkingQuestion {
     story: entry.story,
     good: cells.map((cell) => lineFrom(cell, '$2')),
     pon: cells.map((cell) => lineFrom(cell, '$1')),
+    ...(flow && { chained: true }),
+    ...(flow === 'join' && { arrange: joined(cells.length) }),
     wrongAt,
     choices: words.map((word) => shownCell.replace(mark, () => word)),
     hint: entry.hint,

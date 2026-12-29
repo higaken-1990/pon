@@ -153,6 +153,7 @@ export function riddleQuestion(): ThinkingQuestion {
       ...riddle.clues.map((each, index) => clueLine(each.label, index === wrongAt ? pon.japanese : each.meaning)),
       answerLine(riddle.ponAnswer),
     ],
+    joined: true,
     wrongAt,
     otherChoices: others.map((other) => clueLine(target.label, other.japanese).text),
   })

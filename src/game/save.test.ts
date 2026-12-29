@@ -1,15 +1,19 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { between, oldGame } from '../../test/old'
 import { seeded } from '../../test/seeded'
+import { COURSES as LESSONS } from '../lessons'
 import { int, pick, take } from '../lessons/random'
 import type { CourseId } from '../lessons/types'
 import { FORM_IDS, newProgress } from './growth'
 import {
+  forPaper,
+  keepOldSave,
   loadSaveData,
   newSaveData,
   parseSaveData,
   serializeSaveData,
   storeSaveData,
+  type SavedQuestion,
   type SaveData,
   type SkillIds,
 } from './save'
@@ -179,6 +183,119 @@ describe('前の版と同じに読める', () => {
   })
 })
 
+describe('紙の1問 v', () => {
+  const read = (entry: unknown) => {
+    const text = JSON.stringify({ log: { d: '2026-12-28', t: 1, ms: 2, q: [entry] } })
+    return parseSaveData(text, SKILLS).log?.entries
+  }
+  const line = { text: 'あ', voice: 'あ' }
+  const thinking = {
+    form: 'thinking',
+    layout: 'rows',
+    story: 'おはなし',
+    good: [line],
+    pon: [line],
+    wrongAt: 0,
+    choices: ['あ'],
+    hint: 'ヒント',
+    oops: 'やらかし',
+  }
+  const column = {
+    form: 'column',
+    operator: '＋',
+    a: 19,
+    b: 2,
+    answer: 21,
+    good: [{ digit: 1, voice: 'いち', carry: 1 }],
+    pon: [{ digit: 1, voice: 'いち', carry: 0 }],
+  }
+  const v = { thing: 'ドーナツ', story: 'おはなし', reason: 'わけ', question: thinking }
+  const q = { n: 'ドーナツ', good: [], pon: [], extra: '<b>あ</b>' }
+
+  test('出題できる問題は、どれもそのまま読み戻せる', () => {
+    for (const course of Object.values(LESSONS))
+      for (const skill of course.skills)
+        for (let seed = 0; seed < 40; seed++) {
+          const question = seeded(seed, () => skill.make('ドーナツ'))
+          const written: SavedQuestion = {
+            thing: 'ドーナツ',
+            story: question.form === 'thinking' ? question.story : 'おはなし',
+            reason: skill.teaching.reason,
+            question,
+          }
+          const entry = { k: skill.id, c: course.id, r: 0, v: written }
+          const kept = { ...entry, v: { ...written, question: forPaper(question) } }
+          expect(read(entry), `${skill.id} 種${seed}`).toEqual([JSON.parse(JSON.stringify(kept))])
+        }
+  })
+
+  test('紙に使わない矢印の印と段の並びは、外して読む', () => {
+    const marked = { ...line, marked: [{ type: 'anchor', from: 'a', parts: ['あ'] }] }
+    const question = { ...thinking, good: [marked], pon: [marked], arrange: [[0]], chained: true }
+    expect(read({ k: 'mul', c: '3', v: { ...v, question } })).toStrictEqual([{ k: 'mul', c: '3', v }])
+  })
+
+  test('前の版の q は、v があっても無くてもそのまま残る', () => {
+    const entry = { k: 'mul', c: '3', r: 1, q, v }
+    expect(read(entry)).toEqual([entry])
+    expect(read({ ...entry, v: 5 })).toEqual([{ k: 'mul', c: '3', r: 1, q }])
+  })
+
+  const broken: [string, unknown][] = [
+    ['null', null],
+    ['数', 3],
+    ['空', {}],
+    ['thing', { ...v, thing: 1 }],
+    ['reason', { ...v, reason: undefined }],
+    ['story', { ...v, story: [{ type: 'なぞ' }] }],
+    ['story の名前', { ...v, story: [{ type: 'toString' }] }],
+    ['question', { ...v, question: undefined }],
+    ...(
+      [
+        ['form', { form: 'なぞ' }],
+        ['layout', { layout: 'なぞ' }],
+        ['good', { good: {} }],
+        ['good の行', { good: [{ text: 'あ' }] }],
+        ['pon', { pon: [null] }],
+        ['行の数', { pon: [line, line] }],
+        ['wrongAt', { wrongAt: 1 }],
+        ['wrongAt の型', { wrongAt: '0' }],
+        ['choices', { choices: [1] }],
+        ['oops', { oops: null }],
+        ['figure', { figure: { type: 'なぞ' } }],
+        ['figure の数', { figure: { type: 'queue', people: -1 } }],
+        ['listening', { listening: { english: 'a' } }],
+        ['色', { good: [{ text: [{ type: 'swatch', color: 'なぞ' }], voice: 'あ' }] }],
+      ] as const
+    ).map(([name, patch]): [string, unknown] => [name, { ...v, question: { ...thinking, ...patch } }]),
+    ...(
+      [
+        ['operator', { operator: '÷' }],
+        ['けた', { a: 10_000 }],
+        ['digit', { good: [{ digit: 10, voice: 'あ', carry: 0 }] }],
+        ['pon の digit', { pon: [{ voice: 'あ', carry: 0 }] }],
+        ['答えの欄', { good: Array.from({ length: 6 }, () => column.good[0]) }],
+      ] as const
+    ).map(([name, patch]): [string, unknown] => [name, { ...v, question: { ...column, ...patch } }]),
+  ]
+
+  test('筆算の v も読める', () => {
+    const entry = { k: 'mul', c: '3', r: 0, v: { ...v, question: column } }
+    expect(read(entry)).toEqual([entry])
+  })
+
+  test.each(broken)('こわれた v（%s）は、v だけ捨てて数は残す', (_, value) => {
+    expect(read({ k: 'mul', c: '3', r: 1, v: value })).toStrictEqual([{ k: 'mul', c: '3', r: 1 }])
+  })
+
+  test('v を持つ記録は、そのまま書き戻す', () => {
+    const data = parseSaveData(JSON.stringify({ log: { d: '2026-12-28', q: [{ k: 'mul', c: '3', v }] } }), SKILLS)
+    expect(JSON.parse(serializeSaveData(data))).toMatchObject({ log: { q: [{ v }] } })
+    // 前の版に戻しても、v を持ったまま読める
+    expect(JSON.parse(asOldSaves(serializeSaveData(data)))).toMatchObject({ log: { q: [{ v }] } })
+  })
+})
+
 describe('localStorage の読み書き', () => {
   afterEach(() => vi.unstubAllGlobals())
 
@@ -194,12 +311,28 @@ describe('localStorage の読み書き', () => {
     expect(loadSaveData(SKILLS)).toEqual(data)
   })
 
+  test('前の版の記録を、最初の1度だけ、そのまま控える', () => {
+    const stored = new Map<string, string>()
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => stored.get(key) ?? null,
+      setItem: (key: string, value: string) => stored.set(key, value),
+    })
+    keepOldSave()
+    expect(stored.size).toBe(0)
+    stored.set('pon', '{"3":{"saved":7},"知らない項目":1}')
+    keepOldSave()
+    storeSaveData(newSaveData())
+    keepOldSave()
+    expect(stored.get('pon-before-rebuild')).toBe('{"3":{"saved":7},"知らない項目":1}')
+  })
+
   test('使えない端末でも止まらない', () => {
     const fail = () => {
       throw new Error('使えない')
     }
     vi.stubGlobal('localStorage', { getItem: fail, setItem: fail })
     expect(() => storeSaveData(newSaveData())).not.toThrow()
+    expect(keepOldSave).not.toThrow()
     expect(loadSaveData(SKILLS)).toEqual(newSaveData())
   })
 })

@@ -14,11 +14,11 @@ export const tasu = (thing: string) =>
       story: `${thing}が ${first}こ。${second}こ もらったよ。ぜんぶで なんこ？`,
       wrongAt: 2,
       good: [
-        line(`${second}を ${toTen}と ${over}に わける`),
-        line(`${first}に ${toTen}を たして 10`),
-        line(`10と ${over}で ${first + second}`),
+        line(`${second}を {a:${toTen}}と {c:${over}}に わける`),
+        line(`${first}に {>a:${toTen}}を たして {b:10}`),
+        line(`{>b:10}と {>c:${over}}で ${first + second}`),
       ],
-      slips: [null, null, line(`10と ${second}で ${10 + second}`)],
+      slips: [null, null, line(`{>b:10}と ${second}で ${10 + second}`)],
       decoys: [`10と ${toTen}で ${10 + toTen}`, `${first}と ${over}で ${first + over}`],
       hint: `${second}を ${toTen}と ${over}に わけたよ。${toTen}は もう あげたから、のこりは…？`,
       oops: `${10 + second}こも つくったら、${toTen}こ あまっちゃった！`,
@@ -36,11 +36,11 @@ export const hiku = (thing: string) =>
       story: `${thing}が ${total}こ。${eaten}こ たべたよ。のこりは なんこ？`,
       wrongAt: 2,
       good: [
-        line(`${total}は 10と ${loose}`),
-        line(`10から ${eaten}を とって ${fromTen}`),
-        line(`${fromTen}と ${loose}で ${fromTen + loose}`),
+        line(`${total}は {a:10}と {c:${loose}}`),
+        line(`{>a:10}から ${eaten}を とって {b:${fromTen}}`),
+        line(`{>b:${fromTen}}と {>c:${loose}}で ${fromTen + loose}`),
       ],
-      slips: [null, null, line(`だから ${fromTen}`)],
+      slips: [null, null, line(`だから {>b:${fromTen}}`)],
       decoys: [`${fromTen}と 10で ${fromTen + 10}`, `${fromTen}と ${eaten}で 10`],
       hint: `10の ほうは ${fromTen}こ のこったよ。${loose}こは どこへ いった？`,
       oops: `${fromTen}こしか ないと おもって、${loose}こ すてちゃった！`,
@@ -57,8 +57,8 @@ export const mittsu = (thing: string) =>
     return {
       story: `${thing}が ${start}こ。${eaten}こ たべて、${given}こ もらったよ。いまは なんこ？`,
       wrongAt: 1,
-      good: [line(`${start}－${eaten}＝${left}`), line(`${left}＋${given}＝${left + given}`)],
-      slips: [null, line(`${left}－${given}＝${left - given}`)],
+      good: [line(`${start}－${eaten}＝{a:${left}}`), line(`{>a:${left}}＋${given}＝${left + given}`)],
+      slips: [null, line(`{>a:${left}}－${given}＝${left - given}`)],
       decoys: [`${left}＋${eaten}＝${start}`, `${start}＋${given}＝${start + given}`],
       hint: 'もらったら ふえる？ へる？',
       oops: `もらったのに へってる！ ${given * 2}こ たりない！`,
@@ -79,11 +79,11 @@ export const keta = (thing: string) =>
       story: `${thing}が ${total}こ。${added}こ つくったよ。ぜんぶで なんこ？`,
       wrongAt: 1,
       good: [
-        line(`${total}は ${tens * 10}と ${ones}`),
-        line(`${ones}に ${added}を たして ${ones + added}`),
-        line(`${tens * 10}と ${ones + added}で ${total + added}`),
+        line(`${total}は {c:${tens * 10}}と {a:${ones}}`),
+        line(`{>a:${ones}}に ${added}を たして {b:${ones + added}}`),
+        line(`{>c:${tens * 10}}と {>b:${ones + added}}で ${total + added}`),
       ],
-      slips: [null, line(`${tens}に ${added}を たして ${tens + added}`), line(`だから ${wrongTotal}`)],
+      slips: [null, line(`${tens}に ${added}を たして {b:${tens + added}}`), line(`だから {>b:${wrongTotal}}`)],
       decoys: [`${ones}に ${tens}を たして ${tens + ones}`, `${ones}に ${added}を たして ${ones + added + 1}`],
       hint: `ふえた ${added}こは、10の はこ？ それとも ばら？`,
       oops: `${wrongTotal}こ！？ おみせに はいりきらない！`,
@@ -102,8 +102,8 @@ export const juu = (thing: string) =>
       figure: { type: 'tens', tens, ones, added: 0 },
       story: `${thing}が 10こ はいった はこが ${tens}つと、ばらが ${ones}こ。ぜんぶで なんこ？`,
       wrongAt: 1,
-      good: [line(`10が ${tens}つで ${tens * 10}`), line(`${tens * 10}と ${ones}で ${total}`)],
-      slips: [null, line(`${tens * 10}と ${ones}で ${asRead}`)],
+      good: [line(`10が ${tens}つで {a:${tens * 10}}`), line(`{>a:${tens * 10}}と ${ones}で ${total}`)],
+      slips: [null, line(`{>a:${tens * 10}}と ${ones}で ${asRead}`)],
       decoys: [`${tens * 10}と ${ones}で ${tens + ones}`, `${tens * 10}と ${ones}で ${ones * 10 + tens}`],
       hint: `${tens * 10}の つぎは ${tens * 10 + 1}だよ。それじゃあ…？`,
       oops: `${asRead}こ！？ はこが 山に なっちゃった！`,
@@ -120,13 +120,15 @@ export const tokei = (thing: string) =>
     // 針が重なると読めないので出さない
     if (number === hour || number === hour + 1) return null
     const minuteLine = (value: number) => `ながい はりが ${number}で ${minuteReading(value)}`
-    const now = (value: number) => `いまは ${hour}じ${minuteReading(value)}`
+    const minuteStep = (value: number) => line(`ながい はりが ${number}で {b:${minuteReading(value)}}`)
+    const now = (value: number) => line(`いまは {>a:${hour}じ}{>b:${minuteReading(value)}}`)
     return {
       figure: { type: 'clock', hour, minute },
       story: `${thing}が やけたよ！ とけいを 見て。いま なんじ なんぷん？`,
       wrongAt: 1,
-      good: [line(`みじかい はりは ${hour}を すぎたから ${hour}じ`), line(minuteLine(minute)), line(now(minute))],
-      slips: [null, line(minuteLine(number)), line(now(number))],
+      arrange: [[0, 1], [2]],
+      good: [line(`みじかい はりは ${hour}を すぎたから {a:${hour}じ}`), minuteStep(minute), now(minute)],
+      slips: [null, minuteStep(number), now(number)],
       decoys: [minuteLine(minute === 55 ? 50 : minute + 5), minuteLine(number + 10)],
       hint: 'ながい はりは、12から 1まで すすむと 5ふんだよ。',
       oops: `まだ ${hour}じ${minuteReading(number)}だと おもって、おくれちゃった！`,
@@ -138,7 +140,10 @@ export const narabi = (thing: string) =>
     const people = int(7, 10)
     const position = int(3, people - 3)
     const upTo = (count: number) => `まえから ポンまでは ${count}人`
-    const steps = (count: number) => [line(upTo(count)), line(`${people}－${count}＝${people - count}人`)]
+    const steps = (count: number) => [
+      line(`まえから ポンまでは {a:${count}人}`),
+      line(`${people}－{>a:${count}}＝${people - count}人`),
+    ]
     return {
       figure: { type: 'queue', people },
       story: `${thing}を かう ひとが ${people}人 ならんだよ。ポンは まえから ${position}ばんめ。ポンの うしろは なん人？`,
@@ -160,11 +165,11 @@ export const chigai = (thing: string) =>
       story: `ポンの ${thing}は ${pon}こ、アヒルの ${thing}は ${duck}こ。ポンの ほうが なんこ おおい？`,
       wrongAt: 1,
       good: [
-        line('おおいのは ポン'),
-        line(`ポンから おなじ かずの ${duck}こを とる`),
-        line(`${pon}－${duck}＝${pon - duck}`),
+        line('おおいのは {a:ポン}'),
+        line(`{>a:ポン}から おなじ かずの {b:${duck}こを とる}`),
+        line(`${pon}{>b:－${duck}}＝${pon - duck}`),
       ],
-      slips: [null, line('ポンと アヒルを あわせる'), line(`${pon}＋${duck}＝${pon + duck}`)],
+      slips: [null, line('{>a:ポン}と アヒルを {b:あわせる}'), line(`${pon}{>b:＋${duck}}＝${pon + duck}`)],
       decoys: ['ポンから 1こ とる', `アヒルに ${duck}こ あげる`],
       hint: '2つを ならべて くらべてみて。はみだした ぶんは？',
       oops: `${pon + duck}こも おおいの！？ ポン、${pon}こしか もってない！`,
@@ -180,8 +185,13 @@ export const nagasa = (thing: string) =>
       figure: { type: 'ruler', start, end },
       story: `${thing}を のせる ぼうが あるよ。ながさは、ます なんこぶん？`,
       wrongAt: 2,
-      good: [line(`はじまりは ${start}の せん`), line(`おわりは ${end}の せん`), line(cells(end - start))],
-      slips: [null, null, line(`おわりが ${end}だから ${end}こぶん`)],
+      arrange: [[0, 1], [2]],
+      good: [
+        line(`はじまりは {a:${start}の せん}`),
+        line(`おわりは {b:${end}の せん}`),
+        line(`{>a:ますを} {>b:かぞえて} ${end - start}こぶん`),
+      ],
+      slips: [null, null, line(`おわりが {>b:${end}}だから ${end}こぶん`)],
       decoys: [cells(end - start + 1), cells(end - start - 1)],
       hint: 'ぼうの 下に、ますは いくつ ある？',
       oops: `${end}こぶんの はこを かったら、ぶかぶか だった！`,

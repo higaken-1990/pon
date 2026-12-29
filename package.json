@@ -10,13 +10,17 @@
     "lint": "oxlint --deny-warnings && oxfmt --check .",
     "fix": "oxlint --fix && oxfmt .",
     "type": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "fonts": "node scripts/fonts.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@expo-google-fonts/klee-one": "^0.4.2",
+    "@expo-google-fonts/yomogi": "^0.4.2",
+    "@expo-google-fonts/yusei-magic": "^0.4.2",
     "@storybook/addon-a11y": "^11.1.2",
     "@storybook/addon-mcp": "^11.1.2",
     "@storybook/addon-vitest": "^11.1.2",
@@ -32,6 +36,7 @@
     "oxlint": "^1.100.0",
     "playwright": "^1.66.1",
     "storybook": "^11.1.2",
+    "subset-font": "^2.10.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",

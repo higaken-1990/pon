@@ -1,0 +1,273 @@
+/* 手描きの線と、それを使う部品。線の形は parts/strokes.ts が作る */
+
+/* 親に重ねる線 */
+.ink {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  fill: none;
+  stroke: var(--color-lead);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ink .thin {
+  stroke-width: 1.3;
+  opacity: 0.55;
+}
+.ink .paper {
+  stroke: none;
+  fill: var(--color-paper);
+}
+.ink.pen,
+.ink .pen {
+  stroke: var(--color-redpen);
+}
+.ink.filled .paper {
+  fill: var(--color-redpen);
+}
+.frame path:not(.paper),
+.arrows {
+  filter: url(#grain);
+}
+
+/* 書いていくように出る線。長さは pathLength="100" にそろえてある */
+@keyframes draw {
+  from {
+    stroke-dashoffset: 100;
+    opacity: 0;
+  }
+  1% {
+    opacity: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.draw {
+  fill: none;
+  stroke: var(--color-redpen);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 100 200;
+  animation: draw 0.9s ease-in-out both;
+}
+.draw.later {
+  animation-delay: 0.8s;
+}
+
+/* 赤ペンで囲む・消す */
+.loop {
+  inset: -2px auto auto -8px;
+  height: 100%;
+}
+.ink.loop path {
+  stroke-width: 4.4;
+  stroke-dasharray: 100 200;
+  animation: draw 0.55s ease-in-out both;
+}
+.ink.loop .thin {
+  stroke-width: 2;
+  animation-delay: 0.12s;
+}
+.strike path {
+  stroke-dasharray: 100 200;
+  animation: draw 0.3s both;
+}
+
+/* ポンが前の行から次の行へ引く矢印 */
+.arrows path {
+  stroke-dasharray: 100 200;
+  animation: draw 0.4s 0.15s ease-in both;
+}
+.arrows .under path {
+  animation: draw 0.2s both;
+}
+.arrows .tip {
+  stroke-dasharray: none;
+  animation: tip 0.1s 0.5s both;
+}
+@keyframes tip {
+  from {
+    opacity: 0;
+  }
+}
+
+/* 押す所 */
+.ink-button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+  min-width: 48px;
+  padding: 0.35em 0.8em;
+  font-family: var(--font-redpen);
+  color: var(--color-redpen-deep);
+  line-height: 1.25;
+  text-align: center;
+  transition: scale 0.1s;
+}
+.ink-button > span {
+  position: relative;
+}
+.ink-button:active:not(:disabled) {
+  scale: 0.97;
+}
+.ink-button:active:not(:disabled) .paper {
+  fill: var(--color-redpen-soft);
+}
+.ink-button:disabled {
+  opacity: 0.35;
+}
+.ink-button.main {
+  min-height: 60px;
+  padding: 0.5em 1.4em;
+  justify-self: center;
+  font-size: clamp(22px, 4.6cqmin, 38px);
+  color: var(--color-paper);
+}
+.ink-button.main:active:not(:disabled) .paper {
+  fill: var(--color-redpen-deep);
+}
+.ink-button.small {
+  font-family: var(--font-print);
+  color: var(--color-ink);
+}
+.link-button {
+  min-height: 48px;
+  min-width: 48px;
+  padding: 4px 10px;
+  font-size: clamp(15px, 2.3cqmin, 20px);
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 5px;
+  white-space: nowrap;
+}
+
+/* ポンのせりふ */
+.bubble {
+  position: relative;
+  display: grid;
+  align-items: center;
+  width: 100%;
+  min-height: 80%;
+  padding: 10px 22px;
+  font-family: var(--font-pencil);
+  -webkit-text-stroke: 0.02em currentColor;
+  color: var(--color-lead);
+}
+.bubble p {
+  position: relative;
+}
+.tails [data-side='below'] {
+  display: none;
+}
+
+/* ノートに貼ったプリント */
+.slip {
+  position: relative;
+  margin: 6px 4px 0;
+  padding: 0.7em 1em 0.6em;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  rotate: -0.5deg;
+  box-shadow:
+    0 1px 2px --alpha(var(--color-lead) / 25%),
+    0 3px 8px --alpha(var(--color-lead) / 15%);
+}
+.tape {
+  position: absolute;
+  top: -9px;
+  left: -12px;
+  width: 54px;
+  height: 19px;
+  rotate: -32deg;
+  background: --alpha(var(--color-tape) / 70%);
+}
+.tape.other {
+  left: auto;
+  right: -14px;
+  rotate: 28deg;
+}
+
+.red-pen {
+  overflow: visible;
+}
+
+/* 指でかく はなまる */
+.pad {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  touch-action: none;
+  cursor: crosshair;
+  fill: none;
+  stroke: var(--color-redpen);
+  stroke-width: clamp(7px, 1.5cqmin, 13px);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* 降ってくる品物 */
+.rain {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.rain svg {
+  position: absolute;
+  top: -64px;
+  animation: fall 1.5s ease-in both;
+}
+@keyframes fall {
+  to {
+    transform: translateY(calc(100cqh + 80px)) rotate(200deg);
+  }
+}
+.rain svg:nth-child(1) {
+  left: 4%;
+}
+.rain svg:nth-child(2) {
+  left: 52%;
+  animation-delay: 0.1s;
+}
+.rain svg:nth-child(3) {
+  left: 27%;
+  animation-delay: 0.22s;
+}
+.rain svg:nth-child(4) {
+  left: 78%;
+  animation-delay: 0.3s;
+}
+.rain svg:nth-child(5) {
+  left: 14%;
+  animation-delay: 0.45s;
+}
+.rain svg:nth-child(6) {
+  left: 64%;
+  animation-delay: 0.52s;
+}
+.rain svg:nth-child(7) {
+  left: 40%;
+  animation-delay: 0.66s;
+}
+.rain svg:nth-child(8) {
+  left: 90%;
+  animation-delay: 0.7s;
+}
+.rain svg:nth-child(9) {
+  left: 20%;
+  animation-delay: 0.85s;
+}
+.rain svg:nth-child(10) {
+  left: 58%;
+  animation-delay: 0.95s;
+}

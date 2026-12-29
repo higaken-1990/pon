@@ -11,3 +11,12 @@ export const COURSES: Readonly<Record<CourseId, Course>> = {
   k3: kokugo3,
   e3: eigo3,
 }
+
+/** コースごとに、教えることの id。保存データを読む時に確かめる */
+export const SKILL_IDS: Readonly<Record<CourseId, readonly string[]>> = {
+  '1': sansu1.skills.map(({ id }) => id),
+  '3': sansu3.skills.map(({ id }) => id),
+  k1: kokugo1.skills.map(({ id }) => id),
+  k3: kokugo3.skills.map(({ id }) => id),
+  e3: eigo3.skills.map(({ id }) => id),
+}

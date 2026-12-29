@@ -15,8 +15,16 @@ export type ColorName = 'red' | 'blue' | 'green' | 'yellow' | 'pink' | 'black' |
 
 export type ShapeName = 'stars' | 'squares' | 'circles' | 'triangles' | 'rectangles' | 'hearts'
 
+/** 矢印の印。from の言葉が、後の行の、同じ名前の to の所で使われる。両方を持つこともある */
+export type Anchor = { type: 'anchor'; to?: string; from?: string; parts: readonly RichPart[] }
+
 /** 考えの1行。voice は声に出す文。英語の声で読む所は ‹ › で囲む */
-export type Line = { text: Rich; voice: string }
+export type Line = {
+  text: Rich
+  voice: string
+  /** text と同じ文に、矢印の印を付けたもの。無ければ矢印はつながない */
+  marked?: readonly (RichPart | Anchor)[]
+}
 
 /** 問題に添える図。描き方は画面側が決める */
 export type Figure =
@@ -50,6 +58,10 @@ export type ThinkingQuestion = {
   story: string | readonly RichPart[]
   good: readonly Line[]
   pon: readonly Line[]
+  /** 段ごとの、行の番号。[[0], [2, 1], [3]] なら2段目に2つ並べる。無ければ1段に1行 */
+  arrange?: readonly (readonly number[])[]
+  /** 言葉ごとの印は無いが、上の段から次の段へ考えているもの。段と段を矢印でつなぐ */
+  chained?: true
   /** ポンがまちがい始めた行 */
   wrongAt: number
   /** その行の4つの選択肢。並べ替えていない。ポンの答えと正しい答えを必ず含む */

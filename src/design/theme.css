@@ -1,19 +1,71 @@
 @import 'tailwindcss';
+@import './fonts.css';
+@import './hand.css' layer(components);
+@import './pon.css' layer(components);
+@import './board.css' layer(components);
+@import './scenes.css' layer(components);
 
-/* 値の正本。色・字・角・影の名前はここだけで決める。
-   今の値は仮。「ポンらしさ」が決まったら、名前はそのままで値を入れ替える */
+/* 値の正本。色と字の名前は、ここだけで決める。考え方は DESIGN.md */
 @theme {
   --color-*: initial;
-  --text-*: initial;
-  --radius-*: initial;
-  --shadow-*: initial;
+  --font-*: initial;
 
   --color-ink: #1f2328;
   --color-paper: #ffffff;
-  --color-main: #ffd84d;
+  --color-lead: #3c4046; /* ポンのえんぴつ */
+  --color-redpen: #e0262d; /* 子どもの赤ペン */
+  --color-redpen-deep: #b3141b; /* 赤い字。白の上で読める濃さ */
+  --color-redpen-soft: #ffe6e4; /* 赤ペンのボタンを押している間 */
+  --color-rule: #d3e9ee; /* ノートのます目 */
+  --color-tape: #cfdde3;
+  --color-focus: #2f7bff;
 
-  --text-body: 1.125rem;
-  --text-title: 1.75rem;
+  --font-print: 'Klee One', 'Hiragino Maru Gothic ProN', sans-serif; /* プリントの字 */
+  --font-pencil: 'Yomogi', 'Klee One', sans-serif; /* ポンの字 */
+  --font-redpen: 'Yusei Magic', 'Klee One', sans-serif; /* 子どもの字 */
+}
 
-  --radius-patch: 1.125rem;
+@layer base {
+  html {
+    color-scheme: light;
+  }
+  body {
+    margin: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-print);
+    font-weight: 600;
+    word-break: keep-all;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button {
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  button:disabled {
+    cursor: default;
+  }
+  :focus-visible {
+    outline: 4px solid var(--color-focus);
+    outline-offset: 3px;
+  }
+  s,
+  ins {
+    text-decoration: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01s !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition: none !important;
+  }
 }

@@ -1,9 +1,16 @@
 // 3年生の、分数・小数・大きい数・2けたのかけ算
 import { int } from '../random'
-import type { Line, RichPart } from '../types'
+import type { Anchor, Line, RichPart } from '../types'
 import { line, thinkingQuestion } from './thinking'
 
 const fractionPart = (top: number, bottom: number): RichPart => ({ type: 'fraction', top, bottom })
+
+const anchor = (parts: readonly RichPart[], to?: string, from?: string): Anchor => ({
+  type: 'anchor',
+  ...(to && { to }),
+  ...(from && { from }),
+  parts,
+})
 
 export const fraction = () =>
   thinkingQuestion(() => {
@@ -18,10 +25,12 @@ export const fraction = () =>
     ]
     const units = (count: number, bottom: number): Line => ({
       text: unitsText(count, bottom),
+      marked: ['あわせて ', anchor([fractionPart(1, bottom), `が ${count}つ分`], 'a', 'b')],
       voice: `あわせて、${bottom}ぶんの1が ${count}つぶん！`,
     })
     const result = (bottom: number): Line => ({
       text: ['こたえは ', fractionPart(sum, bottom)],
+      marked: ['こたえは ', anchor([fractionPart(sum, bottom)], 'b')],
       voice: `こたえは ${bottom}ぶんの ${sum}！`,
     })
     return {
@@ -37,6 +46,7 @@ export const fraction = () =>
       good: [
         {
           text: [fractionPart(1, parts), `が ${pon}つ分と ${duck}つ分`],
+          marked: [fractionPart(1, parts), 'が ', anchor([`${pon}つ分と ${duck}つ分`], undefined, 'a')],
           voice: `${parts}ぶんの1が、${pon}つぶんと ${duck}つぶん！`,
         },
         units(sum, parts),
@@ -56,13 +66,14 @@ export const big = (thing: string) =>
     return {
       story: `${thing}が 1000こ はいった コンテナが ${tens * 10 + ones}こ。ぜんぶで なんこ？`,
       wrongAt: 1,
+      arrange: [[0], [1, 2], [3]],
       good: [
-        line('1000が 10こで 10000'),
-        line(`1000が ${tens}0こで ${tens}0000`),
-        line(`1000が ${ones}こで ${ones}000`),
-        line(`あわせて ${tens}${ones}000`),
+        line('1000が 10こで {a:10000}'),
+        line(`1000が ${tens}0こで {>ab:${tens}0000}`),
+        line(`1000が ${ones}こで {c:${ones}000}`),
+        line(`{>b:あわせ}{>c:て} ${tens}${ones}000`),
       ],
-      slips: [null, line(`1000が ${tens}0こで ${tens}000`), null, line(`あわせて ${tens + ones}000`)],
+      slips: [null, line(`1000が ${tens}0こで {>ab:${tens}000}`), null, line(`{>b:あわせ}{>c:て} ${tens + ones}000`)],
       decoys: [`1000が ${tens}0こで ${tens}00`, `1000が ${tens}0こで ${tens}00000`],
       hint: `10こで 10000。それが ${tens}つ ぶん だよ。`,
       oops: `${tens + ones}000こしか たのんでない！ ぜんぜん たりない！`,
@@ -80,11 +91,11 @@ export const shosu = (thing: string) =>
       story: `${thing}を つくるよ。ぎゅうにゅうを 0.${first}Lと 0.${second}L つかうと、あわせて なんL？`,
       wrongAt: 2,
       good: [
-        line(`0.${first}は 0.1が ${first}こ、0.${second}は ${second}こ`),
-        line(`あわせて 0.1が ${tenths}こ`),
-        line(`0.1が ${tenths}こで ${tenths / 10}L`),
+        line(`0.${first}は 0.1が {a:${first}こ}、0.${second}は {c:${second}こ}`),
+        line(`{>a:あわせ}{>c:て} 0.1が {b:${tenths}こ}`),
+        line(`0.1が {>b:${tenths}こ}で ${tenths / 10}L`),
       ],
-      slips: [null, null, line(`0.1が ${tenths}こで 0.${tenths}L`)],
+      slips: [null, null, line(`0.1が {>b:${tenths}こ}で 0.${tenths}L`)],
       decoys: [`0.1が ${tenths}こで ${tenths}L`, `0.1が ${tenths}こで 10.${tenths - 10}L`],
       hint: '0.1が 10こで、いくつに なる？',
       oops: `0.${tenths}Lしか いれなかったら、カチカチの ${thing}に なった！`,
@@ -103,17 +114,18 @@ export const mul2 = (thing: string) =>
     return {
       story: `1はこに ${thing}が ${perBox}こ。${boxCount}はこ とどけるよ。ぜんぶで なんこ？`,
       wrongAt: 2,
+      arrange: [[0], [2, 1], [3]],
       good: [
-        line(`${boxCount}を ${tens}0と ${ones}に わける`),
-        line(`${perBox}×${ones}＝${perBox * ones}`),
-        line(`${perBox}×${tens}0＝${perBox * tens * 10}`),
-        line(`${perBox * ones}＋${perBox * tens * 10}＝${answer}`),
+        line(`${boxCount}を {a:${tens}0}と {c:${ones}}に わける`),
+        line(`${perBox}{>c:×${ones}}＝{d:${perBox * ones}}`),
+        line(`${perBox}{>a:×${tens}0}＝{b:${perBox * tens * 10}}`),
+        line(`{>d:${perBox * ones}}＋{>b:${perBox * tens * 10}}＝${answer}`),
       ],
       slips: [
         null,
         null,
-        line(`${perBox}×${tens}＝${perBox * tens}`),
-        line(`${perBox * ones}＋${perBox * tens}＝${wrongAnswer}`),
+        line(`${perBox}{>a:×${tens}}＝{b:${perBox * tens}}`),
+        line(`{>d:${perBox * ones}}＋{>b:${perBox * tens}}＝${wrongAnswer}`),
       ],
       decoys: [`${perBox}×${tens}0＝${perBox * tens * 100}`, `${perBox}×${tens}00＝${perBox * tens * 10}`],
       hint: `${boxCount}はこは、${ones}はこと、あと なんはこ？`,

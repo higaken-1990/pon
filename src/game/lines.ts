@@ -1,4 +1,5 @@
 // ポンのせりふと品物の名前。画面の作りに依らない文だけを置く
+import type { Course } from '../lessons/types'
 import { FINAL_FORMS, FORMS, childForms, type FormId } from './growth'
 
 /** 品物。絵は画面側が持つ */
@@ -109,6 +110,11 @@ export const SPEECH = {
   whatIsIt: (caught: string) => `${caught} ほんとうは なんだろう？`,
   notQuite: 'うーん、ちがうかも。',
   notThisDigit: (digit: number) => `${digit}？ うーん、いっしょに 考えて。`,
+  rewriting: (understood: string) => `${understood} かきなおす！`,
+  drawFlower: (thanks: string) => `ぴったり！ ${thanks} はなまるを かいて！`,
+  biggerFlower: 'もっと 大きく、ぐるぐるっと！',
+  gotFlower: 'やったー！ はなまるだ！',
+  watchedOnly: 'ぴったり！ つぎは、せんせいも おしえてね！',
   thatsIt: 'それか！',
   thatsTheDigit: (digit: number) => `${digit}か！`,
   thatsTheWord: (word: string) => `それか！ ‹${word}›！`,
@@ -144,3 +150,11 @@ function unmetTip(form: FormId, met: readonly FormId[]): string {
 /** 図鑑で大きく見た時の文。会った姿は育った時のせりふ、まだの姿は育て方のヒント */
 export const bookText = (form: FormId, met: readonly FormId[]) =>
   met.includes(form) ? (FORMS[form].line ?? 'たまごから うまれたよ！') : unmetTip(form, met)
+
+/** ポンが答えを出しそうになる時の、だんだん強くなる言い方 */
+const HURRYING: Readonly<Record<Course['subject'], readonly [string, string, string]>> = {
+  sansu: ['ちゅうもんボタンを おそうと してる…', 'ボタンを おしちゃいそう……', 'おす、おすよ………'],
+  kokugo: ['この かみを わたそうと してる…', 'この かみを わたしちゃいそう……', 'わたす、わたすよ………'],
+  eigo: ['メモを 見て うごきだした…', 'メモを 見て 行っちゃいそう……', '行く、行くよ………'],
+}
+export const hurrying = (subject: Course['subject'], tension: 0 | 1 | 2) => `ポンが ${HURRYING[subject][tension]}`
