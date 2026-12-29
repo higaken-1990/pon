@@ -92,6 +92,8 @@ export const POKE_REPLIES = [
 
 /** 遊びの流れの中で、決まった時に言うせりふ */
 export const SPEECH = {
+  readQuestion: 'もんだいを よむね',
+  bossReads: 'もんだいは これだ！',
   toldUnclear: 'わかりにくかった？ つくる人に つたえておくね！',
   listening: 'しーっ… いま きいてる',
   rereadHeard: 'ゆっくり 聞くね。メモと くらべてね',

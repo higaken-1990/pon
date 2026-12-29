@@ -207,7 +207,7 @@ export function sentences(rich: Rich): Rich[] {
   return rich.match(/[^。？！]+[。？！]*」?\s*/g) ?? [rich]
 }
 
-const plainVoice = (rich: Rich) =>
+export const plainVoice = (rich: Rich) =>
   typeof rich === 'string' ? rich : rich.map((part) => (typeof part === 'string' ? part : voiceOfPart(part))).join('')
 const voiceOfPart = (part: Exclude<RichPart, string>) =>
   part.type === 'fraction' ? `${part.bottom}ぶんの ${part.top}` : ''
@@ -295,8 +295,12 @@ export class Game {
     this.#stage.note({ what: 'question', ...asked })
     this.#set({ page })
     this.#stage.sound('swipe')
+    await this.#readQuestion(me)
+    if (me !== this.#run) return
     const listening = question.form === 'thinking' ? question.listening : undefined
-    if (quick) this.#say(deal(LINES.retry).replace('@', skill.teaching.learned))
+    // 読む所を「はやく」で飛ばしたら、ポンのさわぎも飛ばす
+    if (this.#page().fast) this.#patch({ reading: null })
+    else if (quick) this.#say(deal(LINES.retry).replace('@', skill.teaching.learned))
     else if (fight) this.#say(this.#line('help'), 'dance')
     else {
       const oops = listening?.opening ?? this.#oops()
@@ -306,7 +310,7 @@ export class Game {
       )
       this.#stage.sound('rain')
     }
-    await this.#rest(quick ? 1500 : 3000)
+    if (!this.#page().fast) await this.#rest(quick ? 1500 : 3000)
     if (me !== this.#run) return
     if (listening) {
       this.#say(SPEECH.listening, 'think', { quiet: true })
@@ -317,6 +321,34 @@ export class Game {
       if (me !== this.#run) return
     }
     await this.#write(0)
+  }
+
+  /** 問題文を、読んでいる所に色を付けて、声に出して読む */
+  async #readQuestion(me: number) {
+    this.#say(this.#page().fight ? SPEECH.bossReads : SPEECH.readQuestion, 'think', { quiet: true })
+    for (const { reading, voice } of this.#questionSteps()) {
+      this.#patch({ reading })
+      this.#talk = this.#stage.speak(voice)
+      await this.#rest(voice.length * 90 + 300)
+      if (me !== this.#run || this.#page().fast) return
+    }
+  }
+
+  /** 問題文と、読む文章を、1文ずつに分ける */
+  #questionSteps(): { reading: Reading; voice: string }[] {
+    const { question, story } = this.#page()
+    const passage =
+      question.form === 'thinking' && question.figure?.type === 'passage' ? sentences(question.figure.text) : []
+    return [
+      ...sentences(story).map((text, index) => ({
+        reading: { part: 'story' as const, index },
+        voice: plainVoice(text),
+      })),
+      ...passage.map((text, index) => ({
+        reading: { part: 'passage' as const, index },
+        voice: plainVoice(text),
+      })),
+    ]
   }
 
   /** ポンが from 行目から書いて、「あってる？」と聞く */
@@ -716,27 +748,16 @@ export class Game {
   }
 
   async #reread() {
-    const { phase, question, story } = this.#page()
+    const { phase, question } = this.#page()
     if (phase === 'asking') this.#hold()
     const me = this.#begin()
     const listening = question.form === 'thinking' ? question.listening : undefined
     this.#say(listening ? SPEECH.rereadHeard : SPEECH.rereadWritten, 'think', { slow: true })
     await Promise.all([this.#stage.wait(300), this.#talk])
-    const passage =
-      question.form === 'thinking' && question.figure?.type === 'passage' ? sentences(question.figure.text) : []
     const steps: { reading: Reading; voice: string }[] = [
       ...(listening
         ? [{ reading: { part: 'english' as const, index: 0 }, voice: englishSpeech(listening.english) }]
-        : [
-            ...sentences(story).map((text, index) => ({
-              reading: { part: 'story' as const, index },
-              voice: plainVoice(text),
-            })),
-            ...passage.map((text, index) => ({
-              reading: { part: 'passage' as const, index },
-              voice: plainVoice(text),
-            })),
-          ]),
+        : this.#questionSteps()),
       ...Array.from({ length: this.#page().written }, (_, index) => ({
         reading: { part: 'line' as const, index },
         voice: voiceOf(question, this.#page().corrected && index === this.#page().found ? 'good' : 'pon', index),

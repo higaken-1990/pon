@@ -55,7 +55,17 @@ describe('せりふと品物が前の版と同じ', () => {
     const MARK = '◆'
     // 前の版には無い、増えたせりふ
     const NEW_LINES = ['drawFlower', 'biggerFlower', 'gotFlower', 'watchedOnly', 'toldUnclear', 'hungry', 'hatching']
-    const EGG_AND_BOSS = ['tapEgg', 'bossCame', 'bossShrank', 'bossLeft', 'bossBeaten', 'bossWon', 'lostStamp']
+    const EGG_AND_BOSS = [
+      'readQuestion',
+      'bossReads',
+      'tapEgg',
+      'bossCame',
+      'bossShrank',
+      'bossLeft',
+      'bossBeaten',
+      'bossWon',
+      'lostStamp',
+    ]
     for (const [name, line] of Object.entries(SPEECH)) {
       const text: string = typeof line === 'string' ? line : Reflect.apply(line, undefined, [MARK, MARK])
       // answered は円と個、newEgg は金のたまごの分かれを持つので、下で別に見る
@@ -74,6 +84,8 @@ describe('せりふと品物が前の版と同じ', () => {
       ...Object.values(BOSS_LINES).flat(),
       ...CRACKING,
       ...Object.values(SNACK_NAMES),
+      SPEECH.readQuestion,
+      SPEECH.bossReads,
       SPEECH.tapEgg(true),
       SPEECH.newEgg('ポン', true),
       SPEECH.bossCame,

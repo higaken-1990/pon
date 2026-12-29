@@ -145,7 +145,7 @@ function Contents(props: Props) {
     case 'egg':
       return <Egg game={game} />
     case 'opening':
-      return <Waiting>{writer}が かんがえを かくよ</Waiting>
+      return <Waiting>{page.reading ? 'もんだいを、いっしょに よんでね' : `${writer}が かんがえを かくよ`}</Waiting>
     case 'writing':
       return <Waiting>へんな {place}を 見つけたら、赤ペンで かこんでね</Waiting>
     case 'asking':

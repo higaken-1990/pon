@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { COURSES } from '../lessons'
 import type { CourseId } from '../lessons/types'
-import { differs, Game, sameText, sentences, type GameNote, type Page, type Stage } from './game'
+import { differs, Game, plainVoice, sameText, sentences, type GameNote, type Page, type Stage } from './game'
 import { BOSS_FORMS, changeForm, FORMS, type FormId } from './growth'
 import { BOSS_LINES, SPEECH } from './lines'
 import { newSaveData, type SaveData } from './save'
@@ -65,6 +66,8 @@ const correctChoice = ({ page }: Play) => {
     question.form === 'column' ? String(question.good[found ?? 0]?.digit) : question.good[found ?? 0]?.text
   return choices.findIndex((choice) => sameText(choice, correct))
 }
+/** 問題文を、読む時の1文ずつに分けた物 */
+const storyOf = ({ page }: Play) => sentences(page().story).map(plainVoice)
 const reasonNumber = ({ page }: Play) => page().reasons.findIndex((reason) => reason.reply === null)
 
 /** 1ページを、まちがえずに教える */
@@ -86,11 +89,19 @@ async function teachWell(play: Play) {
 const progressOf = ({ game }: Play, course: CourseId) => game.getState().save.courses[course]
 
 describe('まちがいを見つけて教える', () => {
-  test('結末を見せ、1行ずつ書き、あってるか聞く', async () => {
+  test('問題文を読み、結末を見せ、1行ずつ書き、あってるか聞く', async () => {
     const play = setUp()
     play.game.open('1')
-    expect(play.page()).toMatchObject({ phase: 'opening', written: 0, say: { pose: 'trip' } })
+    const story = storyOf(play)
+    expect(story.length).toBeGreaterThan(1)
     expect(play.page().skill.id).toBe('tasu')
+    for (const [index, sentence] of story.entries()) {
+      expect(play.page()).toMatchObject({ phase: 'opening', written: 0, reading: { part: 'story', index } })
+      expect(play.page().say.text).toBe(SPEECH.readQuestion)
+      expect(play.log.spoken).toEqual(story.slice(0, index + 1))
+      await pass(sentence.length * 90 + 300)
+    }
+    expect(play.page()).toMatchObject({ phase: 'opening', written: 0, reading: null, say: { pose: 'trip' } })
     await play.until('writing')
     const { question } = play.page()
     expect(play.page().written).toBe(1)
@@ -245,6 +256,45 @@ test('はなまるやおやつは、その場面でなければ何も起きな�
   await play.game.giveSnack('ito')
   expect(play.page().phase).toBe('asking')
   expect(progressOf(play, '1').form).toBe('sakasa')
+})
+
+describe('問題文を読む', () => {
+  test('読んでいる間に「はやく」を押すと、ポンのさわぎも飛ばして書き始める', async () => {
+    const play = setUp()
+    play.game.open('1')
+    const [first] = storyOf(play)
+    play.game.hurry()
+    await pass(0)
+    expect(play.page()).toMatchObject({ phase: 'writing', written: 1, reading: null })
+    expect(play.log.spoken).toEqual([first])
+    expect(play.log.sounds).not.toContain('trip')
+  })
+
+  test('教えた種類がまた出た時も、国語の文章も、読んでから書く', async () => {
+    const known = COURSES.k1.skills.map(({ id }) => id).filter((id) => id !== 'yomu1')
+    const play = setUp((save) => ({ ...save, courses: { ...save.courses, k1: { ...save.courses.k1, known } } }))
+    play.game.open('k1')
+    for (let question = 0; question < 6; question++) {
+      const { figure } = Object(play.page().question)
+      const passage = figure?.type === 'passage' ? sentences(figure.text).map(plainVoice) : []
+      if (question === 0) expect(passage.length).toBeGreaterThan(1)
+      const story = [...storyOf(play), ...passage]
+      const from = play.log.spoken.length - 1
+      await play.until('writing')
+      expect(play.log.spoken.slice(from, from + story.length)).toEqual(story)
+      await teachWell(play)
+      if (play.page().phase !== 'ready') break
+      void play.game.next()
+    }
+  })
+
+  test('途中で表紙に戻ると、続きを読まない', async () => {
+    const play = setUp()
+    play.game.open('1')
+    play.game.close()
+    await pass(60_000)
+    expect(play.log.spoken).toHaveLength(1)
+  })
 })
 
 describe('ゆっくり読む', () => {
@@ -489,7 +539,10 @@ describe('親玉との勝負', () => {
       expect(page()).toMatchObject({ look: 'oyadama', fight: { left, hearts: 5 } })
       expect(known).toContain(page().skill.id)
       expect(wrongLine(play), '必ずまちがいが入っている').toBeGreaterThanOrEqual(0)
-      expect(BOSS_LINES.help.some((line) => page().say.text.includes(line))).toBe(true)
+      expect(page()).toMatchObject({ say: { text: SPEECH.bossReads }, reading: { part: 'story', index: 0 } })
+      play.log.spoken.length = 0
+      await until('writing')
+      expect(play.log.spoken.some((text) => BOSS_LINES.help.some((line) => text === line))).toBe(true)
       expect(progressOf(play, '1').form).toBe('tebukuro')
       await teachWell(play)
       if (left > 1) void game.next()
