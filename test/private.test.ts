@@ -86,7 +86,7 @@ const leaks: [string, () => void, RegExp][] = [
       write('memo.txt', '')
       commit('消す')
     },
-    /中身（memo\.txt）に、鍵/,
+    /中身に、鍵/,
   ],
   [
     '部品の一覧に混ざった鍵',
@@ -94,7 +94,7 @@ const leaks: [string, () => void, RegExp][] = [
       write('package-lock.json', KEY)
       commit('x')
     },
-    /中身（package-lock\.json）に、鍵/,
+    /中身に、鍵/,
   ],
   [
     '字として読めないファイル',
@@ -107,10 +107,10 @@ const leaks: [string, () => void, RegExp][] = [
   [
     '差分の見出しとまぎらわしい行の鍵',
     () => {
-      write('memo.txt', `++ ${KEY}\n`)
+      write('memo.txt', `++ ${KEY}\n++ b/package-lock.json\n${MAIL}\n++ ${KEY}\n${KEY}\n`)
       commit('x')
     },
-    /中身.*に、鍵/,
+    /中身に、鍵[^]*中身に、メールアドレス/,
   ],
   [
     '差分の出し方を変えた端末の、字として読めないファイル',
@@ -120,6 +120,14 @@ const leaks: [string, () => void, RegExp][] = [
       commit('x')
     },
     /中身を調べられないファイル/,
+  ],
+  [
+    '後ろの方に \\0 のある大きなファイル',
+    () => {
+      write('memo.txt', `${'あ\n'.repeat(9000)}\0${KEY}\n`)
+      commit('x')
+    },
+    /途中に \\0 のあるファイル/,
   ],
   [
     '名前を変えただけのファイル',
@@ -139,7 +147,7 @@ const leaks: [string, () => void, RegExp][] = [
       write('memo.txt', 'やまだの家')
       commit('x')
     },
-    /中身（memo\.txt）に、止めたい言葉の 1つ目/,
+    /中身に、止めたい言葉の 1つ目/,
   ],
 ]
 describe('漏れる物があれば、lint も push も止まる。見つけた物そのものは書かない', () => {

@@ -20,6 +20,7 @@ export const SECRETS: readonly Kind[] = [
 ]
 
 const HOW_TO_FIX = `
+見つけた場所は git show 番号 で見る。
 直し方: 名義は git config user.name と user.email を GitHub の匿名用（番号+名前@users.noreply.github.com）にする。
 もう作ったコミットは、後から消すコミットを足しても履歴に残るので、push の前に、そのコミット自体を書き直す。
 鍵がもう push されていたら、消すより先に、その鍵を使えなくして作り直す`
@@ -66,8 +67,10 @@ function search(from: readonly string[]): string[] {
     .split('\0')
     .slice(1)
     .flatMap((commit) => {
-      const [id, author = '', authorMail = '', committer = '', committerMail = '', message = '', ...diff] =
+      const [start = '', author = '', authorMail = '', committer = '', committerMail = '', message = '', ...diff] =
         commit.split('\x1f')
+      // 大きなファイルの後ろの方に \0 があると、ここが中身の切れ端になる
+      const id = /^[0-9a-f]+$/.test(start) ? start : '途中に \\0 のあるファイル'
       const found = new Set<string>()
       const look = (text: string, place: string, by: readonly Kind[]) => {
         for (const [name, pattern] of by) if (pattern.test(text)) found.add(`${id} の${place}に、${name}`)
@@ -75,18 +78,14 @@ function search(from: readonly string[]): string[] {
       if (!isAnonymous(author, authorMail) || !isAnonymous(committer, committerMail))
         found.add(`${id} の名義が、匿名用ではない`)
       look(message, '文', kinds)
-      let place = '中身'
       let by: readonly Kind[] = kinds
       for (const line of diff.join('\x1f').split('\n')) {
+        // 中身の行は必ず +・-・空白で始まるので、見出しと取り違えない。「+++ 」の見出しは、中身と区別できないので使わない
         if (line.startsWith('diff --git ')) {
           look(line, 'ファイルの名前', kinds)
-        } else if (line.startsWith('+++ ')) {
-          // 「++ 」で始まる行を足した時も同じ形になるので、見出しでも中を見る
-          look(line, place, kinds)
-          place = `中身（${line.slice(6)}）`
-          by = line === '+++ b/package-lock.json' ? lockKinds : kinds
+          by = line === 'diff --git a/package-lock.json b/package-lock.json' ? lockKinds : kinds
         } else if (line.startsWith('+')) {
-          look(line.slice(1), place, by)
+          look(line.slice(1), '中身', by)
         } else if (/^Binary files (?!.* and \/dev\/null differ$|.*\.(?:png|woff2) differ$)/.test(line)) {
           // 絵と字の形のほかは、字として読めない物を入れない
           found.add(`${id} に、中身を調べられないファイル`)
