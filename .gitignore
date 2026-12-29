@@ -1,5 +1,6 @@
 node_modules/
 dist/
+.cloudflare/
 storybook-static/
 *.log
 __screenshots__/

@@ -1,44 +1,20 @@
-import { storybookTest } from '@storybook/addon-vitest/vitest-plugin'
+// 公開する物の組み立て。テストの設定は vitest.config.ts
+import { execFileSync } from 'node:child_process'
+import { cloudflare } from '@cloudflare/vite-plugin'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
-import { playwright } from '@vitest/browser-playwright'
 import { VitePWA } from 'vite-plugin-pwa'
-import type { Plugin } from 'vite'
-import { defineConfig } from 'vitest/config'
+import { defineConfig } from 'vite'
+import { onlyFromHere } from './onlyFromHere.ts'
 
-/**
- * 自分の置き場の物しか読まず、どこへも送らないように、ブラウザに止めてもらう。
- * 外の部品に悪い物が混ざっても、遊んでいる子の端末から情報が出ない。開発中は vite の仕組みが止まるので付けない
- */
-const CONTENT_SECURITY_POLICY = [
-  "default-src 'none'",
-  "script-src 'self'",
-  "style-src 'self'",
-  "font-src 'self' data:",
-  "img-src 'self' data: blob:",
-  "connect-src 'self'",
-  "worker-src 'self'",
-  "manifest-src 'self'",
-  "base-uri 'none'",
-  "form-action 'none'",
-].join('; ')
-const onlyFromHere: Plugin = {
-  name: 'only-from-here',
-  apply: 'build',
-  transformIndexHtml: () => [
-    {
-      tag: 'meta',
-      attrs: { 'http-equiv': 'Content-Security-Policy', content: CONTENT_SECURITY_POLICY },
-      injectTo: 'head-prepend',
-    },
-    { tag: 'meta', attrs: { name: 'referrer', content: 'no-referrer' }, injectTo: 'head-prepend' },
-  ],
-}
+/** どの版の記録かを見分ける名前。commit の頭7文字 */
+const version = execFileSync('git', ['rev-parse', '--short=7', 'HEAD'], { encoding: 'utf8' }).trim()
 
 export default defineConfig({
-  base: '/pon/',
+  define: { __VERSION__: JSON.stringify(version) },
   plugins: [
     onlyFromHere,
+    cloudflare(),
     react(),
     tailwindcss(),
     VitePWA({
@@ -50,9 +26,9 @@ export default defineConfig({
         short_name: 'ポンのやらかし',
         description: 'まちがえる ポンに べんきょうを おしえる ゲーム',
         lang: 'ja',
-        // 最初の版と同じ値のまま変えない。変わると、ホーム画面に入れてあるアプリが別のアプリとして扱われる
-        id: '/pon/index.html',
-        start_url: '/pon/index.html',
+        // この値のまま変えない。変わると、ホーム画面に入れてあるアプリが別のアプリとして扱われる
+        id: '/index.html',
+        start_url: '/index.html',
         display: 'fullscreen',
         background_color: '#ffffff',
         theme_color: '#ffffff',
@@ -63,48 +39,4 @@ export default defineConfig({
       },
     }),
   ],
-  test: {
-    projects: [
-      {
-        test: {
-          name: 'e2e',
-          include: ['e2e/**/*.test.ts'],
-          environment: 'node',
-          globalSetup: 'e2e/site.ts',
-          testTimeout: 60_000,
-        },
-      },
-      {
-        extends: true,
-        test: { name: 'logic', include: ['src/**/*.test.ts', 'test/**/*.test.ts'], environment: 'node' },
-      },
-      {
-        extends: true,
-        test: {
-          name: 'screens',
-          include: ['src/**/*.test.tsx'],
-          browser: {
-            enabled: true,
-            headless: true,
-            screenshotFailures: false,
-            provider: playwright({ launchOptions: { channel: 'chrome' } }),
-            instances: [{ browser: 'chromium' }],
-          },
-        },
-      },
-      {
-        extends: true,
-        plugins: [storybookTest({ configDir: '.storybook' })],
-        test: {
-          name: 'parts',
-          browser: {
-            enabled: true,
-            headless: true,
-            provider: playwright({ launchOptions: { channel: 'chrome' } }),
-            instances: [{ browser: 'chromium' }],
-          },
-        },
-      },
-    ],
-  },
 })

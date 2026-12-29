@@ -445,3 +445,68 @@
   font-size: 15px;
   text-align: center;
 }
+
+/* おうちの方へ */
+.parents {
+  display: grid;
+  grid-template-rows: auto auto minmax(1.5em, auto) auto;
+  align-content: center;
+  justify-content: center;
+  gap: clamp(8px, 2cqh, 20px);
+}
+.parents > * {
+  max-width: 620px;
+}
+.parents h1 {
+  font-family: var(--font-redpen);
+  font-size: clamp(24px, 5cqmin, 38px);
+  color: var(--color-redpen-deep);
+}
+.parents .slip > * {
+  flex-basis: 100%;
+}
+.parents h2 {
+  margin-top: 0.8em;
+  font-size: 1em;
+}
+.parents p {
+  font-size: clamp(15px, 2.4cqmin, 19px);
+  line-height: 1.6;
+  word-break: normal;
+}
+.parents .answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* 前の URL に置く、ひっこしの お知らせ */
+.moving {
+  display: grid;
+  grid-template-rows: auto clamp(180px, 42cqh, 380px) auto auto;
+  align-content: center;
+  justify-items: center;
+  gap: clamp(12px, 3cqh, 28px);
+}
+.moving h1 {
+  font-family: var(--font-redpen);
+  font-size: clamp(30px, 8cqmin, 60px);
+  color: var(--color-redpen-deep);
+}
+.moving .hello {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1.2fr);
+  align-items: center;
+  gap: 24px;
+  width: 100%;
+  max-width: 720px;
+}
+.moving .bubble {
+  min-height: 0;
+  font-size: clamp(17px, 3.4cqmin, 26px);
+}
+.moving > p {
+  max-width: 620px;
+  font-size: clamp(14px, 2.2cqmin, 18px);
+  word-break: normal;
+}

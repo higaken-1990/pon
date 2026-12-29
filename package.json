@@ -4,13 +4,14 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "cf build",
+    "build:moving": "vite build moving",
     "storybook": "storybook dev -p 6006 --no-open",
     "check": "npm run lock && npm run lint && npm run type && npm test && npm run build",
     "lock": "npm ci --dry-run --os=linux --cpu=x64 --libc=glibc",
     "lint": "oxlint --deny-warnings && oxfmt --check .",
     "fix": "oxlint --fix && oxfmt .",
-    "type": "tsc --noEmit",
+    "type": "tsc --noEmit && tsc --noEmit -p worker",
     "test": "vitest run",
     "safety": "npm audit --omit=dev && npm audit --audit-level=high && npm audit signatures",
     "fonts": "node scripts/fonts.mjs"
@@ -20,6 +21,8 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@cloudflare/vite-plugin": "^2.2.3",
+    "@cloudflare/workers-types": "^5.20261225.1",
     "@expo-google-fonts/klee-one": "^0.4.2",
     "@expo-google-fonts/yomogi": "^0.4.2",
     "@expo-google-fonts/yusei-magic": "^0.4.2",
@@ -34,6 +37,7 @@
     "@vitejs/plugin-react": "^6.4.0",
     "@vitest/browser-playwright": "^5.1.2",
     "axe-core": "^4.14.1",
+    "cf": "^1.4.0",
     "eslint-plugin-better-tailwindcss": "^4.12.0",
     "oxfmt": "^0.85.0",
     "oxlint": "^1.100.0",
