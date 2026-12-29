@@ -7,6 +7,7 @@
 - `npm run check` … lint・型・テスト・組み立てを全部流す。**終わったと言う前に必ず通す**
 - `npx vitest run --project <名前>` … 一部だけ流す。`logic`（画面なし）、`parts`（部品の見本）、`screens`（遊ぶ画面の形）、`e2e`（公開する物を組み立てて触る）
 - `npm run safety` … 使っている部品に、知られた弱点やすり替えが無いか調べる。push のたびと、毎週 GitHub が流す
+- `npm run lock` … `check` の最初に流れる。Mac で部品を足すと、npm が Linux 用の部品の行を `package-lock.json` から消すことがあり、GitHub で入らなくなる。落ちたら `git diff package-lock.json` を見て、消えた行を戻す
 - `npm run fix` … 書き方を自動で直す
 - `npm run fonts` … 使う字だけの字のファイルを作り直す。新しい漢字を使うと `test/fonts.test.ts` が落ちるので、その時に流す
 - `main` に push すると、GitHub Actions が `npm run check` を流し、通った時だけ公開版（https://higaken-1990.github.io/pon/）が入れ替わる。ほかのブランチは検査だけ
