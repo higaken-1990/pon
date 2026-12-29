@@ -17,6 +17,8 @@ export default defineConfig({
           environment: 'node',
           globalSetup: 'e2e/site.ts',
           testTimeout: 60_000,
+          // GitHub の機械で、ファイルの数だけブラウザを同時に起こすと、10秒を超えることがある
+          hookTimeout: 60_000,
         },
       },
       {
