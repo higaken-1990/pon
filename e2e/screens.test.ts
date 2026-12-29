@@ -1,4 +1,4 @@
-// 遊ぶ所のほかの画面も、4つの大きさで、はみ出さず、押せて、読めること。遊ぶ所は src/scenes/play/layout.test.tsx が測る
+// 遊ぶ所のほかの画面も、4つの大きさで、はみ出さず、押せて、読めること。遊ぶ所は src/scenes/play/layout.test.parts.tsx が測る
 import { expect, inject, test } from 'vitest'
 import { sitDown, useBrowser } from './child'
 import { lookOver } from './look'

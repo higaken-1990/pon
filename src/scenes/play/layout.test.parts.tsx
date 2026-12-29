@@ -1,4 +1,5 @@
-// どの問題も、画面を動かさずに読めて押せること。全種類を、4つの大きさの画面に並べて測る
+// どの問題も、画面を動かさずに読めて押せること。全種類を、4つの大きさの画面に並べて測る。
+// 時間がかかるので、layout.1.test.tsx などに分けて同時に流す。どれが何を測るかは、ファイルの数から決める
 import { createPortal } from 'react-dom'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterAll, beforeAll, expect, test } from 'vitest'
@@ -124,14 +125,6 @@ function makeScreen(name: string, width: number, height: number, scene: number):
   document.body.append(frame)
   return { name, scene, notebook }
 }
-beforeAll(async () => {
-  screens = SCREENS.flatMap(([name, width, height]) =>
-    [0, 1, 2, 3].map((scene) => makeScreen(name, width, height, scene)),
-  )
-  root = createRoot(document.body.appendChild(document.createElement('div')))
-  await Promise.all([...document.fonts].map((font) => font.load()))
-})
-afterAll(() => root.unmount())
 
 const openOnly = (course: Course, skill: Skill) => {
   const game = new Game(newSaveData(), still)
@@ -173,33 +166,48 @@ function hardest(games: readonly Game[]) {
   })
 }
 
-test.for(Object.values(COURSES).flatMap((course) => course.skills.map((skill) => ({ course, skill }))))(
-  '$course.id $skill.id',
-  async ({ course, skill }) => {
-    const found: string[] = []
-    const games = Array.from({ length: DRAWS }, () => openOnly(course, skill))
-    for (const [time, game] of hardest(games).entries()) {
-      expect(game.getState().page?.skill.id).toBe(skill.id)
-      const scenes = scenesOf(game)
-      root.render(
-        <>
-          <Grain />
-          {screens.map(({ name, scene, notebook }) => {
-            const page = scenes[scene]
-            const progress = game.getState().save.courses[course.id]
-            const play = page && (
-              <Play page={page} game={game} course={course} progress={progress} onBook={() => {}} canSend />
-            )
-            return play && createPortal(play, notebook, `${name} ${scene} ${skill.id} ${time}`)
-          })}
-        </>,
-      )
-      await settled()
-      for (const { name, scene, notebook } of screens) {
-        expect(notebook.querySelector('.story')?.textContent).toBeTruthy()
-        found.push(...troubles(notebook).map((trouble) => `${name} ${scenes[scene]?.phase}: ${trouble}`))
+const FILES = Object.keys(import.meta.glob('./layout.*.test.tsx'))
+
+/** url: 呼んだテストのファイル（import.meta.url） */
+export function testLayout(url: string) {
+  const mine = FILES.findIndex((file) => url.includes(file.slice(1)))
+  const all = Object.values(COURSES).flatMap((course) => course.skills.map((skill) => ({ course, skill })))
+  beforeAll(async () => {
+    screens = SCREENS.flatMap(([name, width, height]) =>
+      [0, 1, 2, 3].map((scene) => makeScreen(name, width, height, scene)),
+    )
+    root = createRoot(document.body.appendChild(document.createElement('div')))
+    await Promise.all([...document.fonts].map((font) => font.load()))
+  })
+  afterAll(() => root.unmount())
+  test.for(all.filter((_, index) => index % FILES.length === mine))(
+    '$course.id $skill.id',
+    async ({ course, skill }) => {
+      const found: string[] = []
+      const games = Array.from({ length: DRAWS }, () => openOnly(course, skill))
+      for (const [time, game] of hardest(games).entries()) {
+        expect(game.getState().page?.skill.id).toBe(skill.id)
+        const scenes = scenesOf(game)
+        root.render(
+          <>
+            <Grain />
+            {screens.map(({ name, scene, notebook }) => {
+              const page = scenes[scene]
+              const progress = game.getState().save.courses[course.id]
+              const play = page && (
+                <Play page={page} game={game} course={course} progress={progress} onBook={() => {}} canSend />
+              )
+              return play && createPortal(play, notebook, `${name} ${scene} ${skill.id} ${time}`)
+            })}
+          </>,
+        )
+        await settled()
+        for (const { name, scene, notebook } of screens) {
+          expect(notebook.querySelector('.story')?.textContent).toBeTruthy()
+          found.push(...troubles(notebook).map((trouble) => `${name} ${scenes[scene]?.phase}: ${trouble}`))
+        }
       }
-    }
-    expect(found).toEqual([])
-  },
-)
+      expect(found).toEqual([])
+    },
+  )
+}
