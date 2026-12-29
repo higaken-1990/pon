@@ -141,7 +141,24 @@ describe('GitHub Actions', () => {
   })
   test.each(flows)('$file は、初めは読むだけ。外の人の変更では動かさない', ({ text }) => {
     expect(text).toMatch(/^permissions:\n {2}contents: read\n(?=\S)/m)
-    expect(text).not.toMatch(/pull_request_target|workflow_run|secrets\./)
+    expect(text).not.toMatch(/pull_request_target|workflow_run/)
+  })
+  // 公開と確認用だけが鍵を持つ。鍵は使う手順だけに渡し、外から入れた部品の手順（npm ci など）には見せない
+  test('鍵は、決めた場所の決めた手順だけに渡す', () => {
+    const holders = flows.flatMap(({ file, text }) => {
+      if (!/secrets/.test(text)) return []
+      const place = text.match(/^ {4}environment:(?:\n {6}name:)? (\w+)$/m)?.[1]
+      const branches = text.match(/branches(?:-ignore)?: .*/)?.[0] ?? '手で押す'
+      return [`${basename(file)} ${place} ${branches}`]
+    })
+    expect(holders.toSorted()).toEqual([
+      'back.yml production 手で押す',
+      'preview.yml preview branches-ignore: [main]',
+      'publish.yml production branches: [main]',
+    ])
+    for (const { file, text } of flows)
+      for (const line of text.split('\n').filter((each) => /secrets/.test(each)))
+        expect(line, file).toMatch(/^ {10}(CLOUDFLARE_API_TOKEN|PON_DB_ID): \$\{\{ secrets\.\1 \}\}$/)
   })
 })
 

@@ -1,4 +1,4 @@
-# main に入った物を、検査が通った時だけ https://higaken-1990.github.io/pon/ に出す
+# main に入った物を、検査が通った時だけ Cloudflare に出す。出した後に本物を触り、だめなら前の版に戻す
 name: 公開
 on:
   push:
@@ -15,14 +15,15 @@ jobs:
   publish:
     needs: check
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
+    timeout-minutes: 15
+    # この場所の鍵は、main からしか使えない
     environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      name: production
+      url: https://${{ vars.PON_DOMAIN }}/
+    env:
+      CF_SEND_TELEMETRY: 'false'
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      PON_DOMAIN: ${{ vars.PON_DOMAIN }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -32,8 +33,30 @@ jobs:
           node-version: 24
       - run: npm ci
       - run: npm run build
-      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
-        with:
-          path: dist
-      - id: deploy
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        env:
+          PON_DB_ID: ${{ secrets.PON_DB_ID }}
+      - name: 今の版を控える
+        run: scripts/release.sh now > "$RUNNER_TEMP/before"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      - name: DB の表を足す
+        run: npx cf d1 migrations apply "$PON_DB_ID"
+        env:
+          PON_DB_ID: ${{ secrets.PON_DB_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      - name: 出す
+        id: deploy
+        run: npx cf deploy --prebuilt
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      - name: 新しい版が届くのを待つ
+        run: scripts/release.sh wait
+      - name: 本物を、子どもと同じように触る
+        run: npx vitest run --project e2e e2e/play.test.ts
+        env:
+          PON_URL: https://${{ vars.PON_DOMAIN }}/
+      - name: だめなら前の版に戻す
+        if: failure() && steps.deploy.outcome != 'skipped'
+        run: scripts/release.sh back "$(cat "$RUNNER_TEMP/before")"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
