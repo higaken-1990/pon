@@ -1,6 +1,6 @@
-// 前の URL に置く、ひっこしの お知らせ。押すと、新しい URL で続きから遊べること
+// 前の URL に置く、ひっこしの お知らせ。押すと、新しい URL で最初から遊べること
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { preview, type PreviewServer } from 'vite'
@@ -8,7 +8,6 @@ import { afterAll, beforeAll, expect, inject, test } from 'vitest'
 import { sitDown, useBrowser } from './child'
 import { lookOver } from './look'
 
-const oldSave = readFileSync(join(import.meta.dirname, 'saveFromOldVersion.json'), 'utf8')
 const root = join(import.meta.dirname, '..')
 const outDir = mkdtempSync(join(tmpdir(), 'pon-moving-'))
 let server: PreviewServer
@@ -40,14 +39,11 @@ test.concurrent.for([
   ['小さいスマホ', 360, 640],
 ] as const)('%s', async ([, width, height]) => {
   const [from = ''] = server.resolvedUrls?.local ?? []
-  const child = await sitDown({ size: { width, height }, save: oldSave, from })
+  const child = await sitDown({ size: { width, height }, from })
   const { page } = child
   expect(await lookOver(page)).toEqual([])
   await page.getByRole('button', { name: 'あたらしい ポンへ' }).click()
-  await page.getByRole('button', { name: '3年生コースの ポンずかん' }).getByText('2/19').waitFor()
+  await page.getByRole('button', { name: /^3年生コース 3年生で/ }).waitFor()
   expect(page.url()).toBe(inject('url'))
-  expect((await child.saved())['3']).toMatchObject({ saved: JSON.parse(oldSave)['3'].saved })
-  await page.goto(from)
-  expect(await page.evaluate(() => localStorage.getItem('pon')), '前の記録は残す').toBe(oldSave)
   await child.leave()
 })

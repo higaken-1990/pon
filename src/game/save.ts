@@ -3,8 +3,6 @@ import type { ColorName, CourseId, Digit, Figure, Line, Question, Rich, RichPart
 import { FORM_IDS, isFormId, newProgress, type CourseProgress, type FormId } from './growth'
 
 const STORAGE_KEY = 'pon'
-/** 前の版の記録の控え。引き継ぎがうまくいかなかった時に、手で戻せるように1度だけ残す */
-const BEFORE_REBUILD_KEY = 'pon-before-rebuild'
 
 const COURSE_IDS: readonly CourseId[] = ['1', '3', 'k1', 'k3', 'e3']
 
@@ -307,16 +305,5 @@ export function storeSaveData(data: SaveData): void {
     localStorage.setItem(STORAGE_KEY, serializeSaveData(data))
   } catch {
     // 保存できなくても、遊びは続ける
-  }
-}
-
-/** 新しい版が初めて書く前に、前の版の記録をそのまま控える */
-export function keepOldSave(): void {
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY)
-    if (stored !== null && localStorage.getItem(BEFORE_REBUILD_KEY) === null)
-      localStorage.setItem(BEFORE_REBUILD_KEY, stored)
-  } catch {
-    // 控えが残せなくても、遊びは始める
   }
 }

@@ -53,7 +53,6 @@ test.concurrent('前の版で遊んだ記録の、続きから遊べる', async 
   const child = await sitDown({ save: oldSave })
   const { page } = child
   await page.getByRole('button', { name: '3年生コースの ポンずかん' }).getByText('2/19').waitFor()
-  expect(await page.evaluate(() => localStorage.getItem('pon-before-rebuild'))).toBe(oldSave)
 
   const before = JSON.parse(oldSave)
   await child.press(/^3年生コース 3年生で/)
@@ -64,7 +63,6 @@ test.concurrent('前の版で遊んだ記録の、続きから遊べる', async 
   expect(after['3'].saved).toBe(before['3'].saved + 1)
   expect(after['3'].known).toEqual(expect.arrayContaining(before['3'].known))
   expect(after['3'].got).toEqual(expect.arrayContaining(before['3'].got))
-  expect(await page.evaluate(() => localStorage.getItem('pon-before-rebuild'))).toBe(oldSave)
   await child.leave()
 })
 
