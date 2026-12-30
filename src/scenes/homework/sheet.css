@@ -68,7 +68,9 @@
 }
 .k-sheet .k-top {
   display: grid;
-  grid-template-columns: 1fr 60mm;
+  /* 時刻の文は1行に収め、残りを名前の欄にする */
+  grid-template-columns: max-content 1fr;
+  column-gap: 5mm;
   align-items: end;
 }
 .k-sheet .k-na {

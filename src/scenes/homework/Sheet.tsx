@@ -333,13 +333,12 @@ function Top({ log, words }: { log: HomeworkLog; words: Words }) {
   const hour = start.getHours()
   const minute = start.getMinutes()
   const spent = Math.max(1, Math.round(log.playedMs / 60_000))
-  const names = new Set(
-    [...new Set(log.entries.map(({ c }) => c))].map((id) => {
-      const { grade, subject } = COURSES[id]
-      const [easy, usual] = SUBJECTS[subject]
-      return `${grade}年生 ${say(easy, usual)}`
-    }),
-  )
+  const subjects = new Map<number, string[]>()
+  for (const id of new Set(log.entries.map(({ c }) => c))) {
+    const { grade, subject } = COURSES[id]
+    const [easy, usual] = SUBJECTS[subject]
+    subjects.set(grade, [...(subjects.get(grade) ?? []), say(easy, usual)])
+  }
   return (
     <div className="k-top">
       <h1>{say('ポンに おしえた きろく', 'ポンに 教えた きろく')}</h1>
@@ -347,9 +346,10 @@ function Top({ log, words }: { log: HomeworkLog; words: Words }) {
       <p>
         {`${start.getMonth() + 1}月${start.getDate()}日（${'日月火水木金土'[start.getDay()]}）　`}
         {`${hour < 12 ? say('ごぜん', '午前') : say('ごご', '午後')}${hour % 12 || 12}${say('じ', '時')}`}
-        {`${minute}${say(minuteUnit(minute), '分')}から ${spent}${say(minuteUnit(spent), '分')}`}
+        {minute === 30 ? say('はん', '半') : `${minute}${say(minuteUnit(minute), '分')}`}
+        {`から ${spent}${say(`${minuteUnit(spent)}かん`, '分間')} やったよ`}
       </p>
-      <p>{[...names].join('・')}</p>
+      <p>{[...subjects].map(([grade, names]) => `${grade}年生 ${names.join('・')}`).join('・')}</p>
     </div>
   )
 }
