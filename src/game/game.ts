@@ -24,7 +24,7 @@ import {
   type FormId,
   type Snack,
 } from './growth'
-import { addEntry } from './homework'
+import { withEntry } from './homework'
 import { BOSS_LINES, CRACKING, LINES, MURMURS, POKE_REPLIES, SPEECH, THING_NAMES, type ThingName } from './lines'
 import { drawSkill, newOrder } from './order'
 import type { SaveData, Subject } from './save'
@@ -567,11 +567,9 @@ export class Game {
 
   #recordHelp() {
     const { skill, question, thing, story, reason, found } = this.#page()
-    const { save } = this.#state
     this.#progressTo((progress) => countHelp(progress, true))
-    this.#store({
-      ...this.#state.save,
-      log: addEntry(save.log, {
+    this.#store(
+      withEntry(this.#state.save, {
         skill: skill.id,
         course: this.#course().id,
         retried: this.#retried,
@@ -580,7 +578,7 @@ export class Game {
         // 直した所が無い問題は、紙に大きく載せない
         ...(found !== null && { saved: { thing, story, reason, question } }),
       }),
-    })
+    )
   }
 
   /** 小さすぎる丸だった */

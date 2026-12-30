@@ -1,7 +1,7 @@
 // しゅくだいの紙に使う記録。画面を知らない
 import type { CourseId } from '../lessons/types'
 import type { CourseProgress } from './growth'
-import { forPaper, type HomeworkEntry, type HomeworkLog, type SavedQuestion } from './save'
+import { forPaper, type HomeworkEntry, type HomeworkLog, type SaveData, type SavedQuestion } from './save'
 
 export type { HomeworkEntry, HomeworkLog, SavedQuestion }
 
@@ -55,6 +55,36 @@ export function sheetChoices(log: HomeworkLog | undefined): SheetChoice[] {
     if (!kept || Boolean(entry.r) || !kept.r) bySkill.set(entry.k, { ...entry, v })
   }
   return [...bySkill.values()].slice(-4)
+}
+
+/** きょうより前の記録を、何日分残すか */
+const PAST_DAYS = 7
+
+/** 過ぎた日の記録。問題の中身は、紙に選べる分だけ残す */
+function settled(log: HomeworkLog): HomeworkLog {
+  const needed = new Set(sheetChoices(log).map(({ v }) => v))
+  return { ...log, entries: log.entries.map(({ k, c, r, v }) => ({ k, c, r, ...(v && needed.has(v) && { v }) })) }
+}
+
+/** 教えた1問を保存に足す。日付が変わっていたら、前の記録を過ぎた日の方へ移す */
+export function withEntry(save: SaveData, entry: NewEntry): SaveData {
+  const { log: before, past = [] } = save
+  const log = addEntry(before, entry)
+  if (!before || before.date === log.date) return { ...save, log }
+  const others = past.filter(({ date }) => date !== before.date)
+  return { ...save, log, past: [settled(before), ...others].slice(0, PAST_DAYS) }
+}
+
+/** 紙にできる日。新しい日が先 */
+export const sheetDays = ({ log, past = [] }: SaveData): HomeworkLog[] =>
+  [...(log ? [log] : []), ...past].filter(
+    (day, index, days) => sheetChoices(day).length > 0 && days.findIndex(({ date }) => date === day.date) === index,
+  )
+
+/** その日の終わりまでに、全部で助けた数 */
+export function helpedBy(day: HomeworkLog, { courses, log, past = [] }: SaveData): number {
+  const later = [...(log ? [log] : []), ...past].filter(({ date }) => date > day.date)
+  return helpedInTotal(courses) - later.reduce((sum, { entries }) => sum + entries.length, 0)
 }
 
 /** いままでに全部で助けた数 */

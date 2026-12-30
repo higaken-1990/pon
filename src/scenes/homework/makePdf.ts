@@ -36,6 +36,8 @@ async function fontFace({ family, weight, url }: (typeof FONTS)[number]) {
 }
 
 async function sheetMarkup(props: SheetProps) {
+  // 画面が開いた時（useEffect）に呼ばれると、flushSync がその場で描かない。1つ待つと抜けられる
+  await Promise.resolve()
   const holder = document.createElement('div')
   const root = createRoot(holder)
   flushSync(() => root.render(createElement(Sheet, props)))

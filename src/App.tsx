@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import type { Game } from './game/game'
-import { helpedToday, sheetChoices } from './game/homework'
+import { sheetDays, type HomeworkLog } from './game/homework'
 import { COURSES } from './lessons'
 import type { CourseId } from './lessons/types'
 import { Grain } from './parts/Grain'
@@ -9,6 +9,7 @@ import { Book } from './scenes/book/Book'
 import { Cover } from './scenes/cover/Cover'
 import { Goodbye } from './scenes/goodbye/Goodbye'
 import { Homework } from './scenes/homework/Homework'
+import { sheetToShow } from './scenes/homework/morningSheet'
 import { Parents } from './scenes/parents/Parents'
 import { Play } from './scenes/play/Play'
 import { wakeAudio, watchVisibility } from './sound/audio'
@@ -33,11 +34,26 @@ function useAudio() {
   }, [])
 }
 
+/** 開いた時と、閉じずに次の日になって戻った時に、前の日の紙があれば出す。遊んでいる途中には出さない */
+function useMorningSheet(game: Game) {
+  const [day, setDay] = useState(() => sheetToShow(game.getState().save))
+  useEffect(() => {
+    const back = () => {
+      const { page, save } = game.getState()
+      if (document.visibilityState === 'visible' && !page) setDay((now) => now ?? sheetToShow(save))
+    }
+    document.addEventListener('visibilitychange', back)
+    return () => document.removeEventListener('visibilitychange', back)
+  }, [game])
+  return [day, () => setDay(null)] as const
+}
+
 export function App({ game }: { game: Game }) {
   useAudio()
   const { save, course, page } = useSyncExternalStore(game.subscribe, game.getState)
   const [book, setBook] = useState<CourseId | null>(null)
-  const [homework, setHomework] = useState(false)
+  const [homework, setHomework] = useState<HomeworkLog | null>(null)
+  const [morning, closeMorning] = useMorningSheet(game)
   const [parents, setParents] = useState(false)
 
   const open = async (id: CourseId) => {
@@ -46,16 +62,18 @@ export function App({ game }: { game: Game }) {
     await waitForVoices(1000)
     game.open(id)
   }
-  const canMakeSheet = helpedToday(save.log) > 0 && sheetChoices(save.log).length > 0
-  const onHomework = canMakeSheet ? () => setHomework(true) : null
+  const [newest] = sheetDays(save)
+  const onHomework = newest ? () => setHomework(newest) : null
   const progress = course && save.courses[course]
   return (
     <div className="notebook">
       <Grain />
       {parents ? (
         <Parents save={save} onStartOver={(id) => game.startOver(id)} onBack={() => setParents(false)} />
+      ) : morning ? (
+        <Homework save={save} first={morning} auto onBack={closeMorning} />
       ) : homework ? (
-        <Homework save={save} onBack={() => setHomework(false)} />
+        <Homework save={save} first={homework} onBack={() => setHomework(null)} />
       ) : !page || !course || !progress ? (
         <Cover
           save={save}

@@ -309,6 +309,18 @@ describe('紙の1問 v', () => {
   })
 })
 
+test('過ぎた日の記録も、書いて読み戻せる。こわれた日だけ捨てる', () => {
+  const day = (d: string) => ({ d, t: 1, ms: 2, q: [{ k: 'mul', c: '3', r: 0 }] })
+  const read = (past: unknown) => parseSaveData(JSON.stringify({ log: day('2026-12-28'), past }), SKILLS)
+  const data = read([day('2026-12-27'), null, { d: 5 }, day('2026-12-25')])
+  expect(data.past?.map(({ date }) => date)).toEqual(['2026-12-27', '2026-12-25'])
+  const written = serializeSaveData(data)
+  expect(parseSaveData(written, SKILLS)).toEqual(data)
+  // 前の版は、きょうの記録だけを読む
+  expect(JSON.parse(oldRest(written))).toMatchObject({ log: { d: '2026-12-28' } })
+  for (const past of [undefined, null, 5, 'x', {}, []]) expect(read(past)).not.toHaveProperty('past')
+})
+
 describe('localStorage の読み書き', () => {
   afterEach(() => vi.unstubAllGlobals())
 

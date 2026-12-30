@@ -50,6 +50,45 @@ test.concurrent('初めての子が、1問教えて、宿題の紙を作る。�
   await child.leave()
 })
 
+test.concurrent('紙を作り忘れた次の日は、開くと前の日の紙が出来ている。前の日の紙は後からも作れる', async () => {
+  const first = await sitDown()
+  await first.press(/^1年生コース 1年生で/)
+  await first.hatch()
+  await first.teach()
+  const { log, ...rest } = await first.page.evaluate(() => JSON.parse(localStorage.getItem('pon') ?? '{}'))
+  await first.leave()
+
+  const now = new Date()
+  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 10)
+  const two = (value: number) => String(value).padStart(2, '0')
+  const date = `${yesterday.getFullYear()}-${two(yesterday.getMonth() + 1)}-${two(yesterday.getDate())}`
+  const child = await sitDown({ save: JSON.stringify({ ...rest, log: { ...log, d: date, t: yesterday.getTime() } }) })
+  const { page, press } = child
+  await page.getByRole('heading', { name: 'きのうの かみ' }).waitFor()
+  await page.locator('.homework img').waitFor()
+  // 端末の共有を開くと止まるので、保存の方へ進ませる
+  await page.evaluate(() => void (navigator.canShare = () => false))
+  const [download] = await Promise.all([page.waitForEvent('download'), press('PDFを おくる・ほぞんする')])
+  expect(download.suggestedFilename()).toBe(`pon-${date}.pdf`)
+  await press('もどる')
+  await page.locator('.cover').waitFor()
+
+  await page.reload()
+  await page.locator('.cover').waitFor()
+  expect(await page.locator('.homework').count(), '出すのは1度だけ').toBe(0)
+
+  await press(/^1年生コース 1年生で/)
+  await child.teach()
+  await press('おわる')
+  await press('しゅくだいの かみを つくる')
+  await page.getByRole('heading', { name: 'きょうの かみ' }).waitFor()
+  await press('きのうの かみに する')
+  await page.getByRole('heading', { name: 'きのうの かみ' }).waitFor()
+  await page.locator('.picks button').first().click()
+  await page.locator('.homework img').waitFor()
+  await child.leave()
+})
+
 test.concurrent('前の版で遊んだ記録の、続きから遊べる', async () => {
   const child = await sitDown({ save: oldSave })
   const { page } = child

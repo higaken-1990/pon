@@ -1,6 +1,16 @@
 import { describe, expect, test } from 'vitest'
-import { addEntry, dayOf, helpedInTotal, sheetChoices, type HomeworkLog, type SavedQuestion } from './homework'
-import { newSaveData } from './save'
+import {
+  addEntry,
+  dayOf,
+  helpedBy,
+  helpedInTotal,
+  sheetChoices,
+  sheetDays,
+  withEntry,
+  type HomeworkLog,
+  type SavedQuestion,
+} from './homework'
+import { newSaveData, type SaveData } from './save'
 
 const saved = (reason: string): SavedQuestion => ({
   thing: 'ドーナツ',
@@ -96,6 +106,65 @@ describe('紙の1問の候補', () => {
   test('後ろから4つ。並びは種類が初めて出た順', () => {
     const entries = ['a', 'b', 'c', 'd', 'e'].map((k) => entry(k, 0, k))
     expect(picked(log(...entries, entry('b', 0, 'b2')))).toEqual(['b2', 'c', 'd', 'e'])
+  })
+})
+
+describe('過ぎた日の記録', () => {
+  const teach = (save: SaveData, day: number, skill = 'mul', reason = skill) => {
+    const now = at(day, 10, 0)
+    return withEntry(save, {
+      skill,
+      course: '3',
+      retried: false,
+      startedAt: now.getTime(),
+      now,
+      ...(reason && { saved: saved(reason) }),
+    })
+  }
+  const dates = (days: readonly HomeworkLog[] = []) => days.map(({ date }) => date.slice(-2))
+
+  test('同じ日のうちは移さない。次に遊んだ日に移す', () => {
+    const first = teach(teach(newSaveData(), 10), 10)
+    expect(first.past).toBeUndefined()
+    const second = teach(first, 12)
+    expect(dates(second.past)).toEqual(['10'])
+    expect(second.past?.[0]?.entries).toHaveLength(2)
+    expect(second.log).toMatchObject({ date: '2026-12-12' })
+    expect(second.log?.entries).toHaveLength(1)
+  })
+
+  test('新しい日が先で、7日分まで', () => {
+    let save = newSaveData()
+    for (let day = 1; day <= 9; day++) save = teach(save, day)
+    expect(dates(save.past)).toEqual(['08', '07', '06', '05', '04', '03', '02'])
+  })
+
+  test('問題の中身は、紙に選べる分だけ残す。教えた数は減らさない', () => {
+    let save = newSaveData()
+    for (const skill of ['a', 'b', 'c', 'd', 'e', 'e']) save = teach(save, 10, skill)
+    const choices = save.log && sheetChoices(save.log)
+    const [day] = teach(save, 11).past ?? []
+    expect(day?.entries.map(({ v }) => Boolean(v))).toEqual([false, true, true, true, false, true])
+    expect(sheetChoices(day)).toEqual(choices)
+  })
+
+  test('紙にできる問題がある日だけを、新しい順に選べる', () => {
+    const save = teach(teach(teach(newSaveData(), 10), 11, 'mul', ''), 12)
+    expect(dates(sheetDays(save))).toEqual(['12', '10'])
+    expect(sheetDays(newSaveData())).toEqual([])
+  })
+
+  test('端末の時計が戻っても、同じ日を2度並べない', () => {
+    const save = teach(teach(teach(newSaveData(), 10), 11), 10)
+    expect(dates(sheetDays(save))).toEqual(['10', '11'])
+    expect(dates(teach(save, 12).past)).toEqual(['10', '11'])
+  })
+
+  test('通算は、その日の終わりまでの数', () => {
+    const { courses } = newSaveData()
+    const played = teach(teach(teach(teach(newSaveData(), 10), 11), 11), 12)
+    const save = { ...played, courses: { ...courses, '3': { ...courses['3'], helped: 20 } } }
+    expect(sheetDays(save).map((day) => helpedBy(day, save))).toEqual([20, 19, 17])
   })
 })
 

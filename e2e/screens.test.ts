@@ -11,6 +11,22 @@ const beforeSnack = { ...fresh, known: ['tasu'], saved: 7, n: 1, form: 'kado', g
 /** 次の1問の後に、親玉に挑める。たまごも選べる */
 const boss = { ...fresh, known: ['carry'], saved: 49, n: 20, form: 'hoshizora', got: ['hoshizora'] }
 
+/** きのうから7日前まで、毎日遊んだ。まだ紙にしていない */
+function playedDays() {
+  const digits = (...all: number[]) => all.map((digit) => ({ digit, carry: 0, voice: 'いち' }))
+  const question = { form: 'column', operator: '＋', a: 48, b: 37, answer: 85, good: digits(5, 8), pon: digits(5, 7) }
+  const v = { thing: 'ドーナツ', story: 'ドーナツが 8こ', reason: '10を つくる', question }
+  const two = (value: number) => String(value).padStart(2, '0')
+  const [log, ...past] = Array.from({ length: 7 }, (_, index) => {
+    const day = new Date()
+    day.setHours(10, 0, 0, 0)
+    day.setDate(day.getDate() - index - 1)
+    const d = `${day.getFullYear()}-${two(day.getMonth() + 1)}-${two(day.getDate())}`
+    return { d, t: day.getTime(), ms: 60_000, q: [{ k: 'tasu', c: '1', r: 1, v }] }
+  })
+  return { log, past }
+}
+
 test.concurrent.for([
   ['タブレットの縦', 800, 1180],
   ['タブレットの横', 1180, 760],
@@ -21,7 +37,7 @@ test.concurrent.for([
   const child = await sitDown({
     size: { width, height },
     sends: true,
-    save: JSON.stringify({ '1': beforeSnack, '3': boss, k1: beforeSnack, k3: fresh, e3: beforeSnack }),
+    save: JSON.stringify({ '1': beforeSnack, '3': boss, k1: beforeSnack, k3: fresh, e3: beforeSnack, ...playedDays() }),
   })
   const { page, press, until } = child
   /** 通知の許しを、出した時と止めた時の両方の画面を見る。本物の宛先は作らない */
@@ -30,14 +46,19 @@ test.concurrent.for([
   await child.context.addInitScript(allow, 'granted' as const)
   await child.context.addInitScript(() => {
     PushManager.prototype.subscribe = () => Promise.reject(new Error('作らない'))
+    // 開き直す前に紙が出来上がっていると、もう出ない
+    localStorage.removeItem('pon-paper')
   })
   await page.reload()
-  await page.locator('.cover').waitFor()
+  await page.locator('.homework img').waitFor()
   const found: string[] = []
   const look = async (name: string) => {
     found.push(...(await lookOver(page)).map((trouble) => `${name}: ${trouble}`))
   }
 
+  await look('朝に出る、前の日の紙')
+  await press('もどる')
+  await page.locator('.cover').waitFor()
   await look('表紙')
   await press('こくご')
   await look('表紙のこくご')

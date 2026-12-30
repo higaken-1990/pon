@@ -39,7 +39,7 @@
 
 機械が止めるもの（破ると `npm run check` が落ちる。止まること自体も `test/guards.test.ts` で確かめている）:
 どの問題でも枠からはみ出さず、押せて、字が重ならないこと（`src/scenes/play/layout.test.parts.tsx` が全種類を5つの大きさの画面で測る）、
-表紙・図鑑・おわりなども同じ（`e2e/screens.test.ts`）、1問を教えて記録が残ること、前の版の記録の続き、電波なし（`e2e/play.test.ts`）、
+表紙・図鑑・おわりなども同じ（`e2e/screens.test.ts`）、1問を教えて記録が残ること、紙を作り忘れた次の日に前の日の紙が出ること、前の版の記録の続き、電波なし（`e2e/play.test.ts`）、
 「やめて」を選んだ端末からは遊びのログを何も送らないことと、受け口が決めた形のほかを断ること（`e2e/log.test.ts`）、
 朝のお知らせが、遊んだ翌朝にだけ1通届くこと（`test/morning.test.ts`、`e2e/morning.test.ts`）、鍵を渡す場所、
 外との通信、HTML やプログラムの差し込み、鍵・メールアドレス・手元の置き場所の混入（ファイルに加えて、コミットの名義・文・履歴も。`scripts/private.ts`）、固定していない GitHub Actions の部品、

@@ -47,6 +47,8 @@ export type SaveData = {
   readonly courses: Readonly<Record<CourseId, CourseProgress>>
   readonly subject: Subject
   readonly log?: HomeworkLog
+  /** その前に遊んだ日の記録。新しい日が先。紙を作り忘れた日の分 */
+  readonly past?: readonly HomeworkLog[]
 }
 
 const newCourses = (): Record<CourseId, CourseProgress> => ({
@@ -252,7 +254,8 @@ export function parseSaveData(text: string | null, skillIds: SkillIds): SaveData
   for (const id of COURSE_IDS) courses[id] = readProgress(field(stored, id), skillIds[id])
   const subject = SUBJECTS.find((_, index) => index === field(stored, 'ko')) ?? 'sansu'
   const log = readLog(field(stored, 'log'), skillIds)
-  return { courses, subject, ...(log && { log }) }
+  const past = list(field(stored, 'past')).flatMap((day) => readLog(day, skillIds) ?? [])
+  return { courses, subject, ...(log && { log }), ...(past.length > 0 && { past }) }
 }
 
 const storedProgress = (progress: CourseProgress) => ({
@@ -267,12 +270,20 @@ const storedProgress = (progress: CourseProgress) => ({
   got: progress.met,
 })
 
-/** 前の版が読める形の文字列にする。前の版は、知らない名前（b、新しい姿）を無視する */
-export function serializeSaveData({ courses, subject, log }: SaveData): string {
+const storedLog = ({ date, startedAt, playedMs, entries }: HomeworkLog) => ({
+  d: date,
+  t: startedAt,
+  ms: playedMs,
+  q: entries,
+})
+
+/** 前の版が読める形の文字列にする。前の版は、知らない名前（b、past、新しい姿）を無視する */
+export function serializeSaveData({ courses, subject, log, past }: SaveData): string {
   return JSON.stringify({
     ...Object.fromEntries(COURSE_IDS.map((id) => [id, storedProgress(courses[id])])),
     ko: SUBJECTS.indexOf(subject),
-    ...(log && { log: { d: log.date, t: log.startedAt, ms: log.playedMs, q: log.entries } }),
+    ...(log && { log: storedLog(log) }),
+    ...(past && { past: past.map(storedLog) }),
   })
 }
 
