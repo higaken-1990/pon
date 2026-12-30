@@ -59,7 +59,9 @@ function search(from: readonly string[]): string[] {
     '-p',
     '--no-color',
     '--no-textconv',
-    '--default-prefix',
+    // --default-prefix は、git 2.41 より前には無い
+    '--src-prefix=a/',
+    '--dst-prefix=b/',
     '--diff-merges=first-parent',
     format,
     ...from,

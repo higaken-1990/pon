@@ -47,6 +47,8 @@ function commit(message: string, ...more: string[]) {
 }
 
 test('匿名用の名義と、道具の名前と、部品の作者のアドレスだけなら止めない', () => {
+  // 差分の出し方を変えた端末でも、package-lock.json を見分ける
+  git('config', 'diff.noprefix', 'true')
   write('package-lock.json', MAIL)
   write('絵.png', '\0絵')
   write('memo.bin', '')
