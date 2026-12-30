@@ -54,7 +54,7 @@ test('招待リンクは1度だけ使え、受けた端末の紙が、日付つ�
   const [{ url, form } = { url: '', form: new FormData() }] = posted
   expect(url).toBe(`${PLACE}?wait=true`)
   expect(JSON.parse(String(form.get('payload_json')))).toEqual({
-    content: '1月9日の 宿題の紙です。',
+    content: 'tabletの 1月9日の 宿題の紙です。',
     allowed_mentions: { parse: [] },
   })
   const file = form.get('files[0]') as File

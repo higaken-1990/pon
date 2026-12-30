@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // 端末を1台招待するリンクを作る。使い方: PON_DB_ID=<DB の番号> PON_DOMAIN=<ドメイン> npm run invite -- <端末の名前>
+// 名前は、Discord に届く紙の「○○の 12月30日の 宿題の紙です。」に出る。だれの端末か分かる呼び名にする
 // 同じ名前で作り直すと、前の端末の招待は消える。やめさせるだけなら npm run invite -- --stop <端末の名前>
 import { execFileSync } from 'node:child_process'
 import { createHash, randomBytes } from 'node:crypto'

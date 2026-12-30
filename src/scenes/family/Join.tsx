@@ -39,8 +39,8 @@ export function Join({ code, onClose }: { code: string; onClose: () => void }) {
       <h1>ポンの 招待</h1>
       <Slip>
         <p>
-          この端末をつなぐと、ポンに教えた日の宿題の紙（日付、問題、教えた数）が、招待した人の Discord に届きます。
-          名前の らんは、空のまま送ります。
+          この端末をつなぐと、ポンに教えた日の宿題の紙（日付、問題、教えた数）が、招待した人の Discord
+          に、その人が付けた呼び名といっしょに届きます。 名前の らんは、空のまま送ります。
         </p>
       </Slip>
       <p role="status">{state === 'asking' || state === 'busy' ? '' : SAYS[state]}</p>

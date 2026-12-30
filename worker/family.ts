@@ -33,24 +33,26 @@ export async function join(value: unknown, db: D1Database): Promise<Response> {
   return joined ? withCookie(token) : new Response(null, { status: 403 })
 }
 
-/** 招待した端末なら、その印 */
-export async function memberOf(request: Request, db: D1Database): Promise<string | null> {
+/** 招待した端末。name は、招待した人が付けた呼び名 */
+type Member = { name: string; token: string }
+
+export async function memberOf(request: Request, db: D1Database): Promise<Member | null> {
   const token = request.headers.get('cookie')?.match(new RegExp(`(?:^|; )${COOKIE}=([\\w-]+)`))?.[1]
   if (!token) return null
   const found = await db
-    .prepare('SELECT 1 FROM member WHERE token = ?')
+    .prepare('SELECT name FROM member WHERE token = ?')
     .bind(await hash(token))
-    .first()
-  return found ? token : null
+    .first<{ name: string }>()
+  return found && { name: found.name, token }
 }
 
 const isPdf = async (body: Blob) => (await body.slice(0, 5).text()) === '%PDF-'
 
 /**
- * 紙を Discord に送る。言葉とファイルの名前はここで作り、端末からは日付しか受け取らない。
+ * 紙を Discord に送る。何人分も届くので、だれの紙かを頭に書く。言葉とファイルの名前はここで作り、端末からは日付しか受け取らない。
  * 503 は、送り先が無いか、消されている。502 は、断られた。504 は、返事が無く、届いたかどうか分からない
  */
-export async function sendSheet(day: string | null, body: Blob, token: string, db: D1Database): Promise<Response> {
+export async function sendSheet(day: string | null, body: Blob, member: Member, db: D1Database): Promise<Response> {
   const [, month, date] = day?.match(/^\d{4}-(\d\d)-(\d\d)$/) ?? []
   if (!month || !date || !(await isPdf(body))) return new Response(null, { status: 400 })
   const place = await db.prepare('SELECT url FROM discord').first<{ url: string }>()
@@ -59,7 +61,7 @@ export async function sendSheet(day: string | null, body: Blob, token: string, d
   form.set(
     'payload_json',
     JSON.stringify({
-      content: `${Number(month)}月${Number(date)}日の 宿題の紙です。`,
+      content: `${member.name}の ${Number(month)}月${Number(date)}日の 宿題の紙です。`,
       allowed_mentions: { parse: [] },
     }),
   )
@@ -75,7 +77,7 @@ export async function sendSheet(day: string | null, body: Blob, token: string, d
     (response) => response.status,
     () => 0,
   )
-  if (status === 200) return withCookie(token)
+  if (status === 200) return withCookie(member.token)
   if (status === 0) return new Response(null, { status: 504 })
   return new Response(null, { status: status === 401 || status === 404 ? 503 : 502 })
 }
