@@ -16,7 +16,8 @@ export default defineConfig({
   environments: { client: { build: { rolldownOptions: { input: ['index.html', 'key.html'] } } } },
   plugins: [
     onlyFromHere,
-    cloudflare(),
+    // 手元で動かす時に、AI のために Cloudflare へつなぎに行かせない。GitHub の検査は、ログインせずに動く
+    cloudflare({ remoteBindings: false }),
     react(),
     tailwindcss(),
     VitePWA({
