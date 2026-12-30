@@ -2,9 +2,9 @@
 import { COURSES } from '../src/lessons'
 import { hash } from './family'
 
-const DAY_MS = 86_400_000
+export const DAY_MS = 86_400_000
 const JAPAN_MS = 9 * 60 * 60 * 1000
-const MOST_DAYS = 180
+export const MOST_DAYS = 180
 
 const GUIDE =
   '1行は、1人の子が、その日に、その種類の問題で遊んだまとめ。子どもは、まちがえるキャラクター「ポン」に教える先生の役。' +
@@ -34,8 +34,24 @@ SELECT name, day, course, skill,
 FROM question JOIN own USING (name, nth)
 GROUP BY name, day, course, skill ORDER BY day, name, course, skill`
 
-type Sum = Record<'name' | 'day' | 'course' | 'skill', string> &
+export type Sum = Record<'name' | 'day' | 'course' | 'skill', string> &
   Record<'asked' | 'taught' | 'circle' | 'choose' | 'reason' | 'missed' | 'unclear', number>
+
+export const japanDay = (now: number) => new Date(now + JAPAN_MS).toISOString().slice(0, 10)
+
+/** きょうまでの days 日分 */
+export async function sumsOf(days: number, today: string, db: D1Database): Promise<Sum[]> {
+  const from = Date.parse(`${today}T00:00:00+09:00`) - (days - 1) * DAY_MS
+  return (await db.prepare(SUMS).bind(from).all<Sum>()).results
+}
+
+export function namesOf({ course: courseId, skill }: Sum) {
+  const course = Object.values(COURSES).find(({ id }) => id === courseId)
+  return {
+    course: course?.name ?? courseId,
+    learned: course?.skills.find(({ id }) => id === skill)?.teaching.learned ?? skill,
+  }
+}
 
 export async function report(request: Request, db: D1Database): Promise<Response> {
   const key = request.headers.get('authorization')?.match(/^Bearer (.+)$/)?.[1]
@@ -49,16 +65,14 @@ export async function report(request: Request, db: D1Database): Promise<Response
   const days = Number(new URL(request.url).searchParams.get('days') ?? 30)
   if (!Number.isInteger(days) || days < 1 || days > MOST_DAYS) return new Response(null, { status: 400 })
 
-  const today = new Date(Date.now() + JAPAN_MS).toISOString().slice(0, 10)
-  const from = Date.parse(`${today}T00:00:00+09:00`) - (days - 1) * DAY_MS
-  const { results } = await db.prepare(SUMS).bind(from).all<Sum>()
-  const rows = results.map((row) => {
-    const course = Object.values(COURSES).find(({ id }) => id === row.course)
+  const today = japanDay(Date.now())
+  const rows = (await sumsOf(days, today, db)).map((row) => {
+    const { course, learned } = namesOf(row)
     return {
       子: row.name,
       日: row.day,
-      コース: course?.name ?? row.course,
-      種類: course?.skills.find(({ id }) => id === row.skill)?.teaching.learned ?? row.skill,
+      コース: course,
+      種類: learned,
       出た: row.asked,
       教えた: row.taught,
       囲む所をまちがえた: row.circle,

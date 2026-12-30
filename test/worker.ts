@@ -10,7 +10,7 @@ const { default: worker } = await import(/* @vite-ignore */ path)
 
 type Value = string | number
 
-export function startWorker() {
+export function startWorker(AI?: { run: (model: string, input: unknown, options?: object) => Promise<unknown> }) {
   const db = new DatabaseSync(':memory:')
   const migrations = join(import.meta.dirname, '../migrations')
   for (const file of readdirSync(migrations).sort()) db.exec(readFileSync(join(migrations, file), 'utf8'))
@@ -30,11 +30,18 @@ export function startWorker() {
   }
   // 画面のファイルを配る仕組みの作り物。どれを頼まれたかを、そのまま返す
   const ASSETS = { fetch: async (request: Request) => new Response(new URL(request.url).pathname) }
-  const env = { DB: { prepare, batch }, LIMIT: { limit: async () => ({ success: true }) }, ASSETS }
+  let success = true
+  const env = { DB: { prepare, batch }, LIMIT: { limit: async () => ({ success }) }, ASSETS, AI }
+  const later: Promise<unknown>[] = []
+  const context = { waitUntil: (work: Promise<unknown>) => void later.push(work) }
 
   return {
     db,
-    fetch: (request: Request): Promise<Response> => worker.fetch(request, env),
+    fetch: (request: Request): Promise<Response> => worker.fetch(request, env, context),
+    /** 1分に受け付ける数を、使い切る */
+    tired: () => void (success = false),
+    /** 返事をした後に続けている仕事が、全部終わるまで待つ */
+    rest: () => Promise.all(later),
     call: (place: string, method: string, body?: unknown): Promise<Response> =>
       worker.fetch(
         new Request(`http://pon${place}`, {
@@ -43,6 +50,7 @@ export function startWorker() {
           ...(body !== undefined && { body: JSON.stringify(body) }),
         }),
         env,
+        context,
       ),
     /** その時刻に、Cloudflare が決まった時刻の仕事を起こす */
     wake: (at: Date): Promise<void> => worker.scheduled({ scheduledTime: at.getTime() }, env),

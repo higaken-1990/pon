@@ -40,7 +40,7 @@ export function Parents({ save, onStartOver, onBack }: Props) {
         <p>
           名前、声、書いた字、場所
           {isMember() &&
-            '。宿題の紙、ほめ言葉、記録のまとめは、呼び名つきで、招待した人の Discord に届きます（AI の Muse も読みます）'}
+            '。宿題の紙、ほめ言葉、記録のまとめは、呼び名つきで、招待した人の Discord に届きます（AI の Muse と Gemma も読みます）'}
         </p>
         <p>記録は180日で消えます。送るのをやめると、送った分もすぐに消します。</p>
       </Slip>

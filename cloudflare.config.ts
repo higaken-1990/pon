@@ -25,6 +25,8 @@ export default defineConfig(({ isPreview }) => {
       // エラーだけを残す。呼び出しごとの記録には、送り主の番号（IP アドレス）が入る
       observability: { enabled: true, logs: { invocationLogs: false } },
       env: {
+        // 「/きゃろ」に答える AI。手元には無い
+        AI: bindings.ai(),
         ASSETS: bindings.assets(),
         DB: bindings.d1({ name, id: PON_DB_ID }),
         LIMIT: bindings.rateLimit({ namespace: isPreview ? '1002' : '1001', simple: { limit: 20, period: 60 } }),

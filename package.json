@@ -17,6 +17,7 @@
     "fonts": "node scripts/fonts.mjs",
     "invite": "node scripts/invite.mjs",
     "discord": "node scripts/discord.mjs",
+    "kyaro": "node scripts/kyaro.mjs",
     "log": "node scripts/log.mjs",
     "log:unclear": "node scripts/log.mjs --unclear"
   },
