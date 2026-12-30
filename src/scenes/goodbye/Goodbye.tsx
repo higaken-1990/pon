@@ -1,8 +1,10 @@
+import { useEffect, useState } from 'react'
 import type { Game, Page } from '../../game/game'
 import { gaugeOf, type CourseProgress } from '../../game/growth'
 import { helpedInTotal, helpedToday } from '../../game/homework'
 import { gaugeText } from '../../game/lines'
 import type { SaveData } from '../../game/save'
+import { morningState, shouldAsk, turnOn } from '../../morning'
 import { InkButton } from '../../parts/InkButton'
 import { Pon } from '../../parts/Pon'
 import { petalsInk, spiralInk } from '../../parts/strokes'
@@ -21,9 +23,20 @@ type Props = {
 const MOST = 20
 const SMALL = Array.from({ length: MOST }, () => ({ spiral: spiralInk(30, 30, 14), petals: petalsInk(30, 30, 17) }))
 
+/** 次の朝にお知らせが届くか。まだ許しを聞いていない端末では、ここで聞く */
+function useMorning(playedOn: string | undefined): boolean {
+  const [coming, setComing] = useState(() => morningState() === 'on' || shouldAsk())
+  useEffect(() => {
+    if (!playedOn || !shouldAsk()) return
+    void turnOn(playedOn).then(setComing, () => setComing(false))
+  }, [playedOn])
+  return coming
+}
+
 export function Goodbye({ page, game, save, progress, onBook, onHomework }: Props) {
   const today = helpedToday(save.log)
   const total = helpedInTotal(save.courses)
+  const coming = useMorning(today > 0 ? save.log?.date : undefined)
   return (
     <main className="goodbye">
       <header className="bar">
@@ -47,6 +60,7 @@ export function Goodbye({ page, game, save, progress, onBook, onHomework }: Prop
               ))}
             </div>
             {total > today && <p>いままでに ぜんぶで {total}もん</p>}
+            {coming && <p>あしたの あさ 7じに、きょうの じまんを とどけるよ！</p>}
           </>
         ) : (
           <h1>きょうは おしまい</h1>

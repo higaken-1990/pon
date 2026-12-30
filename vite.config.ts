@@ -20,7 +20,7 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       // 字のファイルも持っておかないと、電波が無い時に端末の字になる
-      workbox: { globPatterns: ['**/*.{js,css,html,woff2,png,svg}'] },
+      workbox: { globPatterns: ['**/*.{js,css,html,woff2,png,svg}'], importScripts: ['morning.js'] },
       manifest: {
         name: 'ポンのやらかし',
         short_name: 'ポンのやらかし',

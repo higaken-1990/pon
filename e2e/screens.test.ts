@@ -24,6 +24,15 @@ test.concurrent.for([
     save: JSON.stringify({ '1': beforeSnack, '3': boss, k1: beforeSnack, k3: fresh, e3: beforeSnack }),
   })
   const { page, press, until } = child
+  /** 通知の許しを、出した時と止めた時の両方の画面を見る。本物の宛先は作らない */
+  const allow = (permission: NotificationPermission) =>
+    Object.defineProperty(Notification, 'permission', { value: permission, configurable: true })
+  await child.context.addInitScript(allow, 'granted' as const)
+  await child.context.addInitScript(() => {
+    PushManager.prototype.subscribe = () => Promise.reject(new Error('作らない'))
+  })
+  await page.reload()
+  await page.locator('.cover').waitFor()
   const found: string[] = []
   const look = async (name: string) => {
     found.push(...(await lookOver(page)).map((trouble) => `${name}: ${trouble}`))
@@ -51,6 +60,7 @@ test.concurrent.for([
   await until('ready')
   await look('育った後')
   await press('おわる')
+  await page.getByText('あしたの あさ 7じに').waitFor()
   await look('おわり')
   await press('しゅくだいの かみを つくる')
   await look('宿題を選ぶ')
@@ -83,6 +93,14 @@ test.concurrent.for([
   await press('ひょうしへ')
   await press('おうちの方へ')
   await look('おうちの方へ')
+  await press('朝の お知らせ')
+  await look('朝のお知らせ')
+  await press('もどる')
+  await page.evaluate(allow, 'denied' as const)
+  await press('朝の お知らせ')
+  await page.getByText('通知が止められています').waitFor()
+  await look('通知が止められている時')
+  await press('もどる')
   await press('コースを さいしょから')
   await look('さいしょから')
   // 急いで2度押しても、「消す」には当たらない

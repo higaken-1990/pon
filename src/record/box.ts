@@ -66,9 +66,9 @@ function isNew() {
 }
 
 /** 届いたら返事の番号、届かなければ 0 */
-const request = (method: 'POST' | 'DELETE', body: unknown) =>
+export const request = (path: '/api/log' | '/api/morning', method: 'POST' | 'DELETE', body: unknown) =>
   // keepalive: 画面を閉じた後も、送り終わるまで続ける
-  fetch('/api/log', {
+  fetch(path, {
     method,
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
@@ -78,20 +78,24 @@ const request = (method: 'POST' | 'DELETE', body: unknown) =>
     () => 0,
   )
 
-/** 送ると消すを、頼まれた順に1つずつ行う。同時に動くと、消した後に、送りかけのログが届く */
-let last: Promise<unknown> = Promise.resolve()
-function inOrder<T>(act: () => Promise<T>): Promise<T> {
-  const mine = last.then(act)
-  last = mine.catch(() => {})
-  return mine
+/** 頼まれた順に、1つずつ行う列を作る */
+export function newQueue() {
+  let last: Promise<unknown> = Promise.resolve()
+  return <T>(act: () => Promise<T>): Promise<T> => {
+    const mine = last.then(act)
+    last = mine.catch(() => {})
+    return mine
+  }
 }
+/** 送ると消すが同時に動くと、消した後に、送りかけのログが届く */
+const inOrder = newQueue()
 
 /** 送ったログも、端末の番号も消し、次に開いた時も送らない。電波が無くて消せなければ false で、何も変えない */
 export const stopSending = () => inOrder(stop)
 async function stop(): Promise<boolean> {
   const box = load()
   if (!box) return true
-  if ((await request('DELETE', { device: box.device })) !== 204) return false
+  if ((await request('/api/log', 'DELETE', { device: box.device })) !== 204) return false
   localStorage.setItem(STORAGE_KEY, STOPPED)
   return true
 }
@@ -102,7 +106,7 @@ async function sendAll() {
   for (let box = load(); box && box.lines.length > 0; box = load()) {
     const { device } = box
     const lines = box.lines.slice(0, MOST_LINES)
-    const status = await request('POST', { device, lines })
+    const status = await request('/api/log', 'POST', { device, lines })
     // 400 は、何度送っても通らない。残しておくと、後の物まで送れなくなる
     if (status !== 204 && status !== 400) return
     const end = lines.at(-1)?.n ?? 0

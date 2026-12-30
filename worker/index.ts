@@ -1,6 +1,7 @@
-// 遊びのログの受け口。画面のファイルは Cloudflare が配るので、ここに来るのは /api/ だけ。
+// 遊びのログと、朝のお知らせの受け口。画面のファイルは Cloudflare が配るので、ここに来るのは /api/ だけ。
 // 読み出す口は作らない。ログを見るのは、鍵を持つ人だけ（npm run log）
 import { isBatch, isDevice, MOST_BYTES } from '../src/record/log'
+import { book, cancel, keyOf, sendMorning } from './morning'
 
 type Env = { DB: D1Database; LIMIT: RateLimit }
 
@@ -56,10 +57,22 @@ async function forget(value: unknown, db: D1Database) {
   return answer(204)
 }
 
+type Act = (value: unknown, db: D1Database) => Promise<Response>
+const PLACES: Readonly<Record<string, Readonly<Record<string, Act>>>> = {
+  '/api/log': { POST: keep, DELETE: forget },
+  '/api/morning': {
+    POST: async (value, db) => answer((await book(value, db)) ? 204 : 400),
+    DELETE: async (value, db) => answer((await cancel(value, db)) ? 204 : 400),
+  },
+}
+
 export default {
   async fetch(request, env): Promise<Response> {
-    if (new URL(request.url).pathname !== '/api/log') return answer(404)
-    const act = { POST: keep, DELETE: forget }[request.method]
+    const { pathname } = new URL(request.url)
+    const place = PLACES[pathname]
+    if (!place) return answer(404)
+    if (pathname === '/api/morning' && request.method === 'GET') return new Response((await keyOf(env.DB)).public)
+    const act = place[request.method]
     if (!act) return answer(405)
     // よそのページから送らせない。この種類の中身は、ブラウザが先に許しを聞きに来て、ここが断る
     if (request.headers.get('content-type') !== 'application/json') return answer(415)
@@ -67,4 +80,5 @@ export default {
     if (!success) return answer(429)
     return act(await readJson(request), env.DB)
   },
+  scheduled: ({ scheduledTime }, env) => sendMorning(env.DB, new Date(scheduledTime)),
 } satisfies ExportedHandler<Env>

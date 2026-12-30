@@ -1,6 +1,6 @@
 // Cloudflare に置く物の設定。本番は pon、マージ前の確認用は pon-preview と、Worker も DB も分ける。
 // 確認用の鍵で本番を書き換えられないように、本番の DB の番号はここに書かず、公開する時だけ受け取る
-import { bindings, defineConfig } from 'cf/config'
+import { bindings, defineConfig, triggers } from 'cf/config'
 import * as entrypoint from './worker/index.ts' with { type: 'cf-worker' }
 
 /** 手元だけの DB。本物には無い番号 */
@@ -19,6 +19,8 @@ export default defineConfig(({ isPreview }) => {
       ...(!isPreview && PON_DOMAIN && { domains: [PON_DOMAIN] }),
       // 本番は自分のドメインだけで開く。確認用は workers.dev の URL で開く
       workersDev: isPreview,
+      // 日本の朝7時（世界時の22時）に、朝のお知らせを送る。送れなかった分は7時10分にもう一度
+      ...(!isPreview && { triggers: [triggers.scheduled({ schedule: '0,10 22 * * *' })] }),
       // エラーだけを残す。呼び出しごとの記録には、送り主の番号（IP アドレス）が入る
       observability: { enabled: true, logs: { invocationLogs: false } },
       env: {

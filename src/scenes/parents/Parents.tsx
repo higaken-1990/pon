@@ -4,6 +4,7 @@ import type { CourseId } from '../../lessons/types'
 import { InkButton } from '../../parts/InkButton'
 import { Slip } from '../../parts/Slip'
 import { isSending, send, startSending, stopSending } from '../../record/box'
+import { Morning } from './Morning'
 import { StartOver } from './StartOver'
 
 type Props = { save: SaveData; onStartOver: (course: CourseId) => void; onBack: () => void }
@@ -11,6 +12,7 @@ type Props = { save: SaveData; onStartOver: (course: CourseId) => void; onBack: 
 /** おうちの人が、遊んだ記録を送るかどうかを決め、コースを最初に戻す所。何も選ばなければ送る */
 export function Parents({ save, onStartOver, onBack }: Props) {
   const [starting, setStarting] = useState(false)
+  const [morning, setMorning] = useState(false)
   const [sending, setSending] = useState(isSending)
   const [failed, setFailed] = useState(false)
   const stop = async () => {
@@ -19,6 +21,7 @@ export function Parents({ save, onStartOver, onBack }: Props) {
     setSending(!stopped)
   }
   if (starting) return <StartOver save={save} onStartOver={onStartOver} onBack={() => setStarting(false)} />
+  if (morning) return <Morning playedOn={save.log?.date} onBack={() => setMorning(false)} />
   return (
     <main className="parents">
       <h1>おうちの方へ</h1>
@@ -54,6 +57,9 @@ export function Parents({ save, onStartOver, onBack }: Props) {
             記録を送る
           </InkButton>
         )}
+        <InkButton tone="choice" onPress={() => setMorning(true)}>
+          朝の お知らせ
+        </InkButton>
         <InkButton tone="main" onPress={onBack}>
           ポンであそぶ
         </InkButton>
