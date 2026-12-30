@@ -112,16 +112,16 @@ test('日本の日付で数える。きのうの分だけで、次の朝には�
   ])
 })
 
-test('ポンの名前で言う。顔の絵は、登録してあれば付ける', async () => {
+test('その日のポンの名前で言う。顔の絵は、登録してあれば付ける', async () => {
   member('いち')
   await play('いち', A, ['tasu'])
   await site.wake(SEVEN)
-  site.db.exec("UPDATE discord SET face = 'https://face.test/a.png'; UPDATE player SET cheered = NULL")
+  site.db.exec("UPDATE discord SET face = 'https://face.test/icon.png'; UPDATE player SET cheered = NULL")
   await site.wake(TEN_PAST)
   const [plain, faced] = posted.map(({ body }) => body)
-  expect(plain).toMatchObject({ username: 'ポン' })
+  expect(plain).toMatchObject({ username: 'ぱくポン' })
   expect(plain).not.toHaveProperty('avatar_url')
-  expect(faced).toMatchObject({ username: 'ポン', avatar_url: 'https://face.test/a.png' })
+  expect(faced).toMatchObject({ username: 'ぱくポン', avatar_url: 'https://face.test/faces/paku.png' })
 })
 
 test('遊んだ子だけに送る。前の並びの子が遊んでいなくても、後の子に届く', async () => {

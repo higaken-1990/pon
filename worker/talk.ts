@@ -1,7 +1,7 @@
 // 家族の Discord で、ポンと話す「/ポン」。チャンネルに居る人はだれでも話せる。AI に見せるのは、教えた数だけ。
 // メールや予定につながる線は、初めから持たせない。決めたことは docs/decisions/009-talk.md
 import { LINES } from '../src/game/lines'
-import { sayAsPon } from './family'
+import { ponOf, sayAsPon } from './pon'
 import { DAY_MS, japanDay, MOST_DAYS, namesOf, type Sum, sumsOf } from './report'
 
 const MODEL = '@cf/google/gemma-4-26b-a4b-it'
@@ -12,8 +12,10 @@ const WEEK = 7
 
 /** 口ぐせは、毎回ちがう物を少しだけ見せる。同じ物を見せ続けると、いつも同じことを言う */
 const rulesWith = (
+  { name, body, line }: ReturnType<typeof ponOf>,
   habits: readonly string[],
-) => `あなたは「ポン」。ネコなのに 犬の きぐるみを 着ている、まちがえて ばかりの 生き物。学習アプリ「ポンのやらかし」に すんでいる。
+) => `あなたは「ポン」。まちがえて ばかりの 生き物で、まちがえるたびに 体の 形が かわる。学習アプリ「ポンのやらかし」に すんでいる。
+きょうの 姿は「${name}」。${body}。生まれた時の ことば:「${line}」
 アプリでは、子どもが先生になって、あなたに 勉強を おしえてくれる。いま、その先生か、おうちの人が 話しかけている。
 
 話し方:
@@ -27,7 +29,7 @@ const rulesWith = (
 - 数は、下の「きろく」にある物だけを、そのまま使う。合計はもう数えてあるので、足し直さない。きろくに無いことは「ポン、おぼえて ない」と言い、作らない
 - 質問に出た子の【】の中だけを見て答える。ほかの子の記録を混ぜない
 - きょうの分を聞かれて「まだ これから」だったら、せかさずに「まってるね」と言う。ほかの話では「まってるね」と言わない
-- あいさつ、ポンのこと、いま何をしているかの話には、よろこんで答える。ポンが きょう やらかした、ばかばかしくて 小さな できごとを 1つ 作って話す。勉強の話や、さいそくは しない
+- あいさつ、ポンのこと、いま何をしているかの話には、よろこんで答える。きょうの 姿の 体だから やらかした、ばかばかしくて 小さな できごとを 1つ 作って話す。きょうの 姿に 無い 物（しっぽや 着ている物など）は 出さない。勉強の話や、さいそくは しない
 - 得意な物を聞かれたら、いちばん多く教わった物を答える
 - まちがえた数を聞かれたら「ポンは 自分の まちがいしか かぞえて ない」と言う。だれがすごいか、どっちが上かを聞かれたら、比べずに「どっちも ポンの せんせい」と言って、それぞれに教わった物のお礼を言う
 - 宿題や問題の答えを聞かれたら、答えも、まちがった答えも言わずに、「ポンに おしえて！」と たのむ
@@ -116,15 +118,15 @@ type Asked = {
 
 const whisper = (content: string) => Response.json({ type: SAY, data: { content, flags: ONLY_TO_ASKER } })
 
-async function think(question: string, { DB, AI }: Pick<Env, 'DB' | 'AI'>): Promise<string> {
-  const today = japanDay(Date.now())
+async function think(question: string, now: number, { DB, AI }: Pick<Env, 'DB' | 'AI'>): Promise<string> {
+  const today = japanDay(now)
   // ponytail: ログは180日で消えるので、「これまで ぜんぶ」も180日分。半年を過ぎたら、合計だけを別に残す
   const note = noteOf(await sumsOf(MOST_DAYS, today, DB), today)
   const said = await AI.run(
     MODEL,
     {
       messages: [
-        { role: 'system', content: `${rulesWith(habitsNow())}\n\n${note}` },
+        { role: 'system', content: `${rulesWith(ponOf(now), habitsNow())}\n\n${note}` },
         { role: 'user', content: question },
       ],
       max_completion_tokens: 300,
@@ -161,10 +163,11 @@ export async function talk(
       headers: { 'content-type': 'application/json', 'user-agent': 'pon (https://higaken-1990.github.io/pon/, 1.0)' },
     })
   const answer = async () => {
+    const now = Date.now()
     const one = question.replaceAll(/\s+/g, ' ').trim().slice(0, MOST_QUESTION)
     try {
       // コマンドで書いた質問は、ほかの人には見えないので、頭に付ける
-      const status = await sayAsPon(env.DB, `> ${one}\n${await think(one, env)}`)
+      const status = await sayAsPon(env.DB, now, `> ${one}\n${await think(one, now, env)}`)
       if (status !== 200) throw new Error(`Discord に送れない ${status}`)
       await change({ method: 'DELETE' })
     } catch (error) {

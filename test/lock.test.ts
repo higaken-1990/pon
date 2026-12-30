@@ -44,7 +44,14 @@ test('取り消した端末には、鍵のページを返す', async () => {
 })
 
 test('画面のほかのファイルは、誰にでも配る。前の版の端末が、新しい版を受け取れるように', async () => {
-  for (const path of ['/sw.js', '/morning.js', '/manifest.webmanifest', '/icon.png', '/assets/a.js']) {
+  for (const path of [
+    '/sw.js',
+    '/morning.js',
+    '/manifest.webmanifest',
+    '/icon.png',
+    '/faces/paku.png',
+    '/assets/a.js',
+  ]) {
     const file = await open(path)
     expect([file.status, await file.text()], path).toEqual([200, path])
   }

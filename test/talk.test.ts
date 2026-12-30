@@ -1,7 +1,10 @@
 // Discord でポンと話す「/ポン」。Discord から来た物だけに、決めたチャンネルでだけ答え、AI には教えた数だけを見せること
 import { generateKeyPairSync, sign } from 'node:crypto'
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { Note } from '../src/record/log'
+import { FORMS } from '../src/game/growth'
 import { LINES } from '../src/game/lines'
 import { COURSES } from '../src/lessons'
 import { startWorker } from './worker'
@@ -15,6 +18,7 @@ const [A, B] = ['device-a', 'device-b'] as const
 
 const [HOOK, FACE] = ['https://discord.test/hook', 'https://pon.test/icon.png']
 const WAITING = 'https://discord.com/api/v10/webhooks/app/token/messages/@original'
+const ROOT = join(import.meta.dirname, '..')
 const LATER = { type: 5, data: { flags: 64 } }
 const says = (content: string | null) => ({ choices: [{ message: { content } }] })
 const ai = vi.fn<(model: string, input: unknown, options?: { signal?: AbortSignal }) => Promise<unknown>>()
@@ -135,8 +139,8 @@ test('聞いた人にだけ「考え中」を見せ、ポンの名前と顔で�
       method: 'POST',
       // 誰も呼び出さず、リンクの中身も出さない
       body: {
-        username: 'ポン',
-        avatar_url: FACE,
+        username: 'ぱくポン',
+        avatar_url: 'https://pon.test/faces/paku.png',
         content: '> いちは きのう 何問？\n6もん おしえたよ。',
         allowed_mentions: { parse: [] },
         flags: 4,
@@ -155,6 +159,9 @@ test('自分をポンだと思っている。口ぐせは、アプリのせり�
   await ask('だれ？')
   const [rules] = shown().messages
   expect(rules?.content).toMatch(/^あなたは「ポン」。/)
+  // 顔と同じ姿だと思っている
+  expect(rules?.content).toContain(`「${FORMS.paku.name}」`)
+  expect(rules?.content).toContain(`「${FORMS.paku.line}」`)
   const lines = [...LINES.proud, ...LINES.understood, ...LINES.thanks]
   const habits = [lines[0], lines[Math.floor(lines.length / 2)], lines.at(-1)].map((one) => `「${one}」`).join(' ')
   expect(rules?.content).toContain(`つかっても よい: ${habits}\n`)
@@ -168,6 +175,31 @@ test('AI が考えている間に、「考え中」を返し終わる', async ()
   resolve(says('はい'))
   await site.rest()
   expect(answer()).toBe('> なに？\nはい')
+})
+
+test('日本の日付が変わると、別のポンになる。どのポンも、今の姿で、顔の絵がある', async () => {
+  const seen: { name: string; face: string }[] = []
+  // 日本の夜中の0時をまたぐ
+  for (const at of ['2026-12-30T14:59:59Z', '2026-12-30T15:00:00Z', '2026-12-31T15:00:00Z', '2027-01-01T15:00:00Z']) {
+    vi.setSystemTime(new Date(at))
+    discord.mockClear()
+    await ask('だれ？')
+    const says = sent()[0]?.body
+    seen.push({ name: says?.username, face: new URL(says?.avatar_url).pathname })
+  }
+  expect(new Set(seen.map(({ name }) => name)).size).toBe(4)
+  for (const { name, face } of seen) {
+    const [id, form] = Object.entries(FORMS).find(([, one]) => one.name === name) ?? []
+    expect(form?.level).toBe(0)
+    expect(face).toBe(`/faces/${id}.png`)
+    expect(existsSync(join(ROOT, 'public', face))).toBe(true)
+  }
+})
+
+test('アプリのアイコンは、今の絵から作ってある（落ちたら npm run faces）', () => {
+  const read = (path: string) => readFileSync(join(ROOT, path), 'utf8')
+  const inside = read('src/parts/pictures/paku.svg').trim().replace('<svg ', '')
+  expect(read('public/icon.svg')).toContain(inside)
 })
 
 test('答えるのは、決めたチャンネルだけ', async () => {

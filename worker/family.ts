@@ -76,22 +76,6 @@ export async function postToDiscord(db: D1Database, body: FormData | string): Pr
   )
 }
 
-/** Discord の決まりの番号。リンクの中身を出さない */
-const NO_PREVIEW = 4
-
-/** ポンの名前と顔で、家族の Discord に話す。返事の番号は postToDiscord と同じ */
-export async function sayAsPon(db: D1Database, content: string) {
-  const place = await db.prepare('SELECT face FROM discord').first<{ face: string | null }>()
-  const says = {
-    username: 'ポン',
-    ...(place?.face && { avatar_url: place.face }),
-    content,
-    allowed_mentions: { parse: [] },
-    flags: NO_PREVIEW,
-  }
-  return postToDiscord(db, JSON.stringify(says))
-}
-
 /**
  * 紙を Discord に送る。何人分も届くので、だれの紙かを頭に書く。言葉とファイルの名前はここで作り、端末からは日付しか受け取らない。
  * 503 は、送り先が無いか、消されている。502 は、断られた。504 は、返事が無く、届いたかどうか分からない

@@ -28,7 +28,8 @@ export default defineConfig({
       // 鍵のページは取り置かない。覚えてしまうと、招待した後もアプリが開けなくなる
       workbox: {
         globPatterns: ['**/*.{js,css,html,woff2,png,svg}'],
-        globIgnores: ['key.html'],
+        // faces/ は Discord が読む物で、アプリでは使わない
+        globIgnores: ['key.html', 'faces/*'],
         importScripts: ['morning.js'],
       },
       manifest: {
