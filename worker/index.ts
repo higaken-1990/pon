@@ -1,10 +1,11 @@
-// 遊びのログ、朝のお知らせ、招待した端末からの宿題の紙の受け口。画面のファイルは Cloudflare が配るので、ここに来るのは /api/ だけ。
+// 遊びのログ、朝のお知らせ、招待した端末からの宿題の紙の受け口と、画面の入口の鍵（page.ts）。
 // 読み出す口は作らない。ログを見るのは、鍵を持つ人だけ（npm run log）
 import { isBatch, isDevice, MOST_BYTES } from '../src/record/log'
 import { join, memberOf, MOST_PDF_BYTES, sendSheet } from './family'
 import { book, cancel, keyOf, sendMorning } from './morning'
+import { serve } from './page'
 
-type Env = { DB: D1Database; LIMIT: RateLimit }
+type Env = { DB: D1Database; LIMIT: RateLimit; ASSETS: Fetcher }
 
 /** ログを残しておく日数 */
 const KEEP_DAYS = 180
@@ -83,6 +84,7 @@ async function takeSheet(request: Request, day: string | null, db: D1Database) {
 export default {
   async fetch(request, env): Promise<Response> {
     const { pathname, searchParams } = new URL(request.url)
+    if (!pathname.startsWith('/api/')) return serve(request, env.DB, env.ASSETS)
     if (pathname === '/api/morning' && request.method === 'GET') return new Response((await keyOf(env.DB)).public)
     const isSheet = pathname === '/api/sheet'
     const place = PLACES[pathname]

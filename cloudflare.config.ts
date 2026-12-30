@@ -14,8 +14,9 @@ export default defineConfig(({ isPreview }) => {
       name,
       entrypoint,
       compatibilityDate: '2026-12-28',
-      // 画面のファイルは Worker を動かさずに配る。無料の枠を使うのは受け口だけ
-      assets: { runWorkerFirst: ['/api/*'] },
+      // 画面の鍵をかけるため、Worker を先に動かす。/assets/ の下（名前に中身の印が付くプログラムや字）は画面ではないので、
+      // 動かさずに配り、無料の枠を使わない
+      assets: { runWorkerFirst: ['/*', '!/assets/*'] },
       ...(!isPreview && PON_DOMAIN && { domains: [PON_DOMAIN] }),
       // 本番は自分のドメインだけで開く。確認用は workers.dev の URL で開く
       workersDev: isPreview,
@@ -24,6 +25,7 @@ export default defineConfig(({ isPreview }) => {
       // エラーだけを残す。呼び出しごとの記録には、送り主の番号（IP アドレス）が入る
       observability: { enabled: true, logs: { invocationLogs: false } },
       env: {
+        ASSETS: bindings.assets(),
         DB: bindings.d1({ name, id: PON_DB_ID }),
         LIMIT: bindings.rateLimit({ namespace: isPreview ? '1002' : '1001', simple: { limit: 20, period: 60 } }),
       },

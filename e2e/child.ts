@@ -62,6 +62,10 @@ export async function sitDown({ size = TABLET, save, sends = false, from }: Opti
     },
     [SPEED, save, !sends] as const,
   )
+  // 招待した端末にする
+  await context.addCookies([
+    { name: '__Host-pon', value: inject('token'), domain: new URL(url).hostname, path: '/', secure: true },
+  ])
   const page = await context.newPage()
   page.setDefaultTimeout(15_000)
   const troubles = watch(context, page, from ? [url, from] : [url])

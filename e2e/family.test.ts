@@ -1,11 +1,11 @@
 // 招待リンクを開いた端末で、朝に出来た紙が、受け口を通って Discord に届くこと。Discord だけは、手元の作り物
-import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { buffer } from 'node:stream/consumers'
 import { afterAll, beforeAll, expect, test, vi } from 'vitest'
 import { sitDown, useBrowser } from './child'
 import { inDb } from './db'
+import { invite } from './invite'
 
 useBrowser()
 
@@ -32,17 +32,10 @@ afterAll(() => {
   discord.close()
 })
 
-function invite() {
-  const code = randomBytes(32).toString('base64url')
-  const hash = createHash('sha256').update(code).digest('hex')
-  inDb((db) => db.prepare("INSERT INTO member VALUES (?, ?, NULL, date('now'))").run(randomUUID(), hash))
-  return `#join=${code}`
-}
-
 test('招待リンクでつないだ端末は、次の日の朝に出来た紙を、自分で届ける。リンクは2度は使えない', async () => {
   const child = await sitDown()
   const { page, press } = child
-  const link = invite()
+  const link = `#join=${invite()}`
   await page.evaluate((hash) => void (location.hash = hash), link)
   await page.getByRole('heading', { name: 'ポンの 招待' }).waitFor()
   expect(new URL(page.url()).hash, '合言葉を URL に残さない').toBe('')

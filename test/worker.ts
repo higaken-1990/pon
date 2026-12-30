@@ -28,7 +28,9 @@ export function startWorker() {
     for (const statement of statements) await statement.run()
     db.exec('COMMIT')
   }
-  const env = { DB: { prepare, batch }, LIMIT: { limit: async () => ({ success: true }) } }
+  // 画面のファイルを配る仕組みの作り物。どれを頼まれたかを、そのまま返す
+  const ASSETS = { fetch: async (request: Request) => new Response(new URL(request.url).pathname) }
+  const env = { DB: { prepare, batch }, LIMIT: { limit: async () => ({ success: true }) }, ASSETS }
 
   return {
     db,

@@ -14,12 +14,11 @@ const hash = async (text: string) =>
     .map((byte) => byte.toString(16).padStart(2, '0'))
     .join('')
 
-const withCookie = (token: string) =>
-  new Response(null, {
-    status: 204,
-    // HttpOnly: 画面のプログラムからも読めない。Lax: よそのページから送らせても付かない
-    headers: { 'set-cookie': `${COOKIE}=${token}; Path=/; Max-Age=${COOKIE_SECONDS}; Secure; HttpOnly; SameSite=Lax` },
-  })
+// HttpOnly: 画面のプログラムからも読めない。Lax: よそのページから送らせても付かない
+export const cookieFor = (token: string) =>
+  `${COOKIE}=${token}; Path=/; Max-Age=${COOKIE_SECONDS}; Secure; HttpOnly; SameSite=Lax`
+
+const withCookie = (token: string) => new Response(null, { status: 204, headers: { 'set-cookie': cookieFor(token) } })
 
 /** 招待リンクの合言葉を、端末の印に替える。1度しか使えない */
 export async function join(value: unknown, db: D1Database): Promise<Response> {

@@ -31,7 +31,8 @@ jobs:
           node-version: 24
       - run: npm ci
       - name: 引っ越し先が開けることを確かめる
-        run: curl --fail --silent --show-error --output /dev/null "$VITE_PON_URL"
+        # 画面には鍵がかかっているので、誰でも読めるファイルで確かめる
+        run: curl --fail --silent --show-error --output /dev/null "${VITE_PON_URL}sw.js"
         env:
           VITE_PON_URL: https://${{ vars.PON_DOMAIN }}/
       - run: npm run build:moving

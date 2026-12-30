@@ -12,6 +12,8 @@ const version = execFileSync('git', ['rev-parse', '--short=7', 'HEAD'], { encodi
 
 export default defineConfig({
   define: { __VERSION__: JSON.stringify(version) },
+  // key.html は、招待していない端末に出すページ
+  environments: { client: { build: { rolldownOptions: { input: ['index.html', 'key.html'] } } } },
   plugins: [
     onlyFromHere,
     cloudflare(),
@@ -19,8 +21,15 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
+      // 自動で差し込むと鍵のページにも入り、招待していない端末がアプリを取り置いてしまう。src/main.tsx で登録する
+      injectRegister: false,
       // 字のファイルも持っておかないと、電波が無い時に端末の字になる
-      workbox: { globPatterns: ['**/*.{js,css,html,woff2,png,svg}'], importScripts: ['morning.js'] },
+      // 鍵のページは取り置かない。覚えてしまうと、招待した後もアプリが開けなくなる
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,woff2,png,svg}'],
+        globIgnores: ['key.html'],
+        importScripts: ['morning.js'],
+      },
       manifest: {
         name: 'ポンのやらかし',
         short_name: 'ポンのやらかし',

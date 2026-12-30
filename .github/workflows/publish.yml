@@ -56,12 +56,29 @@ jobs:
         run: scripts/release.sh wait
         env:
           PON_DOMAIN: ${{ vars.PON_DOMAIN }}
+      # 本物にも鍵がかかっているので、触る間だけの招待を作る。
+      # 公開の記録は誰でも読めるので、招待リンクは画面に出さず、ファイルに書く
+      - name: 本物を触る端末を、招待する
+        id: invite
+        run: node scripts/invite.mjs release-test > "$RUNNER_TEMP/invite"
+        env:
+          PON_DOMAIN: ${{ vars.PON_DOMAIN }}
+          PON_DB_ID: ${{ secrets.PON_DB_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       - name: 本物を、子どもと同じように触る
         run: npx vitest run --project e2e e2e/play.test.ts
         env:
           PON_URL: https://${{ vars.PON_DOMAIN }}/
+          PON_INVITE_FILE: ${{ runner.temp }}/invite
       - name: だめなら前の版に戻す
         if: failure() && steps.deploy.outcome != 'skipped'
         run: scripts/release.sh back "$(cat "$RUNNER_TEMP/before")"
         env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      - name: 触るための招待を、取り消す
+        if: always() && steps.invite.outcome != 'skipped'
+        run: node scripts/invite.mjs --stop release-test
+        env:
+          PON_DOMAIN: ${{ vars.PON_DOMAIN }}
+          PON_DB_ID: ${{ secrets.PON_DB_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

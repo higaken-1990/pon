@@ -175,6 +175,13 @@ describe('GitHub Actions', () => {
         expect(line, file).toMatch(/^ {10}(CLOUDFLARE_API_TOKEN|PON_DB_ID): \$\{\{ secrets\.\1 \}\}$/)
     }
   })
+  test('招待リンクは、公開の記録に出さない', () => {
+    const makes = flows.flatMap(({ text }) =>
+      text.split('\n').filter((line) => /invite(\.mjs| --)(?!.*--stop)/.test(line)),
+    )
+    expect(makes.length).toBeGreaterThan(0)
+    expect(makes.filter((line) => !/> "\$RUNNER_TEMP\/\w+"$/.test(line))).toEqual([])
+  })
   test('確認用の鍵では、DB を直接触らない', () => {
     expect(flows.find(({ file }) => file.endsWith('preview.yml'))?.text).not.toMatch(/cf d1/)
   })

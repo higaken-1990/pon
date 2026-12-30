@@ -190,6 +190,11 @@ test.concurrent('ホーム画面に入れてあるアプリが、同じアプリ
   await child.leave()
 })
 
+test('招待していない端末には、アプリを返さない', async () => {
+  const response = await fetch(inject('url'), { headers: { 'sec-fetch-dest': 'document' } })
+  expect(response.status).toBe(401)
+})
+
 test.concurrent('悪い物が混ざっても、外へ送れず、差し込んだプログラムも動かない', async () => {
   const { context, page } = await sitDown()
   // 外につながったことにしておく。それでも送れなければ、ブラウザが止めている
