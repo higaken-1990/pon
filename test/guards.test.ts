@@ -142,7 +142,12 @@ describe('GitHub Actions', () => {
     ].flatMap(([, run]) => run?.split(' && ') ?? [])
     expect(runs).toEqual(expect.arrayContaining((check ?? '').split(' && ').filter((each) => each !== 'npm test')))
     // テストは種類で分ける。最後の1台は「ほかの台が流した物のほか全部」
-    const named = runs.flatMap((run) => run.match(/^npm test -- --project (\w+)$/)?.[1] ?? [])
+    const named = runs.flatMap((run) => {
+      const [, name, apart] = run.match(/^npm test -- --project (\w+)(?: --exclude (\S+))?$/) ?? []
+      // 外したファイルは、別の台で流す
+      if (apart) expect(runs).toContain(`npm test -- --project ${name} ${apart}`)
+      return name ?? []
+    })
     expect(named).not.toEqual([])
     expect(runs).toContain(`npm test -- ${named.map((name) => `--project '!${name}'`).join(' ')}`)
   })

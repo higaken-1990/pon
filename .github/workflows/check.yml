@@ -10,7 +10,7 @@ on:
 permissions:
   contents: read
 jobs:
-  # npm run check と同じ物を、4台に分けて同時に流す。1台で全部流すと、テストどうしが機械を取り合って3倍かかる
+  # npm run check と同じ物を、5台に分けて同時に流す。1台で全部流すと、テストどうしが機械を取り合って3倍かかる
   check:
     name: ${{ matrix.name }}
     strategy:
@@ -22,8 +22,11 @@ jobs:
             run: npm run lock && npm run lint && npm run type && npm run build
           - name: 計算と決まりのテスト
             run: npm test -- --project logic
+          # 画面を測るテストだけで、機械を使い切る。ほかの通しのテストとは分ける
+          - name: 画面を測るテスト
+            run: npm test -- --project e2e e2e/screens.test.ts
           - name: 通しで遊ぶテスト
-            run: npm test -- --project e2e
+            run: npm test -- --project e2e --exclude e2e/screens.test.ts
           # 残り全部。テストの種類を足しても、ここで必ず流れる
           - name: 画面と部品のテスト
             run: npm test -- --project '!logic' --project '!e2e'

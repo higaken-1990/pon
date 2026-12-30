@@ -16,7 +16,8 @@ export default defineConfig({
           include: ['e2e/**/*.test.ts'],
           environment: 'node',
           globalSetup: 'e2e/site.ts',
-          testTimeout: 60_000,
+          // 全部の画面を回るテストは、GitHub の機械で1分近くかかる
+          testTimeout: 120_000,
           // GitHub の機械で、ファイルの数だけブラウザを同時に起こすと、10秒を超えることがある
           hookTimeout: 60_000,
         },
