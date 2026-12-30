@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { isMember } from '../../family'
 import type { SaveData } from '../../game/save'
 import type { CourseId } from '../../lessons/types'
 import { InkButton } from '../../parts/InkButton'
@@ -36,7 +37,10 @@ export function Parents({ save, onStartOver, onBack }: Props) {
           でたらめな番号
         </p>
         <h2>送らない物</h2>
-        <p>名前、声、書いた字、場所</p>
+        <p>
+          名前、声、書いた字、場所
+          {isMember() && '。宿題の紙は、招待した人の Discord に届きます（止める時は、その人へ）'}
+        </p>
         <p>記録は180日で消えます。送るのをやめると、送った分もすぐに消します。</p>
       </Slip>
       <p role="status">{failed && '消せませんでした。電波のある所で、もう一度おしてください。'}</p>

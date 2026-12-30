@@ -16,24 +16,27 @@
 - `npm run build` … 公開する物を組み立てる。`npx vite preview` で、受け口と手元の DB ごと動く
 - `PON_DB_ID=<DB の番号> npm run log -- 7` … 7日前からのログを、出た問題つきで起きた順に読む。問題は種から作り直すので、直した後の問題は、ログの「開いた（版 …）」の版で読む
 - `PON_DB_ID=<DB の番号> npm run log:unclear -- 7` … 子どもが「わかりにくい」を押した問題だけを、中身の全部と一緒に出す。調べ方は `docs/unclear.md`
+- `PON_DB_ID=<DB の番号> npm run discord` … 宿題の紙を送る Discord の URL（ウェブフック）を登録する。URL はコマンドに書かず、聞かれてから貼る
+- `PON_DB_ID=<DB の番号> PON_DOMAIN=<ドメイン> npm run invite -- <端末の名前>` … 端末を1台招待するリンクを作る。やめさせる時は `--stop` を付ける
 - `npm run storybook` … 部品の見本。`http://localhost:6006/mcp` で、AI が部品の一覧と使い方を読める
 
 ## どこに何を書くか
 
-| 場所           | 中身                                                                                                      | 読んでよい相手                      |
-| -------------- | --------------------------------------------------------------------------------------------------------- | ----------------------------------- |
-| `src/lessons/` | 教科ごとの問題とわけ。約束の型は `types.ts`                                                               | なし（`sound/` の読みはテストだけ） |
-| `src/game/`    | 進行（`game.ts`）、育ち方、保存、せりふ。画面も音も知らず、外への頼みごとは `Stage` で受け取る            | `lessons`                           |
-| `src/sound/`   | 声の読みと効果音                                                                                          | なし                                |
-| `src/design/`  | 値の正本は `theme.css`。ほかの css は、`theme.css` の名前だけを使う                                       | －                                  |
-| `src/parts/`   | 画面の部品。1つにつき見本（`.stories.tsx`）を1つ置く                                                      | `design` `lessons` の型             |
-| `src/record/`  | 遊びのログ。形と検査（`log.ts`）、ためて送る箱（`box.ts`）、読める文に直す係（`read.ts`）                 | `lessons` `game`                    |
-| `src/morning/` | 朝のお知らせ。予約を預け、文を端末に置く。受け取る側は `public/morning.js`（`sw.js` が読み込む）          | `game` `record` `lessons` の型      |
-| `src/scenes/`  | 画面。部品を並べる                                                                                        | 全部                                |
-| `worker/`      | 記録の受け口と、朝7時に合図を送る係。Cloudflare で動く。設定は `cloudflare.config.ts`、表は `migrations/` | `src/record/log.ts`                 |
-| `moving/`      | 前の URL に置く、ひっこしの お知らせ                                                                      | `src`                               |
-| `e2e/`         | 公開するのと同じ物を、子どもと同じように触るテスト。触り方は `child.ts`                                   | －                                  |
-| `old/`         | 作り直す前の版。照らす相手。直さない                                                                      | －                                  |
+| 場所           | 中身                                                                                                                                         | 読んでよい相手                      |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| `src/lessons/` | 教科ごとの問題とわけ。約束の型は `types.ts`                                                                                                  | なし（`sound/` の読みはテストだけ） |
+| `src/game/`    | 進行（`game.ts`）、育ち方、保存、せりふ。画面も音も知らず、外への頼みごとは `Stage` で受け取る                                               | `lessons`                           |
+| `src/sound/`   | 声の読みと効果音                                                                                                                             | なし                                |
+| `src/design/`  | 値の正本は `theme.css`。ほかの css は、`theme.css` の名前だけを使う                                                                          | －                                  |
+| `src/parts/`   | 画面の部品。1つにつき見本（`.stories.tsx`）を1つ置く                                                                                         | `design` `lessons` の型             |
+| `src/record/`  | 遊びのログ。形と検査（`log.ts`）、ためて送る箱（`box.ts`）、読める文に直す係（`read.ts`）                                                    | `lessons` `game`                    |
+| `src/morning/` | 朝のお知らせ。予約を預け、文を端末に置く。受け取る側は `public/morning.js`（`sw.js` が読み込む）                                             | `game` `record` `lessons` の型      |
+| `src/family/`  | 招待を受けた端末かどうか。招待を受け、宿題の紙を受け口に送る                                                                                 | なし                                |
+| `src/scenes/`  | 画面。部品を並べる                                                                                                                           | 全部                                |
+| `worker/`      | 記録の受け口、朝7時に合図を送る係、招待した端末の紙を Discord に送る係。Cloudflare で動く。設定は `cloudflare.config.ts`、表は `migrations/` | `src/record/log.ts`                 |
+| `moving/`      | 前の URL に置く、ひっこしの お知らせ                                                                                                         | `src`                               |
+| `e2e/`         | 公開するのと同じ物を、子どもと同じように触るテスト。触り方は `child.ts`                                                                      | －                                  |
+| `old/`         | 作り直す前の版。照らす相手。直さない                                                                                                         | －                                  |
 
 ## 決まり
 
@@ -41,7 +44,7 @@
 どの問題でも枠からはみ出さず、押せて、字が重ならないこと（`src/scenes/play/layout.test.parts.tsx` が全種類を5つの大きさの画面で測る）、
 表紙・図鑑・おわりなども同じ（`e2e/screens.test.ts`）、1問を教えて記録が残ること、紙を作り忘れた次の日に前の日の紙が出ること、前の版の記録の続き、電波なし（`e2e/play.test.ts`）、
 「やめて」を選んだ端末からは遊びのログを何も送らないことと、受け口が決めた形のほかを断ること（`e2e/log.test.ts`）、
-朝のお知らせが、遊んだ翌朝にだけ1通届くこと（`test/morning.test.ts`、`e2e/morning.test.ts`）、鍵を渡す場所、
+朝のお知らせが、遊んだ翌朝にだけ1通届くこと（`test/morning.test.ts`、`e2e/morning.test.ts`）、招待した端末だけが宿題の紙を Discord に送れること（`test/family.test.ts`、`e2e/family.test.ts`）、鍵を渡す場所、
 外との通信、HTML やプログラムの差し込み、鍵・メールアドレス・手元の置き場所の混入（ファイルに加えて、コミットの名義・文・履歴も。`scripts/private.ts`）、固定していない GitHub Actions の部品、
 色や大きさの直書き、`theme.css` に無い名前、`style` の直書き、HTML の直接の差し込み、読んではいけない相手の読み込み、押せない・読みにくい部品。
 

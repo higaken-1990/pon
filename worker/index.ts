@@ -1,6 +1,7 @@
-// 遊びのログと、朝のお知らせの受け口。画面のファイルは Cloudflare が配るので、ここに来るのは /api/ だけ。
+// 遊びのログ、朝のお知らせ、招待した端末からの宿題の紙の受け口。画面のファイルは Cloudflare が配るので、ここに来るのは /api/ だけ。
 // 読み出す口は作らない。ログを見るのは、鍵を持つ人だけ（npm run log）
 import { isBatch, isDevice, MOST_BYTES } from '../src/record/log'
+import { join, memberOf, MOST_PDF_BYTES, sendSheet } from './family'
 import { book, cancel, keyOf, sendMorning } from './morning'
 
 type Env = { DB: D1Database; LIMIT: RateLimit }
@@ -10,17 +11,21 @@ const KEEP_DAYS = 180
 
 const answer = (status: number) => new Response(null, { status })
 
-async function readJson(request: Request): Promise<unknown> {
+async function read(request: Request, most: number): Promise<Blob | null> {
   const parts: Uint8Array[] = []
   let size = 0
   // 全部を受け取ってから測ると、大きい物でメモリを使い切られる。超えた所で受け取るのをやめる
   for await (const part of request.body ?? []) {
     size += part.length
-    if (size > MOST_BYTES) return null
+    if (size > most) return null
     parts.push(part)
   }
+  return new Blob(parts)
+}
+
+async function readJson(request: Request): Promise<unknown> {
   try {
-    return JSON.parse(await new Blob(parts).text())
+    return JSON.parse((await (await read(request, MOST_BYTES))?.text()) ?? 'null')
   } catch {
     return null
   }
@@ -64,21 +69,31 @@ const PLACES: Readonly<Record<string, Readonly<Record<string, Act>>>> = {
     POST: async (value, db) => answer((await book(value, db)) ? 204 : 400),
     DELETE: async (value, db) => answer((await cancel(value, db)) ? 204 : 400),
   },
+  '/api/join': { POST: join },
+}
+
+/** 紙は大きいので、招待した端末だと分かるまで読まない */
+async function takeSheet(request: Request, day: string | null, db: D1Database) {
+  const member = await memberOf(request, db)
+  if (!member) return answer(401)
+  const body = await read(request, MOST_PDF_BYTES)
+  return body ? sendSheet(day, body, member, db) : answer(413)
 }
 
 export default {
   async fetch(request, env): Promise<Response> {
-    const { pathname } = new URL(request.url)
-    const place = PLACES[pathname]
-    if (!place) return answer(404)
+    const { pathname, searchParams } = new URL(request.url)
     if (pathname === '/api/morning' && request.method === 'GET') return new Response((await keyOf(env.DB)).public)
-    const act = place[request.method]
-    if (!act) return answer(405)
+    const isSheet = pathname === '/api/sheet'
+    const place = PLACES[pathname]
+    if (!place && !isSheet) return answer(404)
+    const act = place?.[request.method]
+    if (!act && !(isSheet && request.method === 'POST')) return answer(405)
     // よそのページから送らせない。この種類の中身は、ブラウザが先に許しを聞きに来て、ここが断る
-    if (request.headers.get('content-type') !== 'application/json') return answer(415)
+    if (request.headers.get('content-type') !== (isSheet ? 'application/pdf' : 'application/json')) return answer(415)
     const { success } = await env.LIMIT.limit({ key: request.headers.get('cf-connecting-ip') ?? '' })
     if (!success) return answer(429)
-    return act(await readJson(request), env.DB)
+    return act ? act(await readJson(request), env.DB) : takeSheet(request, searchParams.get('day'), env.DB)
   },
   scheduled: ({ scheduledTime }, env) => sendMorning(env.DB, new Date(scheduledTime)),
 } satisfies ExportedHandler<Env>

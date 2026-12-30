@@ -138,6 +138,17 @@ test.concurrent.for([
   await press('消す')
   await look('消した後')
 
+  await page.route('**/api/join', (route) => route.fulfill({ status: 204 }))
+  await page.evaluate(() => void (location.hash = '#join=x'))
+  await page.getByRole('heading', { name: 'ポンの 招待' }).waitFor()
+  await look('招待')
+  await press('この端末を つなぐ')
+  await page.getByText('つながりました。').waitFor()
+  await look('招待を受けた後')
+  await press('ポンであそぶ')
+  await page.getByText('招待した人の Discord に届きます').waitFor()
+  await look('招待した端末の、おうちの方へ')
+
   expect(found).toEqual([])
   await child.leave()
 })

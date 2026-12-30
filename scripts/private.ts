@@ -11,6 +11,7 @@ const MAIL = 'メールアドレス'
 /** 見つける式そのものが引っかからないように、字を分けて書く */
 export const SECRETS: readonly Kind[] = [
   ['鍵', /gh[pousr]_\w{20,}|github_pat_\w{20,}|sk-[\w-]{20,}|AKIA[0-9A-Z]{16}|AIza[\w-]{30,}|xox[abp]-[\w-]{10,}/],
+  ['Discord の送り先', /discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]{20,}/],
   ['秘密の鍵のファイル', /-{5}BEGIN [A-Z ]*PRIVATE KEY/],
   [
     MAIL,

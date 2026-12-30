@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { Game } from './game/game'
 import { sheetDays, type HomeworkLog } from './game/homework'
 import { COURSES } from './lessons'
@@ -7,6 +7,7 @@ import { Grain } from './parts/Grain'
 import { isSending } from './record/box'
 import { Book } from './scenes/book/Book'
 import { Cover } from './scenes/cover/Cover'
+import { Join, useInvite } from './scenes/family/Join'
 import { Goodbye } from './scenes/goodbye/Goodbye'
 import { Homework } from './scenes/homework/Homework'
 import { sheetToShow } from './scenes/homework/morningSheet'
@@ -37,15 +38,23 @@ function useAudio() {
 /** 開いた時と、閉じずに次の日になって戻った時に、前の日の紙があれば出す。遊んでいる途中には出さない */
 function useMorningSheet(game: Game) {
   const [day, setDay] = useState(() => sheetToShow(game.getState().save))
+  /** 閉じた日。まだ届いていなくても、開き直すまでは出さない。送りかけの紙を、もう1つ作らないように */
+  const closed = useRef('')
   useEffect(() => {
     const back = () => {
       const { page, save } = game.getState()
-      if (document.visibilityState === 'visible' && !page) setDay((now) => now ?? sheetToShow(save))
+      if (document.visibilityState !== 'visible' || page) return
+      const found = sheetToShow(save)
+      if (found && found.date !== closed.current) setDay((now) => now ?? found)
     }
     document.addEventListener('visibilitychange', back)
     return () => document.removeEventListener('visibilitychange', back)
   }, [game])
-  return [day, () => setDay(null)] as const
+  const close = () => {
+    closed.current = day?.date ?? ''
+    setDay(null)
+  }
+  return [day, close] as const
 }
 
 export function App({ game }: { game: Game }) {
@@ -54,6 +63,7 @@ export function App({ game }: { game: Game }) {
   const [book, setBook] = useState<CourseId | null>(null)
   const [homework, setHomework] = useState<HomeworkLog | null>(null)
   const [morning, closeMorning] = useMorningSheet(game)
+  const [invite, closeInvite] = useInvite()
   const [parents, setParents] = useState(false)
 
   const open = async (id: CourseId) => {
@@ -68,7 +78,9 @@ export function App({ game }: { game: Game }) {
   return (
     <div className="notebook">
       <Grain />
-      {parents ? (
+      {invite ? (
+        <Join key={invite} code={invite} onClose={closeInvite} />
+      ) : parents ? (
         <Parents save={save} onStartOver={(id) => game.startOver(id)} onBack={() => setParents(false)} />
       ) : morning ? (
         <Homework save={save} first={morning} auto onBack={closeMorning} />

@@ -32,6 +32,7 @@ export function startWorker() {
 
   return {
     db,
+    fetch: (request: Request): Promise<Response> => worker.fetch(request, env),
     call: (place: string, method: string, body?: unknown): Promise<Response> =>
       worker.fetch(
         new Request(`http://pon${place}`, {

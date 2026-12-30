@@ -1,0 +1,81 @@
+// 招待した端末だけができること。宿題の紙を、招待した人の Discord に送る
+
+const COOKIE = '__Host-pon'
+/** 招待リンクを使える日数 */
+const INVITE_DAYS = 7
+/** Chrome が Cookie を残す、いちばん長い日数。送るたびに延びる */
+const COOKIE_SECONDS = 400 * 24 * 60 * 60
+/** 紙は1枚で1MBほど */
+export const MOST_PDF_BYTES = 5_000_000
+const DISCORD_MS = 20_000
+
+const hash = async (text: string) =>
+  [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))]
+    .map((byte) => byte.toString(16).padStart(2, '0'))
+    .join('')
+
+const withCookie = (token: string) =>
+  new Response(null, {
+    status: 204,
+    // HttpOnly: 画面のプログラムからも読めない。Lax: よそのページから送らせても付かない
+    headers: { 'set-cookie': `${COOKIE}=${token}; Path=/; Max-Age=${COOKIE_SECONDS}; Secure; HttpOnly; SameSite=Lax` },
+  })
+
+/** 招待リンクの合言葉を、端末の印に替える。1度しか使えない */
+export async function join(value: unknown, db: D1Database): Promise<Response> {
+  const code: unknown = typeof value === 'object' && value !== null ? Reflect.get(value, 'code') : null
+  if (typeof code !== 'string' || !/^[\w-]{43}$/.test(code)) return new Response(null, { status: 400 })
+  const token = crypto.randomUUID() + crypto.randomUUID()
+  const joined = await db
+    .prepare(`UPDATE member SET invite = NULL, token = ? WHERE invite = ? AND made >= date('now', ?) RETURNING name`)
+    .bind(await hash(token), await hash(code), `-${INVITE_DAYS} days`)
+    .first()
+  return joined ? withCookie(token) : new Response(null, { status: 403 })
+}
+
+/** 招待した端末なら、その印 */
+export async function memberOf(request: Request, db: D1Database): Promise<string | null> {
+  const token = request.headers.get('cookie')?.match(new RegExp(`(?:^|; )${COOKIE}=([\\w-]+)`))?.[1]
+  if (!token) return null
+  const found = await db
+    .prepare('SELECT 1 FROM member WHERE token = ?')
+    .bind(await hash(token))
+    .first()
+  return found ? token : null
+}
+
+const isPdf = async (body: Blob) => (await body.slice(0, 5).text()) === '%PDF-'
+
+/**
+ * 紙を Discord に送る。言葉とファイルの名前はここで作り、端末からは日付しか受け取らない。
+ * 503 は、送り先が無いか、消されている。502 は、断られた。504 は、返事が無く、届いたかどうか分からない
+ */
+export async function sendSheet(day: string | null, body: Blob, token: string, db: D1Database): Promise<Response> {
+  const [, month, date] = day?.match(/^\d{4}-(\d\d)-(\d\d)$/) ?? []
+  if (!month || !date || !(await isPdf(body))) return new Response(null, { status: 400 })
+  const place = await db.prepare('SELECT url FROM discord').first<{ url: string }>()
+  if (!place) return new Response(null, { status: 503 })
+  const form = new FormData()
+  form.set(
+    'payload_json',
+    JSON.stringify({
+      content: `${Number(month)}月${Number(date)}日の 宿題の紙です。`,
+      allowed_mentions: { parse: [] },
+    }),
+  )
+  form.set('files[0]', new File([body], `pon-${day}.pdf`, { type: 'application/pdf' }))
+  // wait: Discord に残ったことを確かめてから返事をもらう
+  const status = await fetch(`${place.url}?wait=true`, {
+    method: 'POST',
+    // Workers は名乗らずに送る。Discord は、名乗らない相手を断ることがある
+    headers: { 'user-agent': 'pon (https://higaken-1990.github.io/pon/, 1.0)' },
+    body: form,
+    signal: AbortSignal.timeout(DISCORD_MS),
+  }).then(
+    (response) => response.status,
+    () => 0,
+  )
+  if (status === 200) return withCookie(token)
+  if (status === 0) return new Response(null, { status: 504 })
+  return new Response(null, { status: status === 401 || status === 404 ? 503 : 502 })
+}

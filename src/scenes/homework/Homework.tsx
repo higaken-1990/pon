@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { isMember, sendSheet, type Sent } from '../../family'
 import { dayOf, helpedBy, sheetChoices, sheetDays, type HomeworkLog, type SheetChoice } from '../../game/homework'
 import type { SaveData } from '../../game/save'
 import { COURSES } from '../../lessons'
@@ -23,6 +24,16 @@ const SAYS = {
   makingPast: 'おはよう、せんせい！ まえの がんばりを、いま かみに かいて いるよ…',
   failed: 'あれれ、かみが やぶけちゃった。もう いちど やってみて！',
   made: 'できた！ つづきは、かみに かいてね。せんせい！',
+}
+
+/** 招待した人へ送る所。idle: まだ送っていない */
+type Mail = Sent | 'idle' | 'sending'
+const MAIL_SAYS: Readonly<Record<Mail, string>> = {
+  idle: SAYS.made,
+  sending: 'できた！ いま、おうちの人に とどけて いるよ…',
+  sent: 'おうちの人に とどけたよ！ つづきは、かみに かいてね。せんせい！',
+  later: 'かみは できたけど、とどけられなかった…。もう いちど おしてみて！',
+  never: 'かみは できたけど、とどけさきが みつからない…。おうちの人に いってね！',
 }
 
 /** 「きょう」「きのう」「12月27日」 */
@@ -76,8 +87,11 @@ export function Homework({ save, first, auto = false, onBack }: Props) {
   const [step, setStep] = useState<Step>(auto ? { name: 'making' } : { name: 'choosing' })
   const [log, setLog] = useState(first)
   const alive = useRef(true)
+  /** 今の画面が、届くのを待っている紙 */
+  const latest = useRef<Blob | null>(null)
   const choices = sheetChoices(log)
-  const says = SAYS[auto && step.name === 'making' ? 'makingPast' : step.name]
+  const [mail, setMail] = useState<Mail>('idle')
+  const says = step.name === 'made' ? MAIL_SAYS[mail] : SAYS[auto && step.name === 'making' ? 'makingPast' : step.name]
   useEffect(() => {
     void speak(says)
   }, [says])
@@ -97,13 +111,25 @@ export function Homework({ save, first, auto = false, onBack }: Props) {
       return { name: 'failed', choice }
     }
   }
+  const mailTo = async (pdf: Blob) => {
+    latest.current = pdf
+    setMail('sending')
+    const result = await sendSheet(pdf, log.date)
+    // 届くまでの間に、ほかの問題の紙に替えたかもしれない
+    if (alive.current && latest.current === pdf) setMail(result)
+    return result
+  }
   const show = (next: Step) => {
     if (!alive.current) return
-    if (next.name === 'made') {
-      effects.fanfare()
-      if (auto && log === first) shown(first)
-    }
+    latest.current = null
+    setMail('idle')
     setStep(next)
+    if (next.name !== 'made') return
+    effects.fanfare()
+    if (!auto || log !== first) return
+    // 届けられなかった日は、覚えない。次に開いた時に、もう一度作って届ける
+    if (isMember()) void mailTo(next.made.pdf).then((result) => result !== 'later' && shown(first))
+    else shown(first)
   }
   const make = (choice: SheetChoice) => {
     setStep({ name: 'making' })
@@ -115,6 +141,7 @@ export function Homework({ save, first, auto = false, onBack }: Props) {
   })
   useEffect(() => begin(), [])
   const [top] = choices
+  const canMail = isMember()
   return (
     <main className="homework">
       <header className="bar">
@@ -160,7 +187,16 @@ export function Homework({ save, first, auto = false, onBack }: Props) {
         <>
           <img src={step.made.picture} alt="できあがった かみ" />
           <div className="after">
-            <InkButton tone="main" onPress={() => void sendPdf(step.made.pdf, log.date)}>
+            {canMail && (
+              <InkButton
+                tone="main"
+                disabled={mail === 'sending' || mail === 'sent'}
+                onPress={() => void mailTo(step.made.pdf)}
+              >
+                {mail === 'sent' ? 'とどけたよ！' : 'おうちの人に とどける'}
+              </InkButton>
+            )}
+            <InkButton tone={canMail ? 'choice' : 'main'} onPress={() => void sendPdf(step.made.pdf, log.date)}>
               PDFを おくる・ほぞんする
             </InkButton>
             <InkButton tone="link" onPress={() => setStep({ name: 'choosing' })}>

@@ -8,6 +8,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, expect, test } from 'vitest'
 import type { Row } from '../src/record/read'
 import { batch, notes } from '../src/record/samples'
+import { startWorker } from './worker'
 
 const id = (letter: string) => `${letter.repeat(8)}-0000-4000-8000-000000000000`
 let server: Server
@@ -140,4 +141,31 @@ test('日数が数でなければ、何も頼まずに止まる', async () => {
   expect((await run('scripts/log.mjs', ["1') OR 1=1 --"], { PON_DB_ID: id('d') })).ok).toBe(false)
   expect((await run('scripts/log.mjs', [], { PON_DB_ID: '' })).ok).toBe(false)
   expect(asked).toEqual([])
+})
+
+test('招待の道具が作るリンクを、受け口が受け付ける。取り消すと、その端末は消える', async () => {
+  const site = startWorker()
+  const invite = async (...args: string[]) => {
+    asked = []
+    const done = await run('scripts/invite.mjs', args, { PON_DB_ID: id('d'), PON_DOMAIN: 'pon.test' })
+    const sql = asked.map(({ body }) => (body ? String(JSON.parse(body).sql) : '')).filter(Boolean)
+    return { ...done, sql }
+  }
+  const made = await invite('子どものタブレット')
+  const code = made.output.match(/^https:\/\/pon\.test\/#join=([\w-]{43})$/m)?.[1]
+  expect(made.sql).toHaveLength(1)
+  expect(made.sql[0], '合言葉そのものは送らない').not.toContain(code)
+  site.db.exec(made.sql[0] ?? '')
+  expect((await site.call('/api/join', 'POST', { code })).status).toBe(204)
+
+  // 無い名前を取り消したら、取り消したと言わない
+  expect((await invite('--stop', '子どものタブレット')).ok).toBe(false)
+  logged = [{ name: '子どものタブレット' } as unknown as Row]
+  const stopped = await invite('--stop', '子どものタブレット')
+  expect(stopped.ok).toBe(true)
+  site.db.exec(stopped.sql[0] ?? '')
+  expect(site.db.prepare('SELECT count(*) AS n FROM member').get()).toMatchObject({ n: 0 })
+
+  for (const name of ["a'b", 'a b', '', 'x'.repeat(21)])
+    expect(await invite(name)).toMatchObject({ ok: false, sql: [] })
 })

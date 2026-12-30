@@ -15,6 +15,8 @@
     "test": "vitest run",
     "safety": "npm audit --omit=dev && npm audit --audit-level=high && npm audit signatures",
     "fonts": "node scripts/fonts.mjs",
+    "invite": "node scripts/invite.mjs",
+    "discord": "node scripts/discord.mjs",
     "log": "node scripts/log.mjs",
     "log:unclear": "node scripts/log.mjs --unclear"
   },
