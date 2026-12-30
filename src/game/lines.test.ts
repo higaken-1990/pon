@@ -10,7 +10,9 @@ import { FORMS, NEW_FORM_IDS, OLD_FORM_IDS, SNACKS } from './growth'
 import {
   BOSS_LINES,
   bookText,
+  COVER_MURMURS,
   CRACKING,
+  EGG_MURMURS,
   gaugeText,
   LINES,
   MURMURS,
@@ -95,6 +97,8 @@ describe('せりふと品物に、前の版の物が残っている', () => {
       SPEECH.bossLeft(3),
       SPEECH.bossBeaten,
       ...MURMURS,
+      ...COVER_MURMURS,
+      ...EGG_MURMURS,
       ...POKE_REPLIES,
     ]) {
       expectSpeakable(text)
@@ -116,11 +120,13 @@ test('どのせりふも、前後の文とつなげて枠に入る。同じ文�
     ...LINES.leaveIt.map(SPEECH.lookElsewhere),
     ...LINES.goodbye,
     ...MURMURS,
+    ...COVER_MURMURS,
+    ...EGG_MURMURS,
     ...POKE_REPLIES,
   ]
   for (const text of said) expectFits('せりふ', text)
   for (const line of LINES.retry) expect(line).toContain('「@」')
-  const all = [...Object.values(LINES).flat(), ...MURMURS, ...POKE_REPLIES]
+  const all = [...Object.values(LINES).flat(), ...MURMURS, ...COVER_MURMURS, ...EGG_MURMURS, ...POKE_REPLIES]
   expect(new Set(all).size).toBe(all.length)
 })
 

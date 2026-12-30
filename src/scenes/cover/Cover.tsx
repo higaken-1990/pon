@@ -10,6 +10,7 @@ import { Pon } from '../../parts/Pon'
 import { petalsInk, spiralInk } from '../../parts/strokes'
 import { effects, wakeAudio } from '../../sound/audio'
 import { hasEnglishVoice, speak, waitForVoices } from '../../sound/voice'
+import { Stroll } from './Stroll'
 
 type Props = {
   save: SaveData
@@ -111,6 +112,8 @@ function VoiceCheck() {
 export function Cover({ save, onSubject, onOpen, onBook, onHomework, onParents }: Props) {
   const install = useInstall()
   const courses = Object.values(COURSES).filter(({ subject }) => subject === save.subject)
+  // 歩くのは、この教科で いちばん 教えた コースの ポン
+  const raised = courses.reduce((a, b) => (save.courses[b.id].helped > save.courses[a.id].helped ? b : a))
   return (
     <main className="cover">
       <svg className="bloom" viewBox="0 0 400 400" aria-hidden="true">
@@ -170,6 +173,8 @@ export function Cover({ save, onSubject, onOpen, onBook, onHomework, onParents }
           </div>
         </div>
       </footer>
+      {/* 見出しの 右に 置く。脇役なので、順番は さいご */}
+      <Stroll key={raised.id} look={lookOf(save.courses[raised.id])} />
     </main>
   )
 }

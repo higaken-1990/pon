@@ -35,8 +35,8 @@ function findTroubles(): string[] {
   const seen = (element: HTMLElement) =>
     element.offsetParent !== null && getComputedStyle(element).visibility !== 'hidden'
   const named = (element: HTMLElement) => `「${(element.ariaLabel ?? element.innerText).slice(0, 20)}」`
-  // 図鑑の一覧と宿題の紙は、中を送って見る。歩くポンは動いている
-  const moving = '.walk, .poke, .book ul, .homework'
+  // 図鑑の一覧と宿題の紙は、中を送って見る。歩くポンは動いている。表紙のポンは、押す所の近くに居るので測る
+  const moving = '.walk, .play .poke, .book ul, .homework'
   const top = document.querySelector('dialog[open]') ?? document
   const all = (selector: string) =>
     [...top.querySelectorAll<HTMLElement>(selector)].filter((element) => seen(element) && !element.closest(moving))
@@ -54,8 +54,8 @@ function findTroubles(): string[] {
     if (text.innerText.trim() && Number.parseFloat(getComputedStyle(text).fontSize) < 14)
       found.push(`字が小さい ${named(text)}`)
   const blocks = all(
-    '.about, .course .links, .cover footer .links, .cover h1, .subjects, .after, .tally > *, .count, .grown, .bubble',
-  ).filter((element) => element.innerText.trim())
+    '.about, .course .links, .cover footer .links, .cover h1, .subjects, .after, .tally > *, .count, .grown, .bubble, .stroll p, .stroll button',
+  ).filter((element) => element.tagName === 'BUTTON' || element.innerText.trim())
   blocks.forEach((one, index) => {
     const a = one.getBoundingClientRect()
     for (const other of blocks.slice(index + 1)) {
