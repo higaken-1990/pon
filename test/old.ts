@@ -4,11 +4,16 @@ import { expect } from 'vitest'
 import type { ColumnQuestion, Figure, Question, Rich, RichPart, Skill, ThinkingQuestion } from '../src/lessons/types'
 import { seeded } from '../src/lessons/random'
 
-/** 前の版から、わざと変えた文。[前, 今]。もらう話なのに「あげた」と言っていた */
+/** 前の版から、わざと変えた文。[前, 今] */
 const REWORDED = [
+  // もらう話なのに「あげた」と言っていた
   ['は もう あげたから、のこりは…？', 'は もう つかったから、のこりは…？'],
   ['あげた ぶんは もう ないから、', '10を つくるのに つかったから、'],
   ['あげても へらないよ。まほうだよ', 'つかっても へらないよ。まほうだよ'],
+  // 着ぐるみを着ているのは、今は一部の姿だけ
+  ['せなかの チャックは、ないしょ', 'からだの かたちは、よこく なく かわります'],
+  ['きぐるみの 中は、ちょっと あつい', 'つぎは なにに まちがえようかな'],
+  ['よいしょ…きぐるみ、おもい！', 'よいしょ…こたえも さかさまに なった！'],
 ] as const
 const html = REWORDED.reduce(
   (text, [before, after]) => {
