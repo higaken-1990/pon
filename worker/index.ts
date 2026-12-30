@@ -1,6 +1,7 @@
-// 遊びのログ、朝のお知らせ、招待した端末からの宿題の紙の受け口と、画面の入口の鍵（page.ts）。
+// 遊びのログ、朝のお知らせ、招待した端末からの宿題の紙の受け口、朝にほめる係と、画面の入口の鍵（page.ts）。
 // 読み出す口は作らない。ログを見るのは、鍵を持つ人だけ（npm run log）
 import { isBatch, isDevice, MOST_BYTES } from '../src/record/log'
+import { link, sendCheers } from './cheer'
 import { join, memberOf, MOST_PDF_BYTES, sendSheet } from './family'
 import { book, cancel, keyOf, sendMorning } from './morning'
 import { serve } from './page'
@@ -32,7 +33,7 @@ async function readJson(request: Request): Promise<unknown> {
   }
 }
 
-async function keep(value: unknown, db: D1Database) {
+async function keep(value: unknown, db: D1Database, request: Request) {
   if (!isBatch(value)) return answer(400)
   const keepOnly = `-${KEEP_DAYS} days`
   await db.batch([
@@ -50,6 +51,8 @@ async function keep(value: unknown, db: D1Database) {
     db.prepare(`DELETE FROM log WHERE received < date('now', ?)`).bind(keepOnly),
     db.prepare(`DELETE FROM forgotten WHERE received < date('now', ?)`).bind(keepOnly),
   ])
+  const member = await memberOf(request, db)
+  if (member) await link(member.name, value.device, db)
   return answer(204)
 }
 
@@ -59,11 +62,12 @@ async function forget(value: unknown, db: D1Database) {
   await db.batch([
     db.prepare(`INSERT INTO forgotten VALUES (?, date('now')) ON CONFLICT (device) DO NOTHING`).bind(device),
     db.prepare('DELETE FROM log WHERE device = ?').bind(device),
+    db.prepare('DELETE FROM player WHERE device = ?').bind(device),
   ])
   return answer(204)
 }
 
-type Act = (value: unknown, db: D1Database) => Promise<Response>
+type Act = (value: unknown, db: D1Database, request: Request) => Promise<Response>
 const PLACES: Readonly<Record<string, Readonly<Record<string, Act>>>> = {
   '/api/log': { POST: keep, DELETE: forget },
   '/api/morning': {
@@ -95,7 +99,12 @@ export default {
     if (request.headers.get('content-type') !== (isSheet ? 'application/pdf' : 'application/json')) return answer(415)
     const { success } = await env.LIMIT.limit({ key: request.headers.get('cf-connecting-ip') ?? '' })
     if (!success) return answer(429)
-    return act ? act(await readJson(request), env.DB) : takeSheet(request, searchParams.get('day'), env.DB)
+    return act ? act(await readJson(request), env.DB, request) : takeSheet(request, searchParams.get('day'), env.DB)
   },
-  scheduled: ({ scheduledTime }, env) => sendMorning(env.DB, new Date(scheduledTime)),
+  async scheduled({ scheduledTime }, env) {
+    const now = new Date(scheduledTime)
+    // 片方が転んでも、もう片方は最後まで送る
+    const done = await Promise.allSettled([sendMorning(env.DB, now), sendCheers(env.DB, now)])
+    for (const each of done) if (each.status === 'rejected') throw each.reason
+  },
 } satisfies ExportedHandler<Env>

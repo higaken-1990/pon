@@ -56,6 +56,26 @@ async function pictureIn(pdf: Blob): Promise<Blob | null> {
   return pdf.slice(from, from + Number(found[1]))
 }
 
+/** 家族の Discord に送る。返事の番号を返し、返事が無ければ 0、送り先が無ければ null */
+export async function postToDiscord(db: D1Database, body: FormData | string): Promise<number | null> {
+  const place = await db.prepare('SELECT url FROM discord').first<{ url: string }>()
+  if (!place) return null
+  // wait: Discord に残ったことを確かめてから返事をもらう
+  return fetch(`${place.url}?wait=true`, {
+    method: 'POST',
+    headers: {
+      // Workers は名乗らずに送る。Discord は、名乗らない相手を断ることがある
+      'user-agent': 'pon (https://higaken-1990.github.io/pon/, 1.0)',
+      ...(typeof body === 'string' && { 'content-type': 'application/json' }),
+    },
+    body,
+    signal: AbortSignal.timeout(DISCORD_MS),
+  }).then(
+    ({ status }) => status,
+    () => 0,
+  )
+}
+
 /**
  * 紙を Discord に送る。何人分も届くので、だれの紙かを頭に書く。言葉とファイルの名前はここで作り、端末からは日付しか受け取らない。
  * 503 は、送り先が無いか、消されている。502 は、断られた。504 は、返事が無く、届いたかどうか分からない
@@ -63,8 +83,6 @@ async function pictureIn(pdf: Blob): Promise<Blob | null> {
 export async function sendSheet(day: string | null, body: Blob, member: Member, db: D1Database): Promise<Response> {
   const [, month, date] = day?.match(/^\d{4}-(\d\d)-(\d\d)$/) ?? []
   if (!month || !date || !(await isPdf(body))) return new Response(null, { status: 400 })
-  const place = await db.prepare('SELECT url FROM discord').first<{ url: string }>()
-  if (!place) return new Response(null, { status: 503 })
   const form = new FormData()
   form.set(
     'payload_json',
@@ -76,18 +94,8 @@ export async function sendSheet(day: string | null, body: Blob, member: Member, 
   form.set('files[0]', new File([body], `pon-${day}.pdf`, { type: 'application/pdf' }))
   const picture = await pictureIn(body)
   if (picture) form.set('files[1]', new File([picture], `pon-${day}.jpg`, { type: 'image/jpeg' }))
-  // wait: Discord に残ったことを確かめてから返事をもらう
-  const status = await fetch(`${place.url}?wait=true`, {
-    method: 'POST',
-    // Workers は名乗らずに送る。Discord は、名乗らない相手を断ることがある
-    headers: { 'user-agent': 'pon (https://higaken-1990.github.io/pon/, 1.0)' },
-    body: form,
-    signal: AbortSignal.timeout(DISCORD_MS),
-  }).then(
-    (response) => response.status,
-    () => 0,
-  )
+  const status = await postToDiscord(db, form)
   if (status === 200) return withCookie(member.token)
   if (status === 0) return new Response(null, { status: 504 })
-  return new Response(null, { status: status === 401 || status === 404 ? 503 : 502 })
+  return new Response(null, { status: status === null || status === 401 || status === 404 ? 503 : 502 })
 }

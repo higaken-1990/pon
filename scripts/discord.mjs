@@ -16,10 +16,21 @@ if (!/^https:\/\/(?:\w+\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+$/.te
   process.exit(1)
 }
 try {
-  execFileSync('npx', ['cf', 'd1', 'query', PON_DB_ID, '--sql', `REPLACE INTO discord VALUES (1, '${url}')`], {
-    stdio: ['ignore', 'ignore', 'inherit'],
-    env: { ...process.env, CF_SEND_TELEMETRY: 'false' },
-  })
+  execFileSync(
+    'npx',
+    [
+      'cf',
+      'd1',
+      'query',
+      PON_DB_ID,
+      '--sql',
+      `INSERT INTO discord (id, url) VALUES (1, '${url}') ON CONFLICT (id) DO UPDATE SET url = excluded.url`,
+    ],
+    {
+      stdio: ['ignore', 'ignore', 'inherit'],
+      env: { ...process.env, CF_SEND_TELEMETRY: 'false' },
+    },
+  )
 } catch {
   // エラーの文には、URL の入ったコマンドがそのまま出る
   console.error('DB に登録できませんでした。DB の番号と、Cloudflare にログインしているかを確かめてください。')

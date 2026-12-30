@@ -25,11 +25,31 @@ const discord = createServer(async (request, response) => {
 beforeAll(async () => {
   await new Promise<void>((resolve) => discord.listen(0, '127.0.0.1', resolve))
   const { port } = discord.address() as AddressInfo
-  inDb((db) => db.prepare('REPLACE INTO discord VALUES (1, ?)').run(`http://127.0.0.1:${port}/hook`))
+  inDb((db) => db.prepare('REPLACE INTO discord (id, url) VALUES (1, ?)').run(`http://127.0.0.1:${port}/hook`))
 })
 afterAll(() => {
   inDb((db) => db.exec('DELETE FROM discord'))
   discord.close()
+})
+
+test('招待した端末は、遊んだ記録を送ると、付けた呼び名と結びつく。記録を消すと、離れる', async () => {
+  const child = await sitDown({ sends: true })
+  const { page, press } = child
+  const name = crypto.randomUUID()
+  await page.evaluate((hash) => void (location.hash = hash), `#join=${invite(name)}`)
+  await press('この端末を つなぐ')
+  await page.getByText('つながりました。').waitFor()
+  await press('ポンであそぶ')
+  await child.hide()
+  const device = await page.evaluate(() => String(JSON.parse(localStorage.getItem('pon-log') ?? '{}').device))
+  const names = () =>
+    inDb((db) => db.prepare('SELECT name FROM player WHERE device = ?').all(device)).map((row) => row.name)
+  await vi.waitFor(() => expect(names()).toEqual([name]), ARRIVES_MS)
+  await press('おうちの方へ')
+  await press('やめて、記録を消す')
+  await page.getByText('いまは、送っていません。').waitFor()
+  expect(names()).toEqual([])
+  await child.leave()
 })
 
 test('招待リンクでつないだ端末は、次の日の朝に出来た紙を、自分で届ける。リンクは2度は使えない', async () => {

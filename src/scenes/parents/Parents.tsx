@@ -39,7 +39,8 @@ export function Parents({ save, onStartOver, onBack }: Props) {
         <h2>送らない物</h2>
         <p>
           名前、声、書いた字、場所
-          {isMember() && '。宿題の紙は、招待した人の Discord に届きます（止める時は、その人へ）'}
+          {isMember() &&
+            '。宿題の紙と、教えた数のほめ言葉は、呼び名つきで、招待した人の Discord に届きます（止める時は、その人へ）'}
         </p>
         <p>記録は180日で消えます。送るのをやめると、送った分もすぐに消します。</p>
       </Slip>

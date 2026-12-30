@@ -30,7 +30,7 @@ afterEach(() => {
 
 const invite = (name: string, code: string, made = "date('now')") =>
   site.db.prepare(`REPLACE INTO member VALUES (?, ?, NULL, ${made})`).run(name, hash(code))
-const setPlace = () => site.db.prepare('INSERT INTO discord VALUES (1, ?)').run(PLACE)
+const setPlace = () => site.db.prepare('INSERT INTO discord (id, url) VALUES (1, ?)').run(PLACE)
 const join = (code: unknown) => site.call('/api/join', 'POST', { code })
 const cookieOf = (response: Response) => response.headers.get('set-cookie')?.split(';')[0] ?? ''
 const send = (cookie: string, { day = '2026-01-09', body = PDF as BodyInit, type = 'application/pdf' } = {}) =>

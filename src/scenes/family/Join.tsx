@@ -21,7 +21,7 @@ export function useInvite() {
 }
 
 const SAYS: Readonly<Record<Joined, string>> = {
-  joined: 'つながりました。これからは、宿題の紙ができると、招待した人の Discord にも届きます。',
+  joined: 'つながりました。これからは、宿題の紙と、よく朝の ほめ言葉が、招待した人の Discord に届きます。',
   used: 'このリンクは、もう使えません。1度使ったか、作ってから7日を過ぎています。新しいリンクをもらってください。',
   later: 'つなげませんでした。電波のある所で、もう一度おしてください。',
 }
@@ -39,8 +39,8 @@ export function Join({ code, onClose }: { code: string; onClose: () => void }) {
       <h1>ポンの 招待</h1>
       <Slip>
         <p>
-          この端末をつなぐと、ポンに教えた日の宿題の紙（日付、問題、教えた数）が、招待した人の Discord
-          に、その人が付けた呼び名といっしょに届きます。 名前の らんは、空のまま送ります。
+          この端末をつなぐと、ポンに教えた日の宿題の紙（日付、問題、教えた数）と、つぎの朝のほめ言葉（教えた数、教えたこと）が、招待した人の
+          Discord に、その人が付けた呼び名といっしょに届きます。 名前の らんは、空のまま送ります。
         </p>
       </Slip>
       <p role="status">{state === 'asking' || state === 'busy' ? '' : SAYS[state]}</p>
