@@ -47,6 +47,15 @@ export async function memberOf(request: Request, db: D1Database): Promise<Member
 
 const isPdf = async (body: Blob) => (await body.slice(0, 5).text()) === '%PDF-'
 
+/** 紙の PDF（src/scenes/homework/pdf.ts）に入っている JPEG を、そのまま切り出す。Discord は、PDF の中身を見せない */
+async function pictureIn(pdf: Blob): Promise<Blob | null> {
+  // 絵の手前は英数字だけなので、文字の場所とバイトの場所がそろう
+  const found = (await pdf.slice(0, 1000).text()).match(/\/DCTDecode\/Length (\d+)>>stream\n/)
+  if (!found) return null
+  const from = (found.index ?? 0) + found[0].length
+  return pdf.slice(from, from + Number(found[1]))
+}
+
 /**
  * 紙を Discord に送る。何人分も届くので、だれの紙かを頭に書く。言葉とファイルの名前はここで作り、端末からは日付しか受け取らない。
  * 503 は、送り先が無いか、消されている。502 は、断られた。504 は、返事が無く、届いたかどうか分からない
@@ -65,6 +74,8 @@ export async function sendSheet(day: string | null, body: Blob, member: Member, 
     }),
   )
   form.set('files[0]', new File([body], `pon-${day}.pdf`, { type: 'application/pdf' }))
+  const picture = await pictureIn(body)
+  if (picture) form.set('files[1]', new File([picture], `pon-${day}.jpg`, { type: 'image/jpeg' }))
   // wait: Discord に残ったことを確かめてから返事をもらう
   const status = await fetch(`${place.url}?wait=true`, {
     method: 'POST',

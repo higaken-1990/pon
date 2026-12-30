@@ -78,6 +78,8 @@ test('招待リンクでつないだ端末は、次の日の朝に出来た紙�
   expect(received[0]?.body).toContain(`filename="pon-${date}.pdf"`)
   expect(received[0]?.body).toContain('%PDF-1.4')
   expect(received[0]?.body.length).toBeGreaterThan(100_000)
+  // PDF を開かなくても見えるように、中の絵も届く
+  expect(received[0]?.body).toMatch(new RegExp(`filename="pon-${date}\\.jpg"[^\\xff]*\\r\\n\\r\\n\\xff\\xd8`))
 
   // 混んでいて断られても、少し待って送り直す。朝の分は、もう出ない
   busy = 1

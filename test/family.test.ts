@@ -1,6 +1,7 @@
 // 招待した端末だけが、宿題の紙を Discord に送れること。Discord だけは作り物
 import { createHash } from 'node:crypto'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { wrapJpegAsPdf } from '../src/scenes/homework/pdf'
 import { startWorker } from './worker'
 
 const NOW = new Date('2026-12-30T00:00:00Z')
@@ -59,6 +60,21 @@ test('招待リンクは1度だけ使え、受けた端末の紙が、日付つ�
   })
   const file = form.get('files[0]') as File
   expect([file.name, file.type, await file.text()]).toEqual(['pon-2026-01-09.pdf', 'application/pdf', PDF])
+  // 絵が見つからない PDF でも、紙は届ける
+  expect(form.has('files[1]')).toBe(false)
+})
+
+test('開かなくても見えるように、PDF の中の絵も、そのまま添える', async () => {
+  setPlace()
+  invite('tablet', CODE)
+  const jpeg = new Uint8Array([0xff, 0xd8, 0, 10, 13, 0x80, 0xfe, ...Array(2000).fill(7), 0xff, 0xd9])
+  const pdf = wrapJpegAsPdf(jpeg, 2480, 3508)
+  expect((await send(cookieOf(await join(CODE)), { body: pdf })).status).toBe(204)
+  const form = posted[0]?.form ?? new FormData()
+  const [paper, picture] = ['files[0]', 'files[1]'].map((name) => form.get(name) as File)
+  expect([paper?.name, paper?.size]).toEqual(['pon-2026-01-09.pdf', pdf.size])
+  expect([picture?.name, picture?.type]).toEqual(['pon-2026-01-09.jpg', 'image/jpeg'])
+  expect([...new Uint8Array((await picture?.arrayBuffer()) ?? [])]).toEqual([...jpeg])
 })
 
 test('合言葉も端末の印も、そのままの形では残さない', async () => {
