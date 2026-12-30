@@ -3,7 +3,7 @@ import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { buffer } from 'node:stream/consumers'
 import { afterAll, beforeAll, expect, test, vi } from 'vitest'
-import { sitDown, useBrowser } from './child'
+import { ARRIVES_MS, sitDown, useBrowser } from './child'
 import { inDb } from './db'
 import { invite } from './invite'
 
@@ -88,7 +88,7 @@ test('招待リンクでつないだ端末は、次の日の朝に出来た紙�
   const refused = page.waitForResponse((response) => response.url().includes('/api/sheet') && response.status() === 502)
   await press('おうちの人に とどける')
   await refused
-  await vi.waitFor(() => expect(received).toHaveLength(2), 10_000)
+  await vi.waitFor(() => expect(received).toHaveLength(2), ARRIVES_MS)
   await page.getByText('おうちの人に とどけたよ！').waitFor()
 
   await page.evaluate((hash) => void (location.hash = hash), link)

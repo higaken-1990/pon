@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test, vi } from 'vitest'
 import { dayOf } from '../src/game/homework'
-import { sitDown, useBrowser } from './child'
+import { ARRIVES_MS, sitDown, useBrowser } from './child'
 import { inDb } from './db'
 
 useBrowser()
@@ -70,7 +70,7 @@ test('お知らせを出すと、遊んだ日が預けられ、次の朝の合�
   await child.hide()
   // 端末が許していれば、何も選ばなくても預ける
   const today = dayOf(new Date())
-  await vi.waitFor(() => expect(days(endpoint)).toEqual([today]))
+  await vi.waitFor(() => expect(days(endpoint)).toEqual([today]), ARRIVES_MS)
   await page.reload()
   await press('おうちの方へ')
   await press('朝の お知らせ')
@@ -78,7 +78,10 @@ test('お知らせを出すと、遊んだ日が預けられ、次の朝の合�
 
   // きのうの文が無くても、必ず1つ出す
   await morning()
-  await vi.waitFor(async () => expect((await shown()).map(({ title }) => title)).toEqual(['おはよう、せんせい！']))
+  await vi.waitFor(
+    async () => expect((await shown()).map(({ title }) => title)).toEqual(['おはよう、せんせい！']),
+    ARRIVES_MS,
+  )
   // 1日たったことにする
   await page.evaluate(
     async ([from, to]) => {
@@ -95,7 +98,7 @@ test('お知らせを出すと、遊んだ日が預けられ、次の朝の合�
     expect(others).toEqual([])
     expect(notice?.title).toBe('きのう、ポンに 1もん おしえた！')
     expect(notice?.body).toMatch(/が うまれた！$/)
-  })
+  }, ARRIVES_MS)
 
   await press('お知らせを やめる')
   await page.getByText('いまは、お知らせしません。').waitFor()

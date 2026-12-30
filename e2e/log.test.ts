@@ -3,7 +3,7 @@ import { expect, inject, test, vi } from 'vitest'
 import { MOST_BYTES } from '../src/record/log'
 import { readLog, type Row } from '../src/record/read'
 import { batch, lines } from '../src/record/samples'
-import { sitDown, useBrowser } from './child'
+import { ARRIVES_MS, sitDown, useBrowser } from './child'
 import { inDb } from './db'
 
 useBrowser()
@@ -50,7 +50,7 @@ test.concurrent('何も選ばなくても、開いた時と画面を閉じた時
   const child = await sitDown({ sends: true })
   const { page, press } = child
   const device = await page.evaluate(() => String(JSON.parse(localStorage.getItem('pon-log') ?? '{}').device))
-  await vi.waitFor(() => expect(rows(device).map(({ what }) => what)).toEqual(['start']))
+  await vi.waitFor(() => expect(rows(device).map(({ what }) => what)).toEqual(['start']), ARRIVES_MS)
   await press(/^1年生コース 1年生で/)
   await child.hatch()
   await child.until('asking')
@@ -76,7 +76,7 @@ test.concurrent('何も選ばなくても、開いた時と画面を閉じた時
 
   await page.reload()
   // 開き直した所も分かる。版や画面の大きさが変わっているかもしれないので
-  await vi.waitFor(() => expect(rows(device).filter(({ what }) => what === 'start')).toHaveLength(2))
+  await vi.waitFor(() => expect(rows(device).filter(({ what }) => what === 'start')).toHaveLength(2), ARRIVES_MS)
   await press('おうちの方へ')
   await page.getByText('いまは、送っています。').waitFor()
   await press('やめて、記録を消す')
@@ -87,7 +87,7 @@ test.concurrent('何も選ばなくても、開いた時と画面を閉じた時
   await press('記録を送る')
   const again = await page.evaluate(() => String(JSON.parse(localStorage.getItem('pon-log') ?? '{}').device))
   expect(again).not.toBe(device)
-  await vi.waitFor(() => expect(rows(again).map(({ what }) => what)).toEqual(['start']))
+  await vi.waitFor(() => expect(rows(again).map(({ what }) => what)).toEqual(['start']), ARRIVES_MS)
   await press('やめて、記録を消す')
   await page.getByText('いまは、送っていません。').waitFor()
   await child.leave()

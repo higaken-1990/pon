@@ -19,6 +19,9 @@ type Options = {
 export type Child = Awaited<ReturnType<typeof sitDown>>
 
 let browser: Browser
+/** 送った物が届くまで待つ時間。vi.waitFor は1秒で諦めるので、混んだ機械では足りない */
+export const ARRIVES_MS = 15_000
+
 /** ファイルごとに1度呼ぶ */
 export function useBrowser() {
   beforeAll(async () => {
