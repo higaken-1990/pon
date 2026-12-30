@@ -1,12 +1,12 @@
 // 遊びのログ、朝のお知らせ、招待した端末からの宿題の紙の受け口、朝にほめる係と、画面の入口の鍵（page.ts）。
-// ログそのものを読み出す口は作らない。外へ出るのは数のまとめだけで、鍵を渡した相手（report.ts）と、Discord の「/きゃろ」（kyaro.ts）に渡す
+// ログそのものを読み出す口は作らない。外へ出るのは数のまとめだけで、鍵を渡した相手（report.ts）と、Discord の「/ポン」（talk.ts）に渡す
 import { isBatch, isDevice, MOST_BYTES } from '../src/record/log'
 import { link, sendCheers } from './cheer'
 import { join, memberOf, MOST_PDF_BYTES, sendSheet } from './family'
-import { kyaro } from './kyaro'
 import { book, cancel, keyOf, sendMorning } from './morning'
 import { serve } from './page'
 import { report } from './report'
+import { talk } from './talk'
 
 type Env = { DB: D1Database; LIMIT: RateLimit; ASSETS: Fetcher; AI: Ai }
 
@@ -93,10 +93,11 @@ export default {
     if (!pathname.startsWith('/api/')) return serve(request, env.DB, env.ASSETS)
     if (pathname === '/api/morning' && request.method === 'GET') return new Response((await keyOf(env.DB)).public)
     if (pathname === '/api/report') return request.method === 'GET' ? report(request, env.DB) : answer(405)
+    // 名前は、きゃろが答えていた頃のまま。Discord に登録してある
     if (pathname === '/api/kyaro') {
       if (request.method !== 'POST') return answer(405)
       const body = await read(request, MOST_BYTES)
-      return body ? kyaro(request.headers, await body.text(), env, context) : answer(413)
+      return body ? talk(request.headers, await body.text(), env, context) : answer(413)
     }
     const isSheet = pathname === '/api/sheet'
     const place = PLACES[pathname]

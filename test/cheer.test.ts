@@ -78,7 +78,10 @@ test('きのう教えた子を、1人に1通ずつほめる。教えた数と、
   await play('いち', A, ['tasu', 'hiku', 'hiku'])
   await play('に', B, ['tasu'])
   await site.wake(SEVEN)
-  expect(heads()).toEqual(['**いち、きのう ポンに 3もん おしえた！**', '**に、きのう ポンに 1もん おしえた！**'])
+  expect(heads()).toEqual([
+    '**いちせんせい、きのうは 3もん おしえてくれて ありがとう！**',
+    '**にせんせい、きのうは 1もん おしえてくれて ありがとう！**',
+  ])
   expect(said()[0]).toContain('「くりさがり」と 「くりあがり」')
   expect(said()[1]).toContain('「くりあがり」')
   expect(said()[1]).not.toContain('くりさがり')
@@ -103,19 +106,22 @@ test('日本の日付で数える。きのうの分だけで、次の朝には�
   await play('いち', A, ['tasu', 'tasu', 'tasu'], '2026-12-30T00:00:00+09:00')
   await site.wake(SEVEN)
   await site.wake(new Date('2026-12-30T22:00:00Z'))
-  expect(heads()).toEqual(['**いち、きのう ポンに 2もん おしえた！**', '**いち、きのう ポンに 3もん おしえた！**'])
+  expect(heads()).toEqual([
+    '**いちせんせい、きのうは 2もん おしえてくれて ありがとう！**',
+    '**いちせんせい、きのうは 3もん おしえてくれて ありがとう！**',
+  ])
 })
 
-test('きゃろの名前で言う。顔の絵は、登録してあれば付ける', async () => {
+test('ポンの名前で言う。顔の絵は、登録してあれば付ける', async () => {
   member('いち')
   await play('いち', A, ['tasu'])
   await site.wake(SEVEN)
   site.db.exec("UPDATE discord SET face = 'https://face.test/a.png'; UPDATE player SET cheered = NULL")
   await site.wake(TEN_PAST)
   const [plain, faced] = posted.map(({ body }) => body)
-  expect(plain).toMatchObject({ username: 'きゃろ' })
+  expect(plain).toMatchObject({ username: 'ポン' })
   expect(plain).not.toHaveProperty('avatar_url')
-  expect(faced).toMatchObject({ username: 'きゃろ', avatar_url: 'https://face.test/a.png' })
+  expect(faced).toMatchObject({ username: 'ポン', avatar_url: 'https://face.test/a.png' })
 })
 
 test('遊んだ子だけに送る。前の並びの子が遊んでいなくても、後の子に届く', async () => {
@@ -127,7 +133,7 @@ test('遊んだ子だけに送る。前の並びの子が遊んでいなくて�
     await send(name, device, [question('tasu'), ...skills.map((): Note => praise)], NOON)
   }
   await site.wake(SEVEN)
-  expect(heads()).toEqual(['**に、きのう ポンに 1もん おしえた！**'])
+  expect(heads()).toEqual(['**にせんせい、きのうは 1もん おしえてくれて ありがとう！**'])
 })
 
 test('教えなかった子と、招待していない端末のことは、何も言わない', async () => {
@@ -152,11 +158,11 @@ test('断られた子の分だけを、10分後にもう一度送る', async () 
     posted = []
     statuses = [failed]
     await site.wake(SEVEN)
-    expect(heads(), String(failed)).toEqual(['**に、きのう ポンに 1もん おしえた！**'])
+    expect(heads(), String(failed)).toEqual(['**にせんせい、きのうは 1もん おしえてくれて ありがとう！**'])
     await site.wake(TEN_PAST)
     expect(heads(), String(failed)).toEqual([
-      '**に、きのう ポンに 1もん おしえた！**',
-      '**いち、きのう ポンに 1もん おしえた！**',
+      '**にせんせい、きのうは 1もん おしえてくれて ありがとう！**',
+      '**いちせんせい、きのうは 1もん おしえてくれて ありがとう！**',
     ])
   }
 })
@@ -194,12 +200,12 @@ test('端末の番号や呼び名が変わっても、1人に1通。今の呼び
   await play('いち', A, ['hiku'])
   await play('いち', B, ['tasu', 'tasu'])
   await site.wake(SEVEN)
-  expect(heads()).toEqual(['**いち、きのう ポンに 2もん おしえた！**'])
+  expect(heads()).toEqual(['**いちせんせい、きのうは 2もん おしえてくれて ありがとう！**'])
   posted = []
   member('に')
   await play('に', B, ['tasu'], '2026-12-30T12:00:00+09:00')
   await site.wake(new Date('2026-12-30T22:00:00Z'))
-  expect(heads()).toEqual(['**に、きのう ポンに 1もん おしえた！**'])
+  expect(heads()).toEqual(['**にせんせい、きのうは 1もん おしえてくれて ありがとう！**'])
 })
 
 test('1回に送るのは4人まで。残りは10分後', async () => {

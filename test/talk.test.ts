@@ -1,7 +1,8 @@
-// Discord の「/きゃろ」。Discord から来た物だけに、決めたチャンネルでだけ答え、AI には教えた数だけを見せること
+// Discord でポンと話す「/ポン」。Discord から来た物だけに、決めたチャンネルでだけ答え、AI には教えた数だけを見せること
 import { generateKeyPairSync, sign } from 'node:crypto'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { Note } from '../src/record/log'
+import { LINES } from '../src/game/lines'
 import { COURSES } from '../src/lessons'
 import { startWorker } from './worker'
 
@@ -12,6 +13,9 @@ if (!first || !second) throw new Error('種類が足りない')
 const ROOM = '100'
 const [A, B] = ['device-a', 'device-b'] as const
 
+const [HOOK, FACE] = ['https://discord.test/hook', 'https://pon.test/icon.png']
+const WAITING = 'https://discord.com/api/v10/webhooks/app/token/messages/@original'
+const LATER = { type: 5, data: { flags: 64 } }
 const says = (content: string | null) => ({ choices: [{ message: { content } }] })
 const ai = vi.fn<(model: string, input: unknown, options?: { signal?: AbortSignal }) => Promise<unknown>>()
 const discord = vi.fn<typeof fetch>()
@@ -22,10 +26,11 @@ beforeEach(() => {
   vi.useFakeTimers({ now: new Date('2026-12-29T23:00:00Z'), toFake: ['Date'] })
   vi.spyOn(console, 'error').mockImplementation(() => undefined)
   ai.mockReset().mockResolvedValue(says('6もん おしえたよ。'))
-  discord.mockReset().mockResolvedValue(new Response())
+  discord.mockReset().mockImplementation(async () => new Response())
   vi.stubGlobal('fetch', discord)
   site = startWorker({ run: ai })
   site.db.prepare('INSERT INTO kyaro VALUES (1, ?, ?)').run(KEY, ROOM)
+  site.db.prepare('INSERT INTO discord (id, url, face) VALUES (1, ?, ?)').run(HOOK, FACE)
   for (const [name, device] of [
     ['いち', A],
     ['に', B],
@@ -79,7 +84,7 @@ const command = (value: unknown, where: object = { channel_id: ROOM }) => ({
   type: 2,
   application_id: 'app',
   token: 'token',
-  data: { name: 'きゃろ', options: [{ name: 'きくこと', value }] },
+  data: { name: 'ポン', options: [{ name: 'はなすこと', value }] },
   ...where,
 })
 async function ask(value: string, where?: object) {
@@ -92,10 +97,14 @@ const shown = () => {
   return input as { messages: { role: string; content: string }[] }
 }
 const note = () => shown().messages[0]?.content.split('\n\n').at(-1)
-const sent = () => {
-  const [url, init] = discord.mock.lastCall ?? []
-  return { url, method: init?.method, body: JSON.parse(String(init?.body)) }
-}
+/** Discord に頼んだことを、頼んだ順に */
+const sent = () =>
+  discord.mock.calls.map(([url, init]) => ({
+    url,
+    method: init?.method,
+    ...(init?.body && { body: JSON.parse(String(init.body)) }),
+  }))
+const answer = () => sent().find(({ method }) => method === 'POST')?.body.content
 
 test('Discord の印が無い、ちがう鍵、時刻や中身を変えた物は断り、AI を呼ばない', async () => {
   const { privateKey: other } = generateKeyPairSync('ed25519')
@@ -118,36 +127,54 @@ test('Discord の確かめに答える。知らない頼みと、質問の無い
   expect(ai).not.toHaveBeenCalled()
 })
 
-test('先に「考え中」を返し、後から質問を付けた答えに差し替える', async () => {
-  expect(await ask('いちは\nきのう  何問？')).toEqual({ type: 5 })
-  expect(sent()).toEqual({
-    url: 'https://discord.com/api/v10/webhooks/app/token/messages/@original',
-    method: 'PATCH',
-    // 誰も呼び出さず、リンクの中身も出さない
-    body: { content: '> いちは きのう 何問？\n6もん おしえたよ。', allowed_mentions: { parse: [] }, flags: 4 },
-  })
+test('聞いた人にだけ「考え中」を見せ、ポンの名前と顔で、質問を付けて答えてから、「考え中」を消す', async () => {
+  expect(await ask('いちは\nきのう  何問？')).toEqual(LATER)
+  expect(sent()).toEqual([
+    {
+      url: `${HOOK}?wait=true`,
+      method: 'POST',
+      // 誰も呼び出さず、リンクの中身も出さない
+      body: {
+        username: 'ポン',
+        avatar_url: FACE,
+        content: '> いちは きのう 何問？\n6もん おしえたよ。',
+        allowed_mentions: { parse: [] },
+        flags: 4,
+      },
+    },
+    { url: WAITING, method: 'DELETE' },
+  ])
   expect(shown().messages[1]).toEqual({ role: 'user', content: 'いちは きのう 何問？' })
   expect(shown()).toMatchObject({ chat_template_kwargs: { enable_thinking: false } })
   expect(ai.mock.lastCall?.[2]?.signal).toBeInstanceOf(AbortSignal)
   expect(console.error).not.toHaveBeenCalled()
 })
 
+test('自分をポンだと思っている。口ぐせは、アプリのせりふから3つ見せる', async () => {
+  vi.spyOn(Math, 'random').mockReturnValueOnce(0).mockReturnValueOnce(0.5).mockReturnValueOnce(0.999_999)
+  await ask('だれ？')
+  const [rules] = shown().messages
+  expect(rules?.content).toMatch(/^あなたは「ポン」。/)
+  const lines = [...LINES.proud, ...LINES.understood, ...LINES.thanks]
+  const habits = [lines[0], lines[Math.floor(lines.length / 2)], lines.at(-1)].map((one) => `「${one}」`).join(' ')
+  expect(rules?.content).toContain(`つかっても よい: ${habits}\n`)
+})
+
 test('AI が考えている間に、「考え中」を返し終わる', async () => {
   const { promise, resolve } = Promise.withResolvers<unknown>()
   ai.mockReturnValue(promise)
-  expect(await (await send(command('なに？'))).json()).toEqual({ type: 5 })
+  expect(await (await send(command('なに？'))).json()).toEqual(LATER)
   expect(discord).not.toHaveBeenCalled()
   resolve(says('はい'))
   await site.rest()
-  expect(sent().body.content).toBe('> なに？\nはい')
+  expect(answer()).toBe('> なに？\nはい')
 })
 
-test('答えるのは、決めたチャンネルと、その中のスレッドだけ', async () => {
-  const refused = { type: 4, data: { flags: 64, content: expect.stringContaining('ポンの宿題') } }
-  expect(await ask('なに？', { channel_id: '200', channel: { parent_id: '300' } })).toEqual(refused)
+test('答えるのは、決めたチャンネルだけ', async () => {
+  const refused = { type: 4, data: { flags: 64, content: expect.stringContaining('ここには いません') } }
+  expect(await ask('なに？', { channel_id: '200' })).toEqual(refused)
   expect(await ask('なに？', {})).toEqual(refused)
   expect(ai).not.toHaveBeenCalled()
-  expect(await ask('なに？', { channel_id: '200', channel: { parent_id: ROOM } })).toEqual({ type: 5 })
 })
 
 test('続けて聞かれすぎたら、AI を呼ばずに休む', async () => {
@@ -175,7 +202,7 @@ test('AI に見せるのは、足し終わった教えた数だけ。まちが�
   expect(note()).toBe(
     [
       'きょう 12月30日 水曜日',
-      'きろく（ポンに 教えた数）:',
+      'きろく（ポンに おしえてくれた数）:',
       '【いち】',
       '- きょう 12月30日 水曜日: まだ これから',
       `- きのう 12月29日 火曜日: 3もん（${two} 2、${one} 1）`,
@@ -204,24 +231,29 @@ test('1人だけなら「みんな」の合計は付けない。古い記録だ�
 
 test('だれも教えていなければ、まだ無いと渡す', async () => {
   await ask('なに？')
-  expect(note()).toBe('きょう 12月30日 水曜日\nきろく（ポンに 教えた数）:\nまだ ない')
+  expect(note()).toBe('きょう 12月30日 水曜日\nきろく（ポンに おしえてくれた数）:\nまだ ない')
 })
 
 test.each([
-  ['転んだ', () => ai.mockRejectedValue(new Error('4006'))],
-  ['空で返した', () => ai.mockResolvedValue(says(null))],
-  ['ちがう形で返した', () => ai.mockResolvedValue({ response: 'x' })],
-])('AI が%s時も、「考え中」のまま残さない', async (_, breaks) => {
+  ['AI が転んだ', () => ai.mockRejectedValue(new Error('4006')), '4006'],
+  ['AI が空で返した', () => ai.mockResolvedValue(says(null)), '空'],
+  ['AI がちがう形で返した', () => ai.mockResolvedValue({ response: 'x' }), '空'],
+  ['Discord に断られた', () => discord.mockResolvedValueOnce(new Response(null, { status: 404 })), '404'],
+])('%s時は、「考え中」のまま残さず、聞いた人にだけ伝える', async (_, breaks, why) => {
   breaks()
   await ask('ひみつの しつもん')
-  expect(sent().body.content).toMatch(/^> ひみつの しつもん\n.*また きいてください。$/)
-  expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain('ひみつ')
+  expect(sent().at(-1)).toEqual({
+    url: WAITING,
+    method: 'PATCH',
+    body: { content: expect.stringMatching(/また よんでください。$/) },
+  })
+  const said = JSON.stringify(vi.mocked(console.error).mock.calls)
+  expect(said).toContain(why)
+  expect(said).not.toContain('ひみつ')
 })
 
-test('長すぎる質問と答えは切る。送れなかったことは記録に残す', async () => {
+test('長すぎる質問と答えは切る', async () => {
   ai.mockResolvedValue(says('い'.repeat(600)))
-  discord.mockResolvedValue(new Response(null, { status: 404 }))
   await ask('あ'.repeat(300))
-  expect(sent().body.content).toBe(`> ${'あ'.repeat(200)}\n${'い'.repeat(500)}`)
-  expect(console.error).toHaveBeenCalledWith(expect.stringContaining('404'))
+  expect(answer()).toBe(`> ${'あ'.repeat(200)}\n${'い'.repeat(500)}`)
 })

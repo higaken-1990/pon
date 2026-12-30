@@ -1,7 +1,7 @@
 // 遊んだ翌朝の7時に、招待した端末の子を1人ずつ、家族の Discord でほめる。文は src/record/cheer.ts
 import { cheerOf } from '../src/record/cheer'
 import type { Row } from '../src/record/read'
-import { postToDiscord } from './family'
+import { sayAsPon } from './family'
 
 const DAY_MS = 86_400_000
 /** 朝の通知（morning.ts の MOST）と合わせて、1回に外へ送れる50までに収める。残りは10分後 */
@@ -28,7 +28,6 @@ export async function sendCheers(db: D1Database, now: Date) {
   const { results } = await db
     .prepare('SELECT name, device, cheered FROM player ORDER BY name')
     .all<{ name: string; device: string; cheered: string | null }>()
-  const place = await db.prepare('SELECT face FROM discord').first<{ face: string | null }>()
   let sent = 0
   for (const [index, { name, device, cheered }] of results.entries()) {
     if (sent === MOST) return
@@ -48,13 +47,7 @@ export async function sendCheers(db: D1Database, now: Date) {
       db.prepare('UPDATE player SET cheered = ? WHERE name = ?').bind(day, name).run()
     // 先に印を付ける。送った後に落ちても、同じ朝に2通は届かない
     await mark(yesterday)
-    const says = {
-      username: 'きゃろ',
-      ...(place?.face && { avatar_url: place.face }),
-      content,
-      allowed_mentions: { parse: [] },
-    }
-    const status = await postToDiscord(db, JSON.stringify(says))
+    const status = await sayAsPon(db, content)
     if (status === 200) continue
     // 10分後の2回目で、もう一度だけ送る
     console.error(`ほめる言葉が送れない ${status}`)

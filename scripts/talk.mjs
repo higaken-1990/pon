@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Discord のボットに「/きゃろ」を足す。使い方: PON_DB_ID=<DB の番号> PON_DOMAIN=<ドメイン> npm run kyaro -- [--stop] <トークンを書いたファイル>
+// Discord のボットに「/ポン」を足す。使い方: PON_DB_ID=<DB の番号> PON_DOMAIN=<ドメイン> npm run talk -- [--stop] <トークンを書いたファイル>
 // 答えるチャンネルは、宿題の紙が届く所（npm run discord で登録した所）。トークンは読むだけで、どこにも書かない
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
@@ -9,7 +9,7 @@ const stop = process.argv.includes('--stop')
 const file = process.argv.slice(2).find((word) => word !== '--stop')
 if (!PON_DB_ID || !PON_DOMAIN || !file) {
   console.error(
-    '使い方: PON_DB_ID=<DB の番号> PON_DOMAIN=<ドメイン> npm run kyaro -- [--stop] <トークンを書いたファイル>',
+    '使い方: PON_DB_ID=<DB の番号> PON_DOMAIN=<ドメイン> npm run talk -- [--stop] <トークンを書いたファイル>',
   )
   process.exit(1)
 }
@@ -59,19 +59,25 @@ if (stop) {
   await discord('PUT', commands, [])
   await discord('PATCH', `${API}/@me`, { interactions_endpoint_url: null })
   query('DELETE FROM kyaro')
-  console.log('「/きゃろ」をやめました。')
+  console.log('「/ポン」をやめました。')
 } else {
   // Discord は、受け口が正しく答えるかを確かめてから登録する。だから、先に鍵を置く
   query(`REPLACE INTO kyaro VALUES (1, '${key}', '${channel}')`)
   await discord('PATCH', `${API}/@me`, { interactions_endpoint_url: `https://${PON_DOMAIN}/api/kyaro` })
   await discord('PUT', commands, [
     {
-      name: 'きゃろ',
-      description: 'ポンに おしえた 記録のことを、きゃろに きく',
+      name: 'ポン',
+      description: 'ポンと はなす',
       options: [
-        { type: 3, name: 'きくこと', description: 'れい: きのう 何問 おしえた？', required: true, max_length: 200 },
+        {
+          type: 3,
+          name: 'はなすこと',
+          description: 'れい: きのう 何問 おしえたっけ？',
+          required: true,
+          max_length: 200,
+        },
       ],
     },
   ])
-  console.log('「/きゃろ」を足しました。宿題の紙が届くチャンネルで、「/きゃろ」と打ってみてください。')
+  console.log('「/ポン」を足しました。宿題の紙が届くチャンネルで、「/ポン」と打ってみてください。')
 }
